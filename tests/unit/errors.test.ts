@@ -28,6 +28,8 @@ test("covers the codes the database raises", () => {
       "invalid_duration",
       "invalid_goal",
       "undo_expired",
+      "no_reference",
+      "reference_too_long",
     ]),
   );
 });

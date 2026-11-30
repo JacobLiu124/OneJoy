@@ -17,20 +17,41 @@ async function signUp(browser: Browser, name: string): Promise<Page> {
 
 test("daily loop: sign up, check in, share to the global thread, streak updates", async ({ browser }) => {
   const page = await signUp(browser, "Ada");
-  await expect(page.getByText(/Grab your Bible/)).toBeVisible();
+  await expect(page.getByText(/Read it in your own Bible/)).toBeVisible();
   await expect(page.getByText(/^0 read/)).toBeVisible();
 
-  await page.getByRole("button", { name: "I read it" }).click();
+  await page.getByRole("button", { name: "I read today" }).click();
   await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
   await expect(page.getByText(/^1 read/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 
+  // Checking in opens the reflection box straight away, with the cursor in it.
+  const box = page.getByLabel("Your reflection");
+  await expect(box).toBeFocused();
   const reflection = `Smoke test reflection ${run}`;
-  await page.getByText("Share what stood out", { exact: true }).click();
-  await page.getByLabel("Your reflection").fill(reflection);
-  await page.getByRole("button", { name: "Share", exact: true }).click();
-  await expect(page.getByText("Shared", { exact: true })).toBeVisible();
+  await box.fill(reflection);
+  await page.getByRole("button", { name: "Share reflection" }).click();
+  await expect(page.getByText("Shared to Global thread.")).toBeVisible();
   await expect(page.locator("article", { hasText: reflection })).toBeVisible();
+});
+
+test("reflection box: opens and closes any time, and sharing first also checks you in", async ({
+  browser,
+}) => {
+  const page = await signUp(browser, "Rhea");
+  const toggle = page.getByRole("button", { name: "Write a reflection" });
+  await toggle.click();
+  await expect(page.getByLabel("Your reflection")).toBeVisible();
+  await page.getByRole("button", { name: "Close reflection" }).click();
+  await expect(page.getByLabel("Your reflection")).toBeHidden();
+
+  await toggle.click();
+  await page.getByLabel("What you read").fill("Psalm 23");
+  const reflection = `Read a psalm instead ${run}`;
+  await page.getByLabel("Your reflection").fill(reflection);
+  await page.getByRole("button", { name: "Share reflection" }).click();
+  await expect(page.locator("article", { hasText: reflection })).toContainText("Psalm 23");
+  await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
 });
 
 test("sign-up: password meter goes red, yellow, green", async ({ page }) => {

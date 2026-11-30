@@ -578,7 +578,7 @@ isOneToOne: false
 { Args: { "days"?: number,"gid": string }; Returns: string
                            },
 "create_reading_post":
-{ Args: { "body": string,"group_ids": (string)[],"to_global": boolean,"verse_ref": string,"verse_text": string }; Returns: {
+{ Args: { "body": string,"group_ids": (string)[],"read_ref"?: string,"to_global": boolean,"verse_ref": string,"verse_text": string }; Returns: {
               "author_id": string,
 "body": string | null,
 "created_at": string,

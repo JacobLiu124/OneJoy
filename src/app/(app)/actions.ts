@@ -17,22 +17,28 @@ export async function createReadingPostAction(_: ActionResult, form: FormData): 
     body: form.get("body") ?? undefined,
     verseRef: form.get("verseRef") ?? undefined,
     verseText: form.get("verseText") ?? undefined,
+    readRef: form.get("readRef") ?? undefined,
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   // One destination per share: "global" or a group id.
   const destination = String(form.get("destination") ?? "global");
   const toGlobal = destination === "global";
   const groupIds = toGlobal ? [] : [destination];
-  const { body, verseRef, verseText } = parsed.data;
-  return runAction((sb) =>
-    sb.rpc("create_reading_post", {
+  const { body, verseRef, verseText, readRef } = parsed.data;
+  return runAction(async (sb) => {
+    // The reflection box can be opened before checking in. Writing about what you read means you
+    // read today, so sharing also checks you in (check_in does nothing if you already have).
+    const checkIn = await sb.rpc("check_in");
+    if (checkIn.error) return checkIn;
+    return sb.rpc("create_reading_post", {
       group_ids: groupIds,
       to_global: toGlobal,
       body: body ?? "",
       verse_ref: verseRef ?? "",
       verse_text: verseText ?? "",
-    }),
-  );
+      read_ref: readRef ?? "",
+    });
+  });
 }
 
 export async function createGeneralPostAction(_: ActionResult, form: FormData): Promise<ActionResult> {

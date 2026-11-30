@@ -1,13 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Figtree, Source_Serif_4 } from "next/font/google";
+import { Gilda_Display, IBM_Plex_Mono, Literata } from "next/font/google";
 import "./globals.css";
 
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
-// Reserved for quoted scripture, so the Bible's words read differently from the app's own.
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
+// Margin Notes type: Gilda Display for big moments (it matches the wordmark), Literata for reading
+// and writing, IBM Plex Mono for references and dates (JHN 5:8, DAY 012 OF 419).
+const gilda = Gilda_Display({ variable: "--font-gilda", subsets: ["latin"], weight: "400" });
+const literata = Literata({ variable: "--font-literata", subsets: ["latin"], style: ["normal", "italic"] });
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
-  style: ["normal"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -19,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1322" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1528" },
   ],
 };
 
@@ -30,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${sourceSerif.variable} h-full antialiased`}
+      className={`${gilda.variable} ${literata.variable} ${plexMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
