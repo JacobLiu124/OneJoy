@@ -85,7 +85,7 @@ async function Profile() {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-        <StreakStats streak={streak} readToday={dates.includes(today)} />
+        <StreakStats streak={streak} />
         <dl className="mt-5 grid grid-cols-2 gap-2.5">
           {[
             ["Books done", `${shelf.booksDone}`, `of ${shelf.books.length}`],
