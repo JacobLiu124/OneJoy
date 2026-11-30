@@ -4,6 +4,11 @@ import { type ActionResult, runAction } from "@/lib/actions";
 
 const gid = (v: FormDataEntryValue | null) => (v ? String(v) : null);
 
+/** Site admins: approve or reject a denomination someone asked to add. */
+export async function reviewDenominationAction(requestId: string, approve: boolean): Promise<ActionResult> {
+  return runAction((sb) => sb.rpc("review_denomination", { request_id: requestId, approve }));
+}
+
 export async function removePostAction(id: string, reason = ""): Promise<ActionResult> {
   return runAction((sb) => sb.rpc("remove_post", { id, reason }));
 }

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { formatTime } from "@/lib/format";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
+import { reviewDenominationAction } from "./actions";
 import { ReportActions } from "./report-actions";
 
 export const metadata = { title: "Moderation" };
@@ -41,7 +43,7 @@ async function Queue() {
   const myModGroups = new Set((modGroups ?? []).map((g) => g.group_id));
   if (!isSiteAdmin && myModGroups.size === 0) notFound();
 
-  const [reports, log] = await Promise.all([
+  const [reports, log, requests] = await Promise.all([
     supabase
       .from("reports")
       .select("*, groups(name, slug, visibility)")
@@ -49,6 +51,13 @@ async function Queue() {
       .order("created_at", { ascending: false })
       .limit(100),
     supabase.from("moderation_actions").select("*").order("created_at", { ascending: false }).limit(50),
+    isSiteAdmin
+      ? supabase
+          .from("denomination_requests")
+          .select("id, name, created_at, profiles!denomination_requests_user_id_fkey(username, display_name)")
+          .eq("status", "pending")
+          .order("created_at")
+      : Promise.resolve({ data: [] as never[] }),
   ]);
 
   // RLS also returns reports the viewer filed themselves; keep only ones they moderate.
@@ -61,6 +70,39 @@ async function Queue() {
 
   return (
     <div className="space-y-10">
+      {isSiteAdmin && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">Denomination requests ({(requests.data ?? []).length})</h2>
+          {(requests.data ?? []).length === 0 ? (
+            <p className="text-muted">
+              No requests. When someone picks Other Protestant and types a denomination that isn&apos;t
+              listed, it shows up here.
+            </p>
+          ) : (
+            <ul className="divide-line border-line bg-surface divide-y rounded-2xl border">
+              {(requests.data ?? []).map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{r.name}</span>
+                    <span className="text-muted text-sm">
+                      from @{r.profiles?.username}, {formatTime(r.created_at, tz)}
+                    </span>
+                  </span>
+                  <span className="flex gap-2">
+                    <ActionButton variant="primary" action={reviewDenominationAction.bind(null, r.id, true)}>
+                      Approve
+                    </ActionButton>
+                    <ActionButton variant="ghost" action={reviewDenominationAction.bind(null, r.id, false)}>
+                      Reject
+                    </ActionButton>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       <section className="space-y-3">
         <h2 className="text-lg font-bold">Open reports ({queue.length})</h2>
         {queue.length === 0 && (

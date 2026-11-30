@@ -59,14 +59,31 @@ export const groupSchema = z.object({
     .or(z.literal("").transform(() => undefined)),
 });
 
-export const profileSchema = z.object({
-  displayName: z.string().trim().min(1).max(40),
+/** Settings: when your day starts and how often you aim to read. */
+export const readingSettingsSchema = z.object({
+  timezone: z.string().min(1),
+  weeklyGoal: z.coerce.number().int().min(1).max(7),
+});
+
+/** Edit Profile: who you are. */
+export const editProfileSchema = z.object({
+  displayName: z.string().trim().min(1, "Enter your name.").max(40),
+  bio: z.string().trim().max(150, "Keep your bio to 150 characters.").default(""),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .regex(/^[a-z0-9_]{3,24}$/, "Use 3 to 24 letters, numbers or underscores."),
   denomination: z
     .enum(DENOMINATION_VALUES)
     .optional()
     .or(z.literal("").transform(() => undefined)),
-  timezone: z.string().min(1),
-  weeklyGoal: z.coerce.number().int().min(1).max(7),
+  // With "Other Protestant": a name from the list, or one typed in for review.
+  denominationDetail: z
+    .string()
+    .trim()
+    .max(80, "Keep the denomination's name under 80 characters.")
+    .default(""),
 });
 
 /** First error message from a failed parse, for showing next to a form. */

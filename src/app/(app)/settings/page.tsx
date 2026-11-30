@@ -8,7 +8,7 @@ import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../../(auth)/actions";
 import { unblockUserAction } from "../actions";
-import { DeleteAccountForm, ProfileForm } from "./forms";
+import { DeleteAccountForm, ReadingSettingsForm } from "./forms";
 
 export const metadata = { title: "Settings" };
 
@@ -17,14 +17,12 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <PageTitle>Settings</PageTitle>
       <Link
-        href="/profile"
-        className="bg-surface-2 hover:bg-line flex min-h-11 items-center justify-between gap-3 rounded-2xl p-5 transition-colors"
+        href="/profile/edit"
+        className="bg-surface-2 hover:bg-wash flex min-h-11 items-center justify-between gap-3 rounded-2xl p-5 transition-colors"
       >
         <span>
-          <span className="block font-bold">Your profile and reading plan</span>
-          <span className="text-muted block text-sm">
-            Your streaks and the bookshelf of books you&apos;ve read
-          </span>
+          <span className="block font-bold">Edit your profile</span>
+          <span className="text-muted block text-sm">Your name, bio, username and denomination</span>
         </span>
         <ChevronRight size={20} className="text-muted shrink-0" aria-hidden />
       </Link>
@@ -57,16 +55,10 @@ async function AccountSettings() {
         </p>
       )}
       <Card>
-        <h2 className="mb-1 text-lg font-bold">Profile</h2>
-        <p className="text-muted mb-4 text-sm">@{profile.username}</p>
-        <ProfileForm
+        <h2 className="mb-4 text-lg font-bold">Reading</h2>
+        <ReadingSettingsForm
           readOnly={readOnly}
-          initial={{
-            displayName: profile.display_name,
-            denomination: profile.denomination,
-            timezone: profile.timezone,
-            weeklyGoal: profile.weekly_goal,
-          }}
+          initial={{ timezone: profile.timezone, weeklyGoal: profile.weekly_goal }}
         />
       </Card>
 

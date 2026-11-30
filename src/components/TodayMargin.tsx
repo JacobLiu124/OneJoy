@@ -167,8 +167,30 @@ export function FriendsToday({ friends, inAnyGroup }: { friends: Friend[]; inAny
 }
 
 /** A few books around the one in progress, as thumb-index tabs: green finished, yellow now, grey later. */
-export function ShelfPeek({ books, current }: { books: ShelfBook[]; current: string | null }) {
+export function ShelfPeek({
+  books,
+  current,
+  empty,
+}: {
+  books: ShelfBook[];
+  current: string | null;
+  empty: boolean;
+}) {
   if (books.length === 0) return null;
+  if (empty) {
+    return (
+      <section>
+        <h2 className={label}>Your shelf</h2>
+        <p className="text-muted text-sm">
+          Mark the chapters you&apos;ve read on your{" "}
+          <Link href="/profile" className="text-accent underline-offset-4 hover:underline">
+            profile
+          </Link>{" "}
+          to fill your shelf.
+        </p>
+      </section>
+    );
+  }
   return (
     <section>
       <h2 className={label}>Your shelf</h2>
@@ -176,12 +198,12 @@ export function ShelfPeek({ books, current }: { books: ShelfBook[]; current: str
         {books.map((b) => {
           const now = b.book === current;
           const tab =
-            b.status === "finished"
+            b.status === "done"
               ? "bg-done text-done-ink"
               : now
                 ? "bg-sun-500 text-mark-ink"
                 : "bg-line text-muted";
-          const bar = b.status === "finished" ? "bg-done" : "bg-sun-500";
+          const bar = b.status === "done" ? "bg-done" : "bg-sun-500";
           return (
             <li
               key={b.book}
