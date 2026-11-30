@@ -156,8 +156,15 @@ test("profile: edit bio, username and denomination, and mark chapters on your sh
   await page.getByRole("button", { name: /^Jude, unstarted/ }).click();
   await page.getByRole("button", { name: "1", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Jude, done/ })).toBeVisible();
+  // A finished book offers James 1:22-25 as encouragement to read it again.
+  await expect(page.getByText("You've read all of Jude. Read it again?")).toBeVisible();
+  await expect(page.getByText("James 1:22–25 · WEB")).toBeVisible();
   await page.reload();
   await expect(page.getByText(/^1 of 66 books done, 1 of 1,189 chapters read\./)).toBeVisible();
+  // The sidebar lists it under Read again.
+  const sidebar = page.getByRole("region", { name: "Your shelf" });
+  await expect(sidebar.getByRole("heading", { name: "Read again" })).toBeVisible();
+  await expect(sidebar.getByText("Jude", { exact: true }).first()).toBeAttached();
 
   await page.getByRole("link", { name: "Edit Profile" }).click();
   await page.getByLabel("Bio").fill(`Reading the Gospels with friends ${run}`);

@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { setChaptersReadAction } from "@/app/(app)/profile/actions";
 import { Button, FormError } from "@/components/ui";
+import { DOERS_OF_THE_WORD } from "@/lib/scripture";
 import type { Shelf, ShelfBook, ShelfSection, ShelfStatus } from "@/lib/shelf";
 
 const SPINE: Record<ShelfStatus, string> = {
@@ -175,6 +176,7 @@ function ChapterPicker({
           );
         })}
       </ul>
+      {book.status === "done" && <ReadAgain book={book.book} />}
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
         <Button
@@ -196,6 +198,27 @@ function ChapterPicker({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** On a finished book: James 1:22–25, as encouragement to come back to it. */
+function ReadAgain({ book }: { book: string }) {
+  const p = DOERS_OF_THE_WORD;
+  return (
+    <figure className="border-sun-300 bg-wash grid gap-2 rounded-xl border p-4">
+      <p className="text-sm font-semibold">You&apos;ve read all of {book}. Read it again?</p>
+      <blockquote className="font-scripture text-[15px] leading-relaxed">
+        {p.verses.map((v) => (
+          <span key={v.n}>
+            <sup className="text-muted mr-0.5 font-mono text-[10px]">{v.n}</sup>
+            {v.text}{" "}
+          </span>
+        ))}
+      </blockquote>
+      <figcaption className="text-muted font-mono text-[11px]">
+        {p.reference} · {p.translation}
+      </figcaption>
+    </figure>
   );
 }
 

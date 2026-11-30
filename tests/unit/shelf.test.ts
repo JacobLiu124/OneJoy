@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type BookRow, buildShelf, shelfSummary } from "@/lib/shelf";
+import { type BookRow, buildShelf, closestToFinishing, finishedBooks, shelfSummary } from "@/lib/shelf";
 
 const books: BookRow[] = [
   { position: 1, name: "Genesis", chapters: 50, testament: "old", section: "Law" },
@@ -60,5 +60,43 @@ describe("shelfSummary", () => {
     expect(shelfSummary(buildShelf(books, []))).toBe(
       "Nothing marked yet. Pick a book to mark the chapters you've read.",
     );
+  });
+});
+
+describe("closestToFinishing", () => {
+  const shelf = buildShelf(
+    [...books, { position: 57, name: "Philemon", chapters: 1, testament: "new", section: "Paul's Epistles" }],
+    [
+      ...marks("Genesis", 1, 10), // 20%
+      ...marks("Exodus", 1, 30), // 75%
+      ...marks("Job", 1, 21), // 50%
+      ...marks("Mark", 1, 16), // done
+      ...marks("John", 1, 15), // 71%
+    ],
+  );
+
+  test("in-progress books, the nearest to done first", () => {
+    expect(closestToFinishing(shelf).map((b) => b.book)).toEqual(["Exodus", "John", "Job", "Genesis"]);
+  });
+  test("leaves out finished and unstarted books, and stops at the limit", () => {
+    expect(closestToFinishing(shelf, 2).map((b) => b.book)).toEqual(["Exodus", "John"]);
+  });
+  test("ties go to the book with more chapters read, then canon order", () => {
+    const tie = buildShelf(
+      [
+        { position: 1, name: "Genesis", chapters: 50, testament: "old", section: "Law" },
+        { position: 2, name: "Exodus", chapters: 40, testament: "old", section: "Law" },
+        { position: 3, name: "Leviticus", chapters: 40, testament: "old", section: "Law" },
+      ],
+      [...marks("Genesis", 1, 25), ...marks("Exodus", 1, 20), ...marks("Leviticus", 1, 20)],
+    );
+    expect(closestToFinishing(tie).map((b) => b.book)).toEqual(["Genesis", "Exodus", "Leviticus"]);
+  });
+});
+
+describe("finishedBooks", () => {
+  test("finished books in canon order", () => {
+    const s = buildShelf(books, [...marks("John", 1, 21), ...marks("Mark", 1, 16), ...marks("Job", 1, 3)]);
+    expect(finishedBooks(s).map((b) => b.book)).toEqual(["Mark", "John"]);
   });
 });

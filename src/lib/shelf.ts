@@ -103,3 +103,25 @@ export function shelfWindow<T extends { book: string }>(books: T[], current: str
   const start = Math.min(Math.max(0, at - Math.floor(size / 2)), Math.max(0, books.length - size));
   return books.slice(start, start + size);
 }
+
+/**
+ * Books you've started but not finished, the nearest to done first (by share of chapters read).
+ * Ties go to the book with more chapters read, then to canon order.
+ */
+export function closestToFinishing(shelf: Shelf, limit = 4): ShelfBook[] {
+  const order = new Map(shelf.books.map((b, i) => [b.book, i]));
+  return shelf.books
+    .filter((b) => b.status === "in_progress")
+    .sort(
+      (a, b) =>
+        b.read / b.chapters - a.read / a.chapters ||
+        b.read - a.read ||
+        (order.get(a.book) ?? 0) - (order.get(b.book) ?? 0),
+    )
+    .slice(0, limit);
+}
+
+/** Books you've read every chapter of, in canon order. */
+export function finishedBooks(shelf: Shelf): ShelfBook[] {
+  return shelf.books.filter((b) => b.status === "done");
+}
