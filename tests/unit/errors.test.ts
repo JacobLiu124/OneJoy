@@ -27,7 +27,6 @@ test("covers the codes the database raises", () => {
       "no_destination",
       "invalid_duration",
       "invalid_goal",
-      "undo_expired",
       "no_reference",
       "reference_too_long",
       "username_cooldown",

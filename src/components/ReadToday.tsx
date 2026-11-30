@@ -7,23 +7,21 @@ import { Star } from "@/components/Logo";
 import { Button, Field, FormError, Input, Select, Textarea, cx } from "@/components/ui";
 import type { GroupOption } from "@/lib/types";
 
-const UNDO_WINDOW_MS = 10 * 60 * 1000;
-
 type Props = {
   checkedIn: boolean;
-  checkedInAt: string | null;
   readOnly: boolean;
-  /** Today's chapter, if one is scheduled. "I read today" counts any reading either way. */
+  /** Today's chapter, if one is scheduled. "I Read Today" counts any reading either way. */
   chapter: string | null;
   groups: GroupOption[];
   defaultDestination: string;
 };
 
 /**
- * "I read today" and the reflection box. Checking in opens the box straight away with the cursor in
- * it. The box closes with its X, and "Write a reflection" opens or closes it at any time.
+ * "I Read Today" and the reflection box. Checking in opens the box straight away with the cursor in
+ * it. The same button then says "Undo Today's Read" and marks today unread again, any time that day.
+ * The box closes with its X, and "Write a reflection" opens or closes it at any time.
  */
-export function ReadToday({ checkedIn, checkedInAt, readOnly, chapter, groups, defaultDestination }: Props) {
+export function ReadToday({ checkedIn, readOnly, chapter, groups, defaultDestination }: Props) {
   const [open, setOpen] = useState(false);
   const [checkingIn, startCheckIn] = useTransition();
   const [checkInError, setCheckInError] = useState<string>();
@@ -47,32 +45,46 @@ export function ReadToday({ checkedIn, checkedInAt, readOnly, chapter, groups, d
     setOpen(true);
   }
 
-  function checkIn() {
+  function toggleRead() {
     setCheckInError(undefined);
     startCheckIn(async () => {
-      const result = await checkInAction();
+      const result = checkedIn ? await undoCheckInAction() : await checkInAction();
       if (result?.error) setCheckInError(result.error);
-      else openBox();
+      else if (!checkedIn) openBox();
     });
   }
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        {checkedIn ? (
-          <ReadPill key={checkedInAt ?? "read"} checkedInAt={checkedInAt} readOnly={readOnly} />
-        ) : (
-          <Button
-            type="button"
-            onClick={checkIn}
-            disabled={checkingIn || readOnly}
-            title={readOnly ? "The demo is read-only" : undefined}
-            className="group min-h-14 px-6 text-lg"
-          >
-            <Star className="size-6 fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.3)] transition-transform duration-500 group-hover:rotate-45" />
-            {checkingIn ? "Saving…" : "I read today"}
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant={checkedIn ? "secondary" : "primary"}
+          aria-pressed={checkedIn}
+          onClick={toggleRead}
+          disabled={checkingIn || readOnly}
+          title={readOnly ? "The demo is read-only" : undefined}
+          className="group aria-pressed:bg-soft min-h-14 px-6 text-lg aria-pressed:border-transparent"
+        >
+          <Star
+            className={
+              checkedIn
+                ? "fill-sun-600 dark:fill-sun-500 size-6"
+                : "size-6 fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.3)] transition-transform duration-500 group-hover:rotate-45"
+            }
+          />
+          {checkingIn
+            ? checkedIn
+              ? "Undoing…"
+              : "Saving…"
+            : checkedIn
+              ? "Undo Today’s Read"
+              : "I Read Today"}
+        </Button>
+        {/* Announces the change for screen readers; the highlighted chapter and week show it on screen. */}
+        <span role="status" className="sr-only">
+          {checkedIn ? "Read today" : ""}
+        </span>
         <Button
           ref={toggleRef}
           type="button"
@@ -127,46 +139,6 @@ export function ReadToday({ checkedIn, checkedInAt, readOnly, chapter, groups, d
         </p>
       )}
     </div>
-  );
-}
-
-/** The "Read today" state, with Undo for the 10 minutes the database allows. */
-function ReadPill({ checkedInAt, readOnly }: { checkedInAt: string | null; readOnly: boolean }) {
-  const [undoing, startUndo] = useTransition();
-  const [undoError, setUndoError] = useState<string>();
-  // Worked out once per mount; the parent remounts this (via `key`) when the check-in changes.
-  const [undoUntil] = useState(() =>
-    checkedInAt && !readOnly ? Date.parse(checkedInAt) + UNDO_WINDOW_MS : 0,
-  );
-  const [canUndo, setCanUndo] = useState(() => undoUntil > Date.now());
-
-  useEffect(() => {
-    if (!undoUntil) return;
-    const t = setTimeout(() => setCanUndo(false), Math.max(undoUntil - Date.now(), 0));
-    return () => clearTimeout(t);
-  }, [undoUntil]);
-
-  return (
-    <>
-      <span
-        role="status"
-        className="bg-soft inline-flex min-h-14 items-center gap-2.5 rounded-xl px-5 font-semibold"
-      >
-        <Star className="fill-sun-600 dark:fill-sun-500 size-5" />
-        Read today
-      </span>
-      {canUndo && (
-        <button
-          type="button"
-          disabled={undoing}
-          onClick={() => startUndo(async () => setUndoError((await undoCheckInAction())?.error))}
-          className="text-accent min-h-11 px-1 text-sm underline underline-offset-4"
-        >
-          {undoing ? "Undoing…" : "Undo"}
-        </button>
-      )}
-      <FormError message={undoError} />
-    </>
   );
 }
 

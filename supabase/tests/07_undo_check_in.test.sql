@@ -17,8 +17,8 @@ select public.check_in();
 reset role;
 update public.check_ins set created_at = now() - interval '11 minutes' where user_id = tests.uid('ann');
 select tests.act_as(tests.uid('ann'));
-select throws_ok($$ select public.undo_check_in() $$, 'P0001', 'undo_expired',
-  'undo only works within 10 minutes');
+select lives_ok($$ select public.undo_check_in() $$,
+  'undo works any time that day, not only in the first 10 minutes');
 
 reset role;
 select tests.act_as(tests.uid('demo'));

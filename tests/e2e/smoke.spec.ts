@@ -23,7 +23,7 @@ test("daily loop: sign up, check in, share to the global thread, streak updates"
   await page.getByRole("button", { name: "I read today" }).click();
   await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
   await expect(page.getByText(/^1 read/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Undo Today.s Read/ })).toBeVisible();
 
   // Checking in opens the reflection box straight away, with the cursor in it.
   const box = page.getByLabel("Your reflection");
@@ -33,6 +33,11 @@ test("daily loop: sign up, check in, share to the global thread, streak updates"
   await page.getByRole("button", { name: "Share reflection" }).click();
   await expect(page.getByText("Shared to Global thread.")).toBeVisible();
   await expect(page.locator("article", { hasText: reflection })).toBeVisible();
+
+  // Even after sharing, the same button marks today unread again.
+  await page.getByRole("button", { name: /Undo Today.s Read/ }).click();
+  await expect(page.getByRole("button", { name: "I Read Today" })).toBeVisible();
+  await expect(page.getByText(/^0 read/)).toBeVisible();
 });
 
 test("reflection box: opens and closes any time, and sharing first also checks you in", async ({

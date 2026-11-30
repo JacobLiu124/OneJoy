@@ -66,12 +66,12 @@ select is((select count(*)::int from public.notices
 
 select tests.act_as(tests.uid('ann'));
 select throws_ok(
-  $$ select public.review_denomination((select id from public.denomination_requests where status = 'pending' limit 1), true) $$,
+  $$ select public.review_denomination((select id from public.denomination_requests where user_id = tests.uid('bob') and status = 'pending'), true) $$,
   'P0001', 'forbidden', 'only site admins review');
 
 reset role;
 select tests.act_as(tests.uid('admin'));
-select public.review_denomination((select id from public.denomination_requests where status = 'pending'), true);
+select public.review_denomination((select id from public.denomination_requests where user_id = tests.uid('bob') and status = 'pending'), true);
 reset role;
 select ok(
   (select denomination_detail = 'Free Church of Bob' from public.profiles where id = tests.uid('bob'))

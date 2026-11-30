@@ -133,7 +133,6 @@ async function Today() {
 
         <ReadToday
           checkedIn={Boolean(todaysCheckIn)}
-          checkedInAt={todaysCheckIn?.created_at ?? null}
           readOnly={readOnly}
           chapter={chapter}
           groups={groups.map(({ id, name }) => ({ id, name }))}
