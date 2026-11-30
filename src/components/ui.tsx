@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "destructive";
 const variants: Record<Variant, string> = {
   // Joy yellow, a touch lighter at the top, sitting on a darker yellow edge that presses in.
   primary:
@@ -11,6 +11,8 @@ const variants: Record<Variant, string> = {
   secondary: "border border-line bg-surface text-ink hover:border-sun-300 hover:bg-wash",
   ghost: "text-muted hover:text-ink hover:bg-wash",
   danger: "bg-surface-2 text-danger hover:bg-line",
+  // Solid red, for leaving: Sign out.
+  destructive: "bg-danger text-bg hover:brightness-95",
 };
 const base =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0";

@@ -1,9 +1,9 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button, Card, PageTitle, Skeleton } from "@/components/ui";
+import { Button, Card, Skeleton } from "@/components/ui";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../../(auth)/actions";
@@ -15,7 +15,14 @@ export const metadata = { title: "Settings" };
 export default function SettingsPage() {
   return (
     <div className="space-y-6">
-      <PageTitle>Settings</PageTitle>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-4xl leading-tight sm:text-5xl">Settings</h1>
+        <form action={signOut}>
+          <Button variant="destructive">
+            <LogOut size={16} aria-hidden /> Sign out
+          </Button>
+        </form>
+      </div>
       <Link
         href="/profile/edit"
         className="bg-surface-2 hover:bg-wash flex min-h-11 items-center justify-between gap-3 rounded-2xl p-5 transition-colors"
@@ -62,35 +69,40 @@ async function AccountSettings() {
         />
       </Card>
 
-      <Card>
-        <h2 className="mb-3 text-lg font-bold">Blocked people</h2>
-        {(blocks ?? []).length === 0 ? (
-          <p className="text-muted text-sm">You haven&apos;t blocked anyone.</p>
-        ) : (
-          <ul className="divide-line divide-y">
-            {(blocks ?? []).map((b) => (
-              <li key={b.blocked_id} className="flex items-center justify-between py-2.5">
-                <span>
-                  {b.profiles?.display_name} <span className="text-muted">@{b.profiles?.username}</span>
-                </span>
-                <ActionButton
-                  variant="ghost"
-                  action={unblockUserAction.bind(null, b.blocked_id)}
-                  disabled={readOnly}
-                >
-                  Unblock
-                </ActionButton>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card>
-        <form action={signOut}>
-          <Button variant="secondary">Sign out</Button>
-        </form>
-      </Card>
+      <details className="group bg-surface-2 rounded-2xl">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-5 [&::-webkit-details-marker]:hidden">
+          <h2 className="text-lg font-bold">
+            Blocked people <span className="text-muted font-normal">({(blocks ?? []).length})</span>
+          </h2>
+          <ChevronDown
+            size={20}
+            aria-hidden
+            className="text-muted shrink-0 transition-transform duration-300 group-open:rotate-180"
+          />
+        </summary>
+        <div className="px-5 pb-5">
+          {(blocks ?? []).length === 0 ? (
+            <p className="text-muted text-sm">You haven&apos;t blocked anyone.</p>
+          ) : (
+            <ul className="divide-line divide-y">
+              {(blocks ?? []).map((b) => (
+                <li key={b.blocked_id} className="flex items-center justify-between py-2.5">
+                  <span>
+                    {b.profiles?.display_name} <span className="text-muted">@{b.profiles?.username}</span>
+                  </span>
+                  <ActionButton
+                    variant="ghost"
+                    action={unblockUserAction.bind(null, b.blocked_id)}
+                    disabled={readOnly}
+                  >
+                    Unblock
+                  </ActionButton>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
 
       <Card className="border-danger/40">
         <h2 className="text-danger mb-1 text-lg font-bold">Delete account</h2>

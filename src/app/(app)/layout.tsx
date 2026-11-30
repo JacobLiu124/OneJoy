@@ -6,6 +6,8 @@ import { Avatar } from "@/components/Avatar";
 import { Logo } from "@/components/Logo";
 import { NoticeBanner } from "@/components/NoticeBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RailShelf } from "@/components/TodayMargin";
+import { type BookRow, buildShelf, shelfWindow } from "@/lib/shelf";
 import { createClient } from "@/lib/supabase/server";
 import { moderatesSomething } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
@@ -59,6 +61,25 @@ async function Me() {
   );
 }
 
+/** The shelf, compact, in the desktop sidebar: the books around the one you marked last. */
+async function SidebarShelf() {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  const supabase = await createClient();
+  const [books, read] = await Promise.all([
+    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
+    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+  ]);
+  const shelf = buildShelf((books.data ?? []) as BookRow[], read.data ?? []);
+  return (
+    <RailShelf
+      books={shelfWindow(shelf.books, shelf.current, 4)}
+      current={shelf.current}
+      empty={shelf.chaptersRead === 0}
+    />
+  );
+}
+
 async function Notices() {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -75,7 +96,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1">
       {/* Desktop: the yellow thumb-index sidebar */}
-      <aside className="bg-rail text-rail-ink dark:border-line sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 py-6 pl-4 lg:flex dark:border-r">
+      <aside className="bg-rail text-rail-ink dark:border-line sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 overflow-y-auto py-6 pl-4 lg:flex dark:border-r">
         <Logo href="/today" className="pl-2 text-[27px]" starClassName="fill-[#0f1528] dark:fill-sun-500" />
         <SideNav />
         <div className="grid gap-1">
@@ -83,6 +104,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <ExtraLinks inRail />
           </Suspense>
         </div>
+        <Suspense>
+          <SidebarShelf />
+        </Suspense>
         <div className="mt-auto grid gap-3 pr-5">
           <span className="font-mono text-[10px] font-semibold tracking-widest uppercase opacity-70">
             Appearance

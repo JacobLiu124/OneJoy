@@ -3,13 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PostCard, PostList } from "@/components/PostCard";
 import { ReadToday } from "@/components/ReadToday";
-import { FriendsToday, ShelfPeek, StreakStats, WeekTicks } from "@/components/TodayMargin";
+import { StreakStats, WeekTicks } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { addDays, localToday, weekStart } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { getMyGroups, requireViewer } from "@/lib/queries";
 import { defaultShareDestination } from "@/lib/share";
-import { type BookRow, buildShelf, shelfWindow } from "@/lib/shelf";
 import { computeStreak } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 
@@ -25,14 +24,14 @@ export default function TodayPage() {
 
 function TodaySkeleton() {
   return (
-    <div data-wide className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
-      <div className="space-y-6 lg:pl-14">
+    <div data-wide className="mx-auto grid max-w-4xl gap-10">
+      <Skeleton className="h-36" />
+      <div className="space-y-6">
         <Skeleton className="h-5 w-72" />
         <Skeleton className="h-24 w-80" />
         <Skeleton className="h-14 w-96 max-w-full" />
         <Skeleton className="h-40" />
       </div>
-      <Skeleton className="h-96" />
     </div>
   );
 }
@@ -46,31 +45,29 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [schedule, plan, checkIns, goals, groups, global, friends, myPosts, bookRows, chaptersRead] =
-    await Promise.all([
-      supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
-      supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
-      supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
-      supabase.from("goal_history").select("effective_week_start, goal"),
-      getMyGroups(viewer.id),
-      supabase
-        .from("feed_posts")
-        .select("*")
-        .is("group_id", null)
-        .eq("reading_date", today)
-        .order("created_at", { ascending: false })
-        .limit(100),
-      supabase.rpc("friends_read_today"),
-      supabase
-        .from("feed_posts")
-        .select("group_id")
-        .eq("author_id", viewer.id)
-        .not("group_id", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(200),
-      supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
-      supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
-    ]);
+  const [schedule, plan, checkIns, goals, groups, global, myPosts] = await Promise.all([
+    supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
+    supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
+    supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
+    supabase.from("goal_history").select("effective_week_start, goal"),
+    getMyGroups(viewer.id),
+    supabase
+      .from("feed_posts")
+      .select("*")
+      .is("group_id", null)
+      .eq("reading_date", today)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("feed_posts")
+      .select("group_id")
+      .eq("author_id", viewer.id)
+      .not("group_id", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
+    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+  ]);
 
   const rows = checkIns.data ?? [];
   const dates = rows.map((c) => c.local_date);
@@ -86,7 +83,6 @@ async function Today() {
   const monday = weekStart(today);
   const week = Array.from({ length: 7 }, (_, i) => dates.includes(addDays(monday, i)));
   const todayIndex = Math.round((Date.parse(today) - Date.parse(monday)) / 86_400_000);
-  const friendList = [...(friends.data ?? [])].sort((a, b) => b.checked_in_at.localeCompare(a.checked_in_at));
   const chapter = schedule.data?.label ?? null;
   const posts = global.data ?? [];
   const defaultDestination = defaultShareDestination(
@@ -95,7 +91,6 @@ async function Today() {
   );
 
   const planDays = plan.data ?? [];
-  const shelf = buildShelf((bookRows.data ?? []) as BookRow[], chaptersRead.data ?? []);
   const planDay = planDays.findIndex((d) => d.day === today) + 1;
   const eyebrow = [
     formatDay(today),
@@ -106,11 +101,16 @@ async function Today() {
     .join(" · ");
 
   return (
-    <div
-      data-wide
-      className="before:bg-margin relative grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:before:absolute lg:before:inset-y-0 lg:before:left-8 lg:before:w-px"
-    >
-      <section className="min-w-0 lg:col-start-1 lg:pl-16">
+    <div data-wide className="mx-auto grid max-w-4xl gap-10">
+      <section
+        aria-label="Your week"
+        className="border-line bg-surface-2 grid gap-5 rounded-2xl border p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:items-center"
+      >
+        <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
+        <StreakStats streak={streak} />
+      </section>
+
+      <section className="min-w-0">
         <p className="text-muted font-mono text-xs tracking-wide uppercase">{eyebrow}</p>
         {chapter ? (
           <>
@@ -140,23 +140,7 @@ async function Today() {
         />
       </section>
 
-      <aside
-        aria-label="Your week"
-        className="border-line bg-surface-2 grid content-start gap-9 rounded-2xl p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-my-10 lg:-mr-10 lg:rounded-none lg:border-l lg:px-7 lg:py-10"
-      >
-        <div>
-          <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
-          <StreakStats streak={streak} readToday={Boolean(todaysCheckIn)} />
-        </div>
-        <FriendsToday friends={friendList} inAnyGroup={groups.length > 0} />
-        <ShelfPeek
-          books={shelfWindow(shelf.books, shelf.current)}
-          current={shelf.current}
-          empty={shelf.chaptersRead === 0}
-        />
-      </aside>
-
-      <section className="min-w-0 lg:col-start-1 lg:pl-16">
+      <section className="min-w-0">
         <SectionTitle
           action={
             <Link
