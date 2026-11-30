@@ -207,7 +207,7 @@ export function ShelfPeek({
           return (
             <li
               key={b.book}
-              className={`grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-r-lg py-1.5 pr-2.5 text-sm ${now ? "bg-wash" : ""}`}
+              className={`grid grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-2.5 rounded-lg py-1.5 pr-2.5 text-sm ${now ? "bg-wash" : ""}`}
             >
               <span className={`rounded-l-md py-1.5 pl-2 font-mono text-[10px] font-semibold ${tab}`}>
                 {bookTab(b.book)}
@@ -216,7 +216,7 @@ export function ShelfPeek({
                 <span className="block truncate">{b.book}</span>
                 <span className="bg-line mt-1 block h-1 overflow-hidden rounded-full">
                   <span
-                    className={`block h-full ${bar}`}
+                    className={`block h-full rounded-full ${bar}`}
                     style={{ width: `${(b.read / b.chapters) * 100}%` }}
                   />
                 </span>

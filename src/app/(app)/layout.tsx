@@ -65,7 +65,7 @@ async function Notices() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("notices")
-    .select("id, message")
+    .select("id, message, kind")
     .is("acknowledged_at", null)
     .order("created_at");
   return <NoticeBanner notices={data ?? []} />;
@@ -76,11 +76,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="flex flex-1">
       {/* Desktop: the yellow thumb-index sidebar */}
       <aside className="bg-rail text-rail-ink dark:border-line sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 py-6 pl-4 lg:flex dark:border-r">
-        <Logo
-          href="/today"
-          className="pl-2 text-[27px]"
-          starClassName="fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.25)] dark:fill-sun-500 dark:drop-shadow-none"
-        />
+        <Logo href="/today" className="pl-2 text-[27px]" starClassName="fill-[#0f1528] dark:fill-sun-500" />
         <SideNav />
         <div className="grid gap-1">
           <Suspense>
