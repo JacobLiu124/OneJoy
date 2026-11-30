@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Library, Settings, Users } from "lucide-react";
+import { BookOpen, Settings, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
@@ -9,7 +9,7 @@ import { Suspense } from "react";
 const NAV = [
   { href: "/today", label: "Today", tab: "TDY", Icon: BookOpen },
   { href: "/groups", label: "Groups", tab: "GRP", Icon: Users },
-  { href: "/profile", label: "Your shelf", tab: "SHF", Icon: Library },
+  { href: "/profile", label: "Profile", tab: "PRF", Icon: UserRound },
   { href: "/settings", label: "Settings", tab: "SET", Icon: Settings },
 ];
 

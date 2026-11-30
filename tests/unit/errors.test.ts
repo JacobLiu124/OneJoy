@@ -30,6 +30,14 @@ test("covers the codes the database raises", () => {
       "undo_expired",
       "no_reference",
       "reference_too_long",
+      "username_cooldown",
+      "username_taken",
+      "invalid_username",
+      "unknown_book",
+      "invalid_chapter",
+      "invalid_denomination",
+      "denomination_too_long",
+      "request_not_found",
     ]),
   );
 });

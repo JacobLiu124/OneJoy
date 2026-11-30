@@ -2,8 +2,7 @@
 
 import { startTransition, useActionState, useMemo, useSyncExternalStore } from "react";
 import { Button, Field, FormError, Input, Select } from "@/components/ui";
-import { DENOMINATIONS } from "@/lib/denominations";
-import { deleteAccountAction, updateProfileAction } from "./actions";
+import { deleteAccountAction, updateReadingSettingsAction } from "./actions";
 
 const noopSubscribe = () => () => {};
 let zoneCache: string[] | undefined;
@@ -11,10 +10,11 @@ const clientZones = () => (zoneCache ??= Intl.supportedValuesOf("timeZone"));
 const NO_ZONES: string[] = [];
 const serverZones = () => NO_ZONES;
 
-type ProfileInit = { displayName: string; denomination: string | null; timezone: string; weeklyGoal: number };
+type ReadingInit = { timezone: string; weeklyGoal: number };
 
-export function ProfileForm({ initial, readOnly }: { initial: ProfileInit; readOnly: boolean }) {
-  const [state, action, pending] = useActionState(updateProfileAction, undefined);
+/** Timezone and weekly goal. Name, bio, username and denomination are in Edit Profile. */
+export function ReadingSettingsForm({ initial, readOnly }: { initial: ReadingInit; readOnly: boolean }) {
+  const [state, action, pending] = useActionState(updateReadingSettingsAction, undefined);
   // The browser's zone list can differ from the server's, so read it on the client only.
   const all = useSyncExternalStore(noopSubscribe, clientZones, serverZones);
   const zones = useMemo(
@@ -33,25 +33,6 @@ export function ProfileForm({ initial, readOnly }: { initial: ProfileInit; readO
       }}
       className="space-y-4"
     >
-      <Field label="Your name">
-        <Input
-          name="displayName"
-          defaultValue={initial.displayName}
-          maxLength={40}
-          required
-          disabled={readOnly}
-        />
-      </Field>
-      <Field label="Denomination (optional)">
-        <Select name="denomination" defaultValue={initial.denomination ?? ""} disabled={readOnly}>
-          <option value="">Prefer not to say</option>
-          {DENOMINATIONS.map((d) => (
-            <option key={d.value} value={d.value}>
-              {d.label}
-            </option>
-          ))}
-        </Select>
-      </Field>
       <Field label="Timezone" hint="Decides when your day (and week) starts.">
         <Select name="timezone" defaultValue={initial.timezone} disabled={readOnly}>
           {zones.map((z) => (

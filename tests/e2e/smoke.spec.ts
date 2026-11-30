@@ -139,3 +139,38 @@ test("private group: hidden from outsiders until they use an invite", async ({ b
   await friend.getByRole("button", { name: "Join group" }).click();
   await expect(friend.locator("article", { hasText: secret })).toBeVisible();
 });
+
+test("profile: edit bio, username and denomination, and mark chapters on your shelf", async ({ browser }) => {
+  const page = await signUp(browser, "Pia");
+  await page.getByRole("link", { name: "Profile" }).first().click();
+  await expect(page.getByRole("heading", { name: "Your Shelf" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Old Testament" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "New Testament" })).toBeVisible();
+
+  // Mark Jude (one chapter) read: it becomes done.
+  await page.getByRole("button", { name: /^Jude, unstarted/ }).click();
+  await page.getByRole("button", { name: "1", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Jude, done/ })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/^1 of 66 books done, 1 of 1,189 chapters read\./)).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit Profile" }).click();
+  await page.getByLabel("Bio").fill(`Reading the Gospels with friends ${run}`);
+  await page.getByLabel("Username").fill(`pia2_${run}`);
+  await page.getByLabel("Denomination (optional)").selectOption("other_protestant");
+  await page.getByLabel("Which one?").selectOption("__not_listed__");
+  await page.getByLabel("Your denomination's name").fill(`Test Fellowship ${run}`);
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText(/has been sent to a moderator/)).toBeVisible();
+
+  // A second username change within 30 days is locked.
+  await page.reload();
+  await expect(page.getByText(/You can change it again on/)).toBeVisible();
+
+  await page.goto("/profile");
+  await expect(
+    page.getByText(`Reading the Gospels with friends ${run}`).locator("visible=true"),
+  ).toBeVisible();
+  await expect(page.getByRole("main").getByText(`@pia2_${run}`).locator("visible=true")).toBeVisible();
+  await expect(page.getByText(/is waiting for moderator review/).locator("visible=true")).toBeVisible();
+});

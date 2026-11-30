@@ -17,6 +17,14 @@ const MESSAGES = {
   undo_expired: "It's been more than 10 minutes, so this check-in can't be undone.",
   no_reference: "Add what you read, like Psalm 23.",
   reference_too_long: "Keep what you read to 60 characters, like John 5 or Psalm 23.",
+  username_cooldown: "You can change your username once every 30 days.",
+  username_taken: "That username is taken.",
+  invalid_username: "Use 3 to 24 letters, numbers or underscores.",
+  unknown_book: "That book isn't one of the 66.",
+  invalid_chapter: "That chapter isn't in this book.",
+  invalid_denomination: "Pick a denomination from the list.",
+  denomination_too_long: "Keep the denomination's name under 80 characters.",
+  request_not_found: "That request has already been reviewed.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;

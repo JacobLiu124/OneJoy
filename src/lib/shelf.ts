@@ -1,57 +1,97 @@
-import { chapterLabel } from "./books";
+/** A row of `bible_books`: the 66 books in canon order with their testament and section. */
+export type BookRow = {
+  position: number;
+  name: string;
+  chapters: number;
+  testament: "old" | "new";
+  section: string;
+};
+export type ChapterRead = { book: string; chapter: number; read_at: string };
 
-export type PlanDay = { day: string; book: string; chapter: number };
-export type ShelfStatus = "finished" | "in_progress" | "not_started";
-export type ShelfBook = { book: string; chapters: number; read: number; status: ShelfStatus };
+export type ShelfStatus = "done" | "in_progress" | "unstarted";
+export type ShelfBook = {
+  book: string;
+  chapters: number;
+  read: number;
+  readChapters: number[];
+  status: ShelfStatus;
+  section: string;
+  testament: "old" | "new";
+};
+export type ShelfSection = { name: string; books: ShelfBook[] };
 export type Shelf = {
   books: ShelfBook[];
-  current: { book: string; chapter: number } | null;
-  booksFinished: number;
+  old: ShelfSection[];
+  new: ShelfSection[];
+  booksDone: number;
   chaptersRead: number;
+  totalChapters: number;
+  /** The book you marked most recently, if any. */
+  current: string | null;
 };
 
+function sections(books: ShelfBook[]): ShelfSection[] {
+  const out: ShelfSection[] = [];
+  for (const b of books) {
+    const last = out[out.length - 1];
+    if (last?.name === b.section) last.books.push(b);
+    else out.push({ name: b.section, books: [b] });
+  }
+  return out;
+}
+
 /**
- * The reading plan as a shelf of books, in plan order.
- * A book's status follows the shared plan: finished once all its days are past,
- * in progress while today falls inside it, not started before then.
- * `read` counts the chapters this reader checked in on.
+ * Your shelf, from the chapters you've marked as read: a book is done when every chapter is marked,
+ * in progress when some are, unstarted otherwise. Split into Old and New Testament, by section.
  */
-export function buildShelf(plan: PlanDay[], today: string, checkIns: string[]): Shelf {
-  const readDays = new Set(checkIns);
-  const byBook = new Map<string, { book: string; days: PlanDay[] }>();
-  for (const d of [...plan].sort((a, b) => a.day.localeCompare(b.day))) {
-    const entry = byBook.get(d.book) ?? { book: d.book, days: [] };
-    entry.days.push(d);
-    byBook.set(d.book, entry);
+export function buildShelf(bookRows: BookRow[], read: ChapterRead[]): Shelf {
+  const byBook = new Map<string, Set<number>>();
+  let latest: ChapterRead | null = null;
+  for (const r of read) {
+    const set = byBook.get(r.book) ?? new Set<number>();
+    set.add(r.chapter);
+    byBook.set(r.book, set);
+    if (!latest || r.read_at > latest.read_at) latest = r;
   }
 
-  let current: Shelf["current"] = null;
-  const books = [...byBook.values()].map(({ book, days }) => {
-    const first = days[0].day;
-    const last = days[days.length - 1].day;
-    const todays = days.find((d) => d.day === today);
-    if (todays) current = { book, chapter: todays.chapter };
-    const status: ShelfStatus = last < today ? "finished" : first <= today ? "in_progress" : "not_started";
-    return { book, chapters: days.length, read: days.filter((d) => readDays.has(d.day)).length, status };
-  });
+  const books = [...bookRows]
+    .sort((a, b) => a.position - b.position)
+    .map((row): ShelfBook => {
+      const chapters = [...(byBook.get(row.name) ?? [])].filter((c) => c >= 1 && c <= row.chapters);
+      chapters.sort((a, b) => a - b);
+      const status: ShelfStatus =
+        chapters.length === 0 ? "unstarted" : chapters.length >= row.chapters ? "done" : "in_progress";
+      return {
+        book: row.name,
+        chapters: row.chapters,
+        read: chapters.length,
+        readChapters: chapters,
+        status,
+        section: row.section,
+        testament: row.testament,
+      };
+    });
 
   return {
     books,
-    current,
-    booksFinished: books.filter((b) => b.status === "finished").length,
+    old: sections(books.filter((b) => b.testament === "old")),
+    new: sections(books.filter((b) => b.testament === "new")),
+    booksDone: books.filter((b) => b.status === "done").length,
     chaptersRead: books.reduce((n, b) => n + b.read, 0),
+    totalChapters: books.reduce((n, b) => n + b.chapters, 0),
+    current: latest?.book ?? null,
   };
 }
 
-/** One plain sentence about where the reader is in the plan. */
+const n = (x: number) => x.toLocaleString("en-US");
+
+/** One plain sentence: how many books are done and how much has been read. */
 export function shelfSummary(shelf: Shelf): string {
+  if (shelf.chaptersRead === 0) return "Nothing marked yet. Pick a book to mark the chapters you've read.";
   const total = shelf.books.length;
-  const now = shelf.current
-    ? `Reading ${chapterLabel(shelf.current.book, shelf.current.chapter)} today. `
-    : "";
-  const books = `${shelf.booksFinished} of ${total} ${total === 1 ? "book" : "books"} finished`;
-  const chapters = `${shelf.chaptersRead} ${shelf.chaptersRead === 1 ? "chapter" : "chapters"} read`;
-  return `${now}${books}, ${chapters}.`;
+  return `${n(shelf.booksDone)} of ${n(total)} ${total === 1 ? "book" : "books"} done, ${n(
+    shelf.chaptersRead,
+  )} of ${n(shelf.totalChapters)} chapters read.`;
 }
 
 /** A run of `size` books around the current one (two either side), sliding to stay full at the ends. */

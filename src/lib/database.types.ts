@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "blocks": {
+            "bible_books": {
+                  Row: {
+                    "chapters": number,"name": string,"position": number,"section": string,"testament": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chapters": number,"name": string,"position": number,"section": string,"testament": string
+                  }
+                  Update: {
+                    "chapters"?: number,"name"?: string,"position"?: number,"section"?: string,"testament"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"blocks": {
                   Row: {
                     "blocked_id": string,"blocker_id": string,"created_at": string
                   }
@@ -44,6 +58,32 @@ isOneToOne: false
     },{
       foreignKeyName: "blocks_blocker_id_fkey"
       columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"chapters_read": {
+                  Row: {
+                    "book": string,"chapter": number,"read_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "book": string,"chapter": number,"read_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "book"?: string,"chapter"?: number,"read_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chapters_read_book_fkey"
+      columns: ["book"]
+isOneToOne: false
+      referencedRelation: "bible_books"
+      referencedColumns: ["name"]
+    },{
+      foreignKeyName: "chapters_read_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -102,6 +142,32 @@ isOneToOne: false
     },{
       foreignKeyName: "comments_removed_by_fkey"
       columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"denomination_requests": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name": string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "denomination_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "denomination_requests_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -305,14 +371,28 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"denomination": string | null,"display_name": string,"id": string,"is_demo": boolean,"is_site_admin": boolean,"timezone": string,"username": string,"weekly_goal": number
+                    "bio": string | null,"created_at": string,"denomination": string | null,"denomination_detail": string | null,"display_name": string,"id": string,"is_demo": boolean,"is_site_admin": boolean,"timezone": string,"username": string,"username_changed_at": string | null,"weekly_goal": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"denomination"?: string | null,"display_name": string,"id": string,"is_demo"?: boolean,"is_site_admin"?: boolean,"timezone"?: string,"username": string,"weekly_goal"?: number
+                    "bio"?: string | null,"created_at"?: string,"denomination"?: string | null,"denomination_detail"?: string | null,"display_name": string,"id": string,"is_demo"?: boolean,"is_site_admin"?: boolean,"timezone"?: string,"username": string,"username_changed_at"?: string | null,"weekly_goal"?: number
                   }
                   Update: {
-                    "created_at"?: string,"denomination"?: string | null,"display_name"?: string,"id"?: string,"is_demo"?: boolean,"is_site_admin"?: boolean,"timezone"?: string,"username"?: string,"weekly_goal"?: number
+                    "bio"?: string | null,"created_at"?: string,"denomination"?: string | null,"denomination_detail"?: string | null,"display_name"?: string,"id"?: string,"is_demo"?: boolean,"is_site_admin"?: boolean,"timezone"?: string,"username"?: string,"username_changed_at"?: string | null,"weekly_goal"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"protestant_denominations": {
+                  Row: {
+                    "created_at": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"name": string
+                  }
+                  Update: {
+                    "created_at"?: string,"name"?: string
                   }
                   Relationships: [
                     
@@ -530,6 +610,9 @@ isOneToOne: false
 "can_read_post":
 { Args: { "pid": string,"uid": string }; Returns: boolean
                            },
+"change_username":
+{ Args: { "new_name": string }; Returns: string
+                           },
 "check_in":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -697,8 +780,17 @@ isOneToOne: false
 "resolve_report":
 { Args: { "id": string,"status": string }; Returns: undefined
                            },
+"review_denomination":
+{ Args: { "approve": boolean,"request_id": string }; Returns: undefined
+                           },
 "revoke_invite":
 { Args: { "invite_code": string }; Returns: undefined
+                           },
+"set_chapters_read":
+{ Args: { "book": string,"chapters": (number)[],"is_read": boolean }; Returns: undefined
+                           },
+"set_denomination":
+{ Args: { "denom": string,"detail": string }; Returns: string
                            },
 "set_member_role":
 { Args: { "gid": string,"role": string,"uid": string }; Returns: undefined

@@ -9,7 +9,7 @@ import { addDays, localToday, weekStart } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { getMyGroups, requireViewer } from "@/lib/queries";
 import { defaultShareDestination } from "@/lib/share";
-import { buildShelf, shelfWindow } from "@/lib/shelf";
+import { type BookRow, buildShelf, shelfWindow } from "@/lib/shelf";
 import { computeStreak } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 
@@ -46,28 +46,31 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [schedule, plan, checkIns, goals, groups, global, friends, myPosts] = await Promise.all([
-    supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
-    supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
-    supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
-    supabase.from("goal_history").select("effective_week_start, goal"),
-    getMyGroups(viewer.id),
-    supabase
-      .from("feed_posts")
-      .select("*")
-      .is("group_id", null)
-      .eq("reading_date", today)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    supabase.rpc("friends_read_today"),
-    supabase
-      .from("feed_posts")
-      .select("group_id")
-      .eq("author_id", viewer.id)
-      .not("group_id", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
+  const [schedule, plan, checkIns, goals, groups, global, friends, myPosts, bookRows, chaptersRead] =
+    await Promise.all([
+      supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
+      supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
+      supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
+      supabase.from("goal_history").select("effective_week_start, goal"),
+      getMyGroups(viewer.id),
+      supabase
+        .from("feed_posts")
+        .select("*")
+        .is("group_id", null)
+        .eq("reading_date", today)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      supabase.rpc("friends_read_today"),
+      supabase
+        .from("feed_posts")
+        .select("group_id")
+        .eq("author_id", viewer.id)
+        .not("group_id", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(200),
+      supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
+      supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+    ]);
 
   const rows = checkIns.data ?? [];
   const dates = rows.map((c) => c.local_date);
@@ -92,7 +95,7 @@ async function Today() {
   );
 
   const planDays = plan.data ?? [];
-  const shelf = buildShelf(planDays, today, dates);
+  const shelf = buildShelf((bookRows.data ?? []) as BookRow[], chaptersRead.data ?? []);
   const planDay = planDays.findIndex((d) => d.day === today) + 1;
   const eyebrow = [
     formatDay(today),
@@ -148,8 +151,9 @@ async function Today() {
         </div>
         <FriendsToday friends={friendList} inAnyGroup={groups.length > 0} />
         <ShelfPeek
-          books={shelfWindow(shelf.books, shelf.current?.book ?? null)}
-          current={shelf.current?.book ?? null}
+          books={shelfWindow(shelf.books, shelf.current)}
+          current={shelf.current}
+          empty={shelf.chaptersRead === 0}
         />
       </aside>
 

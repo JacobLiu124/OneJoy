@@ -4,21 +4,19 @@ import { redirect } from "next/navigation";
 import { type ActionResult, runAction } from "@/lib/actions";
 import { friendlyError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
-import { firstIssue, profileSchema } from "@/lib/validation";
+import { firstIssue, readingSettingsSchema } from "@/lib/validation";
 
-export async function updateProfileAction(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const parsed = profileSchema.safeParse(Object.fromEntries(form));
+/** Settings: timezone and weekly goal. Name, bio, username and denomination live in Edit Profile. */
+export async function updateReadingSettingsAction(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const parsed = readingSettingsSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
-  const { displayName, denomination, timezone, weeklyGoal } = parsed.data;
+  const { timezone, weeklyGoal } = parsed.data;
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   const uid = claims?.claims?.sub;
   if (!uid) return { error: friendlyError({ message: "forbidden" }) };
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({ display_name: displayName, denomination: denomination ?? null, timezone })
-    .eq("id", uid);
+  const { error } = await supabase.from("profiles").update({ timezone }).eq("id", uid);
   if (error) {
     return { error: error.code === "23514" ? "That timezone isn't recognised." : friendlyError(error) };
   }
