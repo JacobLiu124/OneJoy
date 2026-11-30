@@ -1,0 +1,1783 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Margin Notes Web</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    />
+    <style>
+      /* Layout: a presentation page around one desktop browser window. Inside: yellow thumb-index sidebar | white page with a red margin | right margin of notes. */
+      :root {
+        /* Board chrome */
+        --board: #ffffff;
+        --board-ink: #14213d;
+        --board-muted: #5f6782;
+        --board-line: #e4e7f0;
+        /* Joy yellow scale: the transition steps used for washes, highlights, hovers and pressed states */
+        --y-50: #fffce0;
+        --y-100: #fff6a8;
+        --y-300: #feec57;
+        --y-500: #fbe106;
+        --y-600: #e6cd00;
+        --y-800: #6b5d00;
+        --navy: #14213d;
+        --display: "Gilda Display", "Didot", Georgia, serif;
+        --text: "Literata", Georgia, serif;
+        --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --board: #0b1020;
+          --board-ink: #eef0f8;
+          --board-muted: #9aa3be;
+          --board-line: #222b45;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --board: #0b1020;
+        --board-ink: #eef0f8;
+        --board-muted: #9aa3be;
+        --board-line: #222b45;
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--board);
+        color: var(--board-ink);
+        font-family: var(--text);
+        font-size: 16px;
+        line-height: 1.55;
+      }
+      .wrap {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px));
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid #2f5bea;
+        outline-offset: 2px;
+      }
+      svg.star {
+        display: block;
+      }
+
+      /* Highlighter: the signature. A soft-to-full yellow sweep with uneven ends. */
+      .mark {
+        background-image: linear-gradient(
+          100deg,
+          var(--mk-from, var(--y-100)) 0%,
+          var(--mk-to, var(--y-500)) 18%,
+          var(--mk-to, var(--y-500)) 92%,
+          var(--mk-from, var(--y-300)) 100%
+        );
+        background-repeat: no-repeat;
+        background-position: 0 62%;
+        background-size: 100% 78%;
+        padding: 0 0.14em;
+        margin: 0 -0.06em;
+        border-radius: 0.2em 0.5em 0.25em 0.45em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+        color: var(--mark-text, #14213d);
+      }
+      .mark.pending {
+        background-size: 0% 78%;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .mark {
+          transition: background-size 0.8s cubic-bezier(0.6, 0.1, 0.2, 1);
+        }
+        .mark.draw {
+          animation: swipe 1s cubic-bezier(0.6, 0.1, 0.2, 1) 0.4s both;
+        }
+      }
+      @keyframes swipe {
+        from {
+          background-size: 0% 78%;
+        }
+      }
+
+      /* ---------- Board header ---------- */
+      .board-head {
+        padding-block: 40px 24px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 20px 40px;
+        align-items: end;
+      }
+      .brandmark {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--y-500);
+        padding: 8px 16px 8px 10px;
+        border-radius: 999px;
+        width: max-content;
+        margin-bottom: 14px;
+      }
+      .brandmark svg {
+        width: 26px;
+        height: 26px;
+        fill: #fff;
+      }
+      .brandmark span {
+        font-family: var(--display);
+        font-size: 22px;
+        line-height: 1;
+        color: #fff;
+        text-shadow: 0 1px 0 rgba(20, 33, 61, 0.18);
+      }
+      .board-head h1 {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(2.2rem, 5vw, 3.8rem);
+        line-height: 1.02;
+        margin: 0 0 12px;
+        text-wrap: balance;
+      }
+      .board-head p {
+        margin: 0;
+        color: var(--board-muted);
+        max-width: 64ch;
+      }
+      .rule-card {
+        border-left: 4px solid var(--y-500);
+        background: color-mix(in srgb, var(--y-500) 10%, transparent);
+        padding: 14px 18px;
+        max-width: 360px;
+        font-size: 14px;
+        border-radius: 0 10px 10px 0;
+      }
+      .rule-card b {
+        display: block;
+        font-family: var(--mono);
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+
+      /* ---------- Browser window ---------- */
+      .window {
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1px var(--board-line),
+          0 30px 60px -30px rgba(20, 33, 61, 0.35);
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        background: #eceef4;
+        color: #5f6782;
+        font: 500 12px/1 var(--mono);
+      }
+      .chrome i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #c9cedb;
+        display: inline-block;
+      }
+      .chrome .url {
+        flex: 1;
+        min-width: 0;
+        background: #fff;
+        border-radius: 8px;
+        padding: 7px 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .window.dark .chrome {
+        background: #1a2038;
+        color: #9aa3be;
+      }
+      .window.dark .chrome i {
+        background: #343d5c;
+      }
+      .window.dark .chrome .url {
+        background: #0f1528;
+      }
+
+      /* ---------- App tokens (own light/dark, driven by the app's Appearance setting) ---------- */
+      .app {
+        --paper: #ffffff;
+        --paper-2: #f7f8fc;
+        --ink: #14213d;
+        --muted: #5f6782;
+        --rule: #e1e5f0;
+        --margin: #f2b3ad;
+        --rail: var(--y-500);
+        --rail-ink: #14213d;
+        --rail-hover: var(--y-300);
+        --tab: #ffffff;
+        --wash: var(--y-50);
+        --soft: var(--y-100);
+        --link: #2f5bea;
+        --mark-text: #14213d;
+        --done: #2f8f5b;
+        --todo: #e1e5f0;
+        display: grid;
+        grid-template-columns: 236px minmax(0, 1fr) 300px;
+        min-height: 860px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--text);
+      }
+      .app[data-mode="dark"] {
+        --paper: #0f1528;
+        --paper-2: #151c34;
+        --ink: #eef0f8;
+        --muted: #9aa3be;
+        --rule: #252e4a;
+        --margin: #6e3442;
+        --rail: #161d36;
+        --rail-ink: #eef0f8;
+        --rail-hover: #1e2745;
+        --tab: #0f1528;
+        --wash: rgba(251, 225, 6, 0.07);
+        --soft: rgba(251, 225, 6, 0.16);
+        --link: #8ea8ff;
+        --mark-text: #14213d;
+        --done: #46a870;
+        --todo: #252e4a;
+        color-scheme: dark;
+      }
+
+      /* Sidebar: the thumb index */
+      .rail {
+        background: var(--rail);
+        color: var(--rail-ink);
+        padding: 22px 0 18px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .app[data-mode="dark"] .rail {
+        box-shadow: inset -1px 0 0 var(--rule);
+      }
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--display);
+        font-size: 27px;
+        line-height: 1;
+        padding-right: 18px;
+      }
+      .logo svg {
+        width: 44px;
+        height: 44px;
+        margin: -8px -2px -8px -6px;
+        fill: #fff;
+        filter: drop-shadow(0 1px 0 rgba(20, 33, 61, 0.25));
+      }
+      .app[data-mode="dark"] .logo svg {
+        fill: var(--y-500);
+        filter: none;
+      }
+      .nav {
+        display: grid;
+        gap: 4px;
+      }
+      .nav a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        border-radius: 10px 0 0 10px;
+        text-decoration: none;
+        color: inherit;
+        font-size: 15px;
+        min-height: 44px;
+        transition: background 0.2s;
+      }
+      .nav a .ab {
+        font: 600 10px/1 var(--mono);
+        letter-spacing: 0.06em;
+        width: 30px;
+        opacity: 0.65;
+      }
+      .nav a:hover {
+        background: var(--rail-hover);
+      }
+      .nav a[aria-current="page"] {
+        background: var(--tab);
+        font-weight: 600;
+        box-shadow: -3px 0 0 var(--navy) inset;
+      }
+      .app[data-mode="dark"] .nav a[aria-current="page"] {
+        box-shadow: -3px 0 0 var(--y-500) inset;
+      }
+      .nav a .count {
+        margin-left: auto;
+        margin-right: 6px;
+        font: 600 11px/1 var(--mono);
+        background: var(--navy);
+        color: var(--y-500);
+        border-radius: 999px;
+        padding: 4px 7px;
+      }
+      .rail-foot {
+        margin-top: auto;
+        display: grid;
+        gap: 12px;
+        padding-right: 18px;
+      }
+      .rail-foot .lbl {
+        font: 600 10px/1 var(--mono);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+      .seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: rgba(20, 33, 61, 0.1);
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .app[data-mode="dark"] .seg {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        padding: 7px 0;
+        font-size: 12px;
+        cursor: pointer;
+        min-height: 32px;
+      }
+      .seg button[aria-pressed="true"] {
+        background: var(--tab);
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(20, 33, 61, 0.15);
+      }
+      .me {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .av {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 11px/1 var(--mono);
+        background: var(--navy);
+        color: var(--y-500);
+        flex: none;
+      }
+      .me small {
+        display: block;
+        font: 500 11px/1.3 var(--mono);
+        opacity: 0.7;
+      }
+
+      /* Main page with red margin line */
+      .page {
+        position: relative;
+        padding: 34px 48px 48px 92px;
+        min-width: 0;
+      }
+      .page::before {
+        content: "";
+        position: absolute;
+        left: 66px;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--margin);
+      }
+      .vn {
+        position: absolute;
+        left: 22px;
+        width: 34px;
+        text-align: right;
+        font: 500 11px/1 var(--mono);
+        color: var(--muted);
+      }
+      .eyebrow {
+        font: 500 12px/1.4 var(--mono);
+        color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      .chapter {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: clamp(64px, 8vw, 112px);
+        line-height: 0.95;
+        margin: 10px 0 14px;
+        letter-spacing: -0.01em;
+      }
+      .lede {
+        margin: 0 0 26px;
+        max-width: 54ch;
+        color: var(--muted);
+        font-size: 17px;
+      }
+
+      .checkrow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px 18px;
+      }
+      .read-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        border: 0;
+        border-radius: 12px;
+        padding: 16px 26px 16px 20px;
+        min-height: 58px;
+        cursor: pointer;
+        background: linear-gradient(180deg, var(--y-300), var(--y-500));
+        color: #14213d;
+        font-weight: 600;
+        font-size: 18px;
+        box-shadow:
+          0 3px 0 var(--y-600),
+          0 10px 24px -12px rgba(230, 205, 0, 0.9);
+        transition:
+          transform 0.12s,
+          box-shadow 0.12s,
+          background 0.3s;
+      }
+      .read-btn svg {
+        width: 26px;
+        height: 26px;
+        fill: #fff;
+        filter: drop-shadow(0 1px 0 rgba(20, 33, 61, 0.3));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .read-btn:hover svg {
+          transform: rotate(45deg);
+          transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.4, 1);
+        }
+      }
+      .read-btn:hover {
+        background: linear-gradient(180deg, var(--y-500), var(--y-500));
+      }
+      .read-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 var(--y-600);
+      }
+      .hint {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .done-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--soft);
+        border-radius: 12px;
+        padding: 14px 18px;
+        font-weight: 600;
+        min-height: 58px;
+      }
+      .done-pill svg {
+        width: 22px;
+        height: 22px;
+        fill: var(--y-600);
+      }
+      .app[data-mode="dark"] .done-pill svg {
+        fill: var(--y-500);
+      }
+      .done-pill time {
+        font: 500 12px/1 var(--mono);
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .linkbtn {
+        background: none;
+        border: 0;
+        padding: 6px 4px;
+        color: var(--link);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        cursor: pointer;
+        font-size: 15px;
+        min-height: 36px;
+      }
+
+      /* Reflection composer: opens straight after check-in */
+      .composer {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition:
+          grid-template-rows 0.45s cubic-bezier(0.3, 0.8, 0.2, 1),
+          margin 0.45s;
+        margin-top: 0;
+      }
+      .composer.open {
+        grid-template-rows: 1fr;
+        margin-top: 22px;
+      }
+      .composer > div {
+        overflow: hidden;
+      }
+      .sheet {
+        border: 1px solid var(--rule);
+        border-radius: 14px;
+        background: var(--paper);
+        box-shadow: 0 0 0 4px var(--wash);
+        padding: 22px 24px;
+        display: grid;
+        gap: 16px;
+      }
+      .sheet {
+        position: relative;
+      }
+      .x {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--muted);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .x svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+      }
+      .x:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+      .toggle-refl {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--rule);
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 12px;
+        padding: 0 18px;
+        min-height: 58px;
+        font-weight: 600;
+        font-size: 16px;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          border-color 0.2s;
+      }
+      .toggle-refl svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .toggle-refl:hover {
+        background: var(--wash);
+        border-color: var(--y-300);
+      }
+      .toggle-refl[aria-expanded="true"] {
+        background: var(--soft);
+        border-color: transparent;
+      }
+      .sheet h3 {
+        padding-right: 48px;
+      }
+      .sheet h3 {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 30px;
+        line-height: 1.1;
+      }
+      .sheet h3 .mark {
+        --mk-from: var(--y-100);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+        gap: 18px 22px;
+      }
+      .field {
+        display: grid;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--muted);
+        min-width: 0;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+        min-width: 0;
+      }
+      .field span {
+        font: 600 11px/1 var(--mono);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      .field input,
+      .field select,
+      .field textarea {
+        border: 1px solid var(--rule);
+        border-radius: 10px;
+        padding: 11px 12px;
+        background: var(--paper-2);
+        color: var(--ink);
+        font-size: 15px;
+        min-height: 44px;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s,
+          background 0.2s;
+      }
+      .field input.ref {
+        font-family: var(--mono);
+        font-size: 14px;
+      }
+      .field textarea {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.55;
+        font-size: 16px;
+      }
+      .field input:focus,
+      .field select:focus,
+      .field textarea:focus {
+        outline: none;
+        border-color: var(--y-600);
+        background: var(--paper);
+        box-shadow: 0 0 0 4px var(--soft);
+      }
+      .full {
+        grid-column: 1 / -1;
+      }
+      .sheet-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      .sheet-foot .left {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .btn {
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 20px;
+        min-height: 44px;
+        font-weight: 600;
+        cursor: pointer;
+        font-size: 15px;
+      }
+      .btn.primary {
+        background: var(--y-500);
+        color: #14213d;
+        box-shadow: 0 2px 0 var(--y-600);
+      }
+      .btn.primary:hover {
+        background: var(--y-300);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--muted);
+      }
+      .btn.ghost:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+      .shared {
+        display: none;
+        margin-top: 18px;
+        font-size: 15px;
+      }
+      .shared.show {
+        display: block;
+      }
+
+      /* Feed */
+      .feed {
+        margin-top: 48px;
+        display: grid;
+        gap: 0;
+      }
+      .feed-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 12px;
+      }
+      .feed-head h2 {
+        margin: 0;
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 34px;
+      }
+      .filters {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .filters button {
+        border: 1px solid var(--rule);
+        background: transparent;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font: 500 12px/1 var(--mono);
+        cursor: pointer;
+        min-height: 32px;
+        color: var(--muted);
+      }
+      .filters button[aria-pressed="true"] {
+        background: var(--soft);
+        border-color: transparent;
+        color: var(--ink);
+      }
+      .post {
+        position: relative;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--rule);
+        display: grid;
+        gap: 8px;
+      }
+      .post .vn {
+        top: 24px;
+        left: -70px;
+      }
+      .post header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .post header b {
+        font-weight: 600;
+      }
+      .post header .where {
+        font: 500 11px/1 var(--mono);
+        color: var(--muted);
+      }
+      .post blockquote {
+        margin: 0;
+        font-size: 19px;
+        line-height: 1.5;
+        max-width: 60ch;
+      }
+      .post cite {
+        font: 500 12px/1 var(--mono);
+        font-style: normal;
+        color: var(--link);
+      }
+      .post p {
+        margin: 0;
+        max-width: 64ch;
+      }
+      .post .acts {
+        display: flex;
+        gap: 6px;
+      }
+      .post .acts button {
+        border: 0;
+        background: transparent;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 13px;
+        color: var(--muted);
+        cursor: pointer;
+        min-height: 34px;
+      }
+      .post .acts button:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+      .post.new {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .post.new {
+          animation: arrive 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+      }
+      @keyframes arrive {
+        from {
+          background: var(--soft);
+        }
+        to {
+          background: transparent;
+        }
+      }
+
+      /* Right margin */
+      .margin {
+        border-left: 1px solid var(--rule);
+        background: var(--paper-2);
+        padding: 30px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+        min-width: 0;
+      }
+      .margin h4 {
+        margin: 0 0 12px;
+        font: 600 11px/1 var(--mono);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .ticks {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+      }
+      .tick {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        font: 500 10px/1 var(--mono);
+        color: var(--muted);
+      }
+      .tick i {
+        display: block;
+        width: 100%;
+        height: 30px;
+        border-radius: 3px 9px 4px 7px;
+        background: var(--todo);
+      }
+      .tick.read i {
+        background: linear-gradient(100deg, var(--y-300), var(--y-500));
+      }
+      .tick.missed i {
+        background: repeating-linear-gradient(135deg, transparent 0 4px, var(--rule) 4px 6px);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      .tick.today i {
+        background: transparent;
+        box-shadow: inset 0 0 0 2px var(--ink);
+      }
+      .tick.today.done i {
+        background: linear-gradient(100deg, var(--y-300), var(--y-500));
+        box-shadow: none;
+      }
+      .week-line {
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+      /* Streak stats: each number in its own labelled box; the current streak gets the flame */
+      .stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 18px;
+      }
+      .stat {
+        border: 1px solid var(--rule);
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: var(--paper);
+        display: grid;
+        gap: 6px;
+        min-width: 0;
+      }
+      .stat .num {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+      }
+      .stat b {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 34px;
+        line-height: 1;
+        color: var(--ink);
+      }
+      .stat .unit {
+        font: 500 12px/1 var(--mono);
+        color: var(--muted);
+      }
+      .stat small {
+        font: 600 10px/1.2 var(--mono);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .stat.fire {
+        grid-column: 1 / -1;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        column-gap: 14px;
+        border-color: var(--y-300);
+        background: linear-gradient(100deg, var(--wash), var(--paper) 80%);
+      }
+      .stat.fire .txt {
+        display: grid;
+        gap: 6px;
+      }
+      .stat.fire b {
+        font-size: 44px;
+      }
+      .stat.fire .kept {
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .flame {
+        width: 46px;
+        height: 56px;
+        overflow: visible;
+        filter: drop-shadow(0 0 6px rgba(255, 150, 0, 0.45));
+        transition: filter 0.6s;
+      }
+      .flame .outer {
+        fill: url(#flameOuter);
+        transform-origin: 32px 62px;
+      }
+      .flame .inner {
+        fill: url(#flameInner);
+        transform-origin: 32px 62px;
+      }
+      .stat.fire.lit .flame {
+        filter: drop-shadow(0 0 14px rgba(255, 150, 0, 0.85)) drop-shadow(0 0 4px rgba(251, 225, 6, 0.9));
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .flame .outer {
+          animation: flicker 1.6s ease-in-out infinite;
+        }
+        .flame .inner {
+          animation: flicker 1.1s ease-in-out infinite reverse;
+        }
+        .stat.fire.lit .flame {
+          animation: flare 0.7s cubic-bezier(0.3, 1.6, 0.4, 1);
+        }
+      }
+      @keyframes flicker {
+        0%,
+        100% {
+          transform: scale(1, 1) skewX(0deg);
+        }
+        25% {
+          transform: scale(0.97, 1.05) skewX(-2deg);
+        }
+        50% {
+          transform: scale(1.02, 0.96) skewX(1.5deg);
+        }
+        75% {
+          transform: scale(0.98, 1.04) skewX(-1deg);
+        }
+      }
+      @keyframes flare {
+        0% {
+          transform: scale(0.85);
+        }
+        60% {
+          transform: scale(1.18);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .friends {
+        display: grid;
+        gap: 10px;
+      }
+      .friend {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+      }
+      .friend .av {
+        width: 30px;
+        height: 30px;
+        font-size: 10px;
+      }
+      .friend.read .av {
+        box-shadow:
+          0 0 0 2px var(--paper-2),
+          0 0 0 4px var(--y-500);
+      }
+      .friend.not .av {
+        background: transparent;
+        color: var(--muted);
+        box-shadow: inset 0 0 0 1px var(--rule);
+      }
+      .friend small {
+        margin-left: auto;
+        font: 500 11px/1 var(--mono);
+        color: var(--muted);
+      }
+      .shelf {
+        display: grid;
+        gap: 4px;
+      }
+      .book {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 10px 7px 0;
+        border-radius: 0 8px 8px 0;
+        font-size: 14px;
+      }
+      .book .tab {
+        font: 600 10px/1 var(--mono);
+        padding: 7px 0 7px 8px;
+        border-radius: 6px 0 0 6px;
+        background: var(--todo);
+        color: var(--muted);
+      }
+      .book.done .tab {
+        background: var(--done);
+        color: #fff;
+      }
+      .book.now {
+        background: var(--wash);
+      }
+      .book.now .tab {
+        background: var(--y-500);
+        color: #14213d;
+      }
+      .book .bar {
+        height: 4px;
+        border-radius: 4px;
+        background: var(--todo);
+        overflow: hidden;
+        margin-top: 5px;
+      }
+      .book .bar i {
+        display: block;
+        height: 100%;
+        background: var(--y-500);
+      }
+      .book.done .bar i {
+        background: var(--done);
+      }
+      .book small {
+        font: 500 11px/1 var(--mono);
+        color: var(--muted);
+      }
+
+      /* ---------- Below the window ---------- */
+      .below {
+        padding-block: 40px 64px;
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+        gap: 40px 56px;
+      }
+      .below h2 {
+        font-family: var(--display);
+        font-weight: 400;
+        font-size: 30px;
+        margin: 0 0 14px;
+      }
+      .scale {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 0 0 1px var(--board-line);
+      }
+      .scale div {
+        padding: 54px 8px 10px;
+        font: 500 10px/1.35 var(--mono);
+        color: #14213d;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .scale div.dark {
+        color: #fff;
+      }
+      .sweep {
+        margin-top: 12px;
+        height: 34px;
+        border-radius: 6px 18px 8px 14px;
+        background: linear-gradient(
+          100deg,
+          var(--y-50),
+          var(--y-100) 12%,
+          var(--y-500) 40%,
+          var(--y-500) 90%,
+          var(--y-300)
+        );
+      }
+      .sweep-cap {
+        font: 500 11px/1.4 var(--mono);
+        color: var(--board-muted);
+        margin-top: 6px;
+      }
+      .changes {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 12px;
+      }
+      .changes li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 10px;
+        font-size: 15px;
+      }
+      .changes svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--y-500);
+        margin-top: 4px;
+        stroke: var(--board-ink);
+        stroke-width: 3;
+      }
+      .typeset {
+        display: grid;
+        gap: 10px;
+        margin-top: 26px;
+      }
+      .typeset div {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--board-line);
+        padding-top: 10px;
+      }
+      .typeset small {
+        font: 500 11px/1 var(--mono);
+        color: var(--board-muted);
+        width: 90px;
+      }
+
+      /* ---------- Narrow screens: the window reflows like the real web app would ---------- */
+      @media (max-width: 1100px) {
+        .app {
+          grid-template-columns: 210px minmax(0, 1fr);
+        }
+        .margin {
+          grid-column: 2;
+          border-left: 0;
+          border-top: 1px solid var(--rule);
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        }
+      }
+      @media (max-width: 760px) {
+        .board-head,
+        .below {
+          grid-template-columns: 1fr;
+        }
+        .app {
+          grid-template-columns: 1fr;
+          min-height: 0;
+        }
+        .rail {
+          padding: 14px;
+          gap: 12px;
+        }
+        .nav {
+          grid-auto-flow: column;
+          grid-auto-columns: max-content;
+          overflow-x: auto;
+        }
+        .nav a {
+          border-radius: 10px;
+        }
+        .nav a .ab {
+          display: none;
+        }
+        .rail-foot {
+          margin-top: 0;
+          padding-right: 0;
+          grid-template-columns: 1fr auto;
+          align-items: center;
+        }
+        .rail-foot .lbl {
+          display: none;
+        }
+        .logo {
+          padding-right: 0;
+        }
+        .margin {
+          grid-column: 1;
+        }
+        .page {
+          padding: 24px 18px 32px 44px;
+        }
+        .page::before {
+          left: 30px;
+        }
+        .vn,
+        .post .vn {
+          display: none;
+        }
+        .fields {
+          grid-template-columns: 1fr;
+        }
+        .scale {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="star" viewBox="0 0 100 100">
+        <polygon
+          points="50.0,1.0 51.6,46.1 73.3,26.7 53.9,48.4 99.0,50.0 53.9,51.6 73.3,73.3 51.6,53.9 50.0,99.0 48.4,53.9 26.7,73.3 46.1,51.6 1.0,50.0 46.1,48.4 26.7,26.7 48.4,46.1"
+        />
+      </symbol>
+    </svg>
+
+    <header class="wrap board-head">
+      <div>
+        <div class="brandmark">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg><span>OneJoy</span>
+        </div>
+        <h1>Margin Notes, <span class="mark draw" style="--mark-text: #14213d">for the web</span></h1>
+        <p>
+          The desktop web app in your chosen direction: white paper, a yellow thumb-index sidebar, and joy
+          yellow used as a highlighter in soft-to-full steps. Try it: press <b>I read today</b>, write a
+          reflection, and switch Light and Dark in the sidebar.
+        </p>
+      </div>
+      <div class="rule-card">
+        <b>Rule for the whole app</b>"I read today" counts anything you read. The moment you press it, a place
+        to write your reflection opens.
+      </div>
+    </header>
+
+    <div class="wrap">
+      <div class="window" id="win">
+        <div class="chrome" aria-hidden="true">
+          <i></i><i></i><i></i><span class="url">onejoybible.vercel.app/today</span>
+        </div>
+
+        <div class="app" id="app" data-mode="light">
+          <aside class="rail">
+            <div class="logo">
+              <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg>OneJoy
+            </div>
+            <nav class="nav" aria-label="Main">
+              <a href="#app" aria-current="page"><span class="ab">TDY</span>Today</a>
+              <a href="#app"><span class="ab">GRP</span>Groups<span class="count">3</span></a>
+              <a href="#app"><span class="ab">ALL</span>Global thread</a>
+              <a href="#app"><span class="ab">SHF</span>Your shelf</a>
+              <a href="#app"><span class="ab">SET</span>Settings</a>
+            </nav>
+            <div class="rail-foot">
+              <span class="lbl">Appearance</span>
+              <div class="seg" role="group" aria-label="Appearance">
+                <button type="button" data-mode-btn="light" aria-pressed="true">Light</button>
+                <button type="button" data-mode-btn="dark" aria-pressed="false">Dark</button>
+                <button type="button" data-mode-btn="system" aria-pressed="false">System</button>
+              </div>
+              <div class="me">
+                <span class="av">JL</span><span>Jacob Liu<small>@jacobl</small></span>
+              </div>
+            </div>
+          </aside>
+
+          <main class="page">
+            <div class="eyebrow">FRI 4 DEC · DAY 012 OF 419 · TODAY'S CHAPTER FOR EVERYONE</div>
+            <h1 class="chapter"><span class="mark pending" id="chapterMark">John 5</span></h1>
+            <p class="lede">
+              Read it in your own Bible, or read something else today. Either way, check in when you're done.
+            </p>
+
+            <div class="checkrow">
+              <div class="checkstate" id="checkState">
+                <button class="read-btn" id="readBtn" type="button">
+                  <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg>I read today
+                </button>
+              </div>
+              <button
+                class="toggle-refl"
+                id="toggleRefl"
+                type="button"
+                aria-expanded="false"
+                aria-controls="composer"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L19 9l-4-4L4 16v4z M13.5 6.5l4 4" /></svg
+                ><span>Write a reflection</span>
+              </button>
+              <span class="hint" id="hint">Counts for anything you read, not only John 5.</span>
+            </div>
+
+            <div class="composer" id="composer" aria-hidden="true">
+              <div>
+                <form class="sheet" id="sheet" aria-labelledby="sheetTitle">
+                  <button class="x" type="button" id="closeSheet" aria-label="Close reflection">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                  <h3 id="sheetTitle">What <span class="mark">stood out</span> to you?</h3>
+                  <div class="fields">
+                    <label class="field"
+                      ><span>What you read</span
+                      ><input class="ref" id="readWhat" value="John 5" autocomplete="off"
+                    /></label>
+                    <label class="field"
+                      ><span>Share to</span>
+                      <select id="shareTo">
+                        <option>Thursday Night Bible Study</option>
+                        <option>St Andrew's Young Adults</option>
+                        <option>Global thread (John 5)</option>
+                      </select>
+                    </label>
+                    <label class="field full"
+                      ><span>Your reflection</span
+                      ><textarea
+                        id="reflection"
+                        placeholder="A verse, a question, something to pray about…"
+                      ></textarea>
+                    </label>
+                    <label class="field"
+                      ><span>Scripture (optional)</span
+                      ><input class="ref" id="ref" placeholder="JHN 5:8" autocomplete="off"
+                    /></label>
+                    <label class="field"
+                      ><span>Words of the verse (optional)</span
+                      ><input
+                        id="refText"
+                        placeholder="Arise, take up your mat, and walk."
+                        autocomplete="off"
+                    /></label>
+                  </div>
+                  <div class="sheet-foot">
+                    <div class="left">
+                      <button class="btn primary" type="submit">Share reflection</button>
+                    </div>
+                    <span class="hint">Defaults to the group you post in most.</span>
+                  </div>
+                </form>
+              </div>
+            </div>
+            <p class="shared" id="shared" role="status"></p>
+
+            <section class="feed" aria-labelledby="feedTitle">
+              <div class="feed-head">
+                <h2 id="feedTitle">Everyone on John 5</h2>
+                <div class="filters" role="group" aria-label="Show">
+                  <button type="button" aria-pressed="true">EVERYONE</button>
+                  <button type="button" aria-pressed="false">MY GROUPS</button>
+                  <button type="button" aria-pressed="false">YESTERDAY</button>
+                </div>
+              </div>
+              <div id="posts">
+                <article class="post">
+                  <span class="vn">v8</span>
+                  <header>
+                    <span class="av">RM</span><b>Ruth M.</b><span class="where">GLOBAL · 6:12 AM</span>
+                  </header>
+                  <blockquote>
+                    Jesus said to him, <span class="mark">“Arise, take up your mat, and walk.”</span>
+                  </blockquote>
+                  <cite>JHN 5:8 · WEB</cite>
+                  <p>He didn't need the water to move. He just spoke, and the man got up.</p>
+                  <div class="acts">
+                    <button type="button">Pray · 7</button><button type="button">Reply</button>
+                  </div>
+                </article>
+                <article class="post">
+                  <span class="vn">v6</span>
+                  <header>
+                    <span class="av">SO</span><b>Samuel O.</b
+                    ><span class="where">THURSDAY NIGHT BIBLE STUDY · 5:58 AM</span>
+                  </header>
+                  <blockquote>“Do you want to be made well?”</blockquote>
+                  <cite>JHN 5:6 · WEB</cite>
+                  <p>Thirty-eight years by the pool. Praying for anyone who's been waiting a long time.</p>
+                  <div class="acts">
+                    <button type="button">Pray · 4</button><button type="button">Reply</button>
+                  </div>
+                </article>
+                <article class="post">
+                  <span class="vn">PSA</span>
+                  <header>
+                    <span class="av">GL</span><b>Grace Lee</b
+                    ><span class="where">ST ANDREW'S YOUNG ADULTS · 5:41 AM</span>
+                  </header>
+                  <p>Read Psalm 23 this morning instead. Verse 4 is carrying me through exams this week.</p>
+                  <cite>PSA 23:4</cite>
+                  <div class="acts">
+                    <button type="button">Pray · 9</button><button type="button">Reply</button>
+                  </div>
+                </article>
+              </div>
+            </section>
+          </main>
+
+          <aside class="margin" aria-label="Your week">
+            <section>
+              <h4>This week</h4>
+              <div class="ticks">
+                <div class="tick read"><i></i>M</div>
+                <div class="tick missed"><i></i>T</div>
+                <div class="tick read"><i></i>W</div>
+                <div class="tick read"><i></i>T</div>
+                <div class="tick today" id="todayTick"><i></i>F</div>
+                <div class="tick"><i></i>S</div>
+                <div class="tick"><i></i>S</div>
+              </div>
+              <p class="week-line" id="weekLine">3 read, 1 missed. Goal met this week.</p>
+              <div class="stats">
+                <div class="stat fire" id="fireStat">
+                  <svg class="flame" viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="flameOuter" x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="0" stop-color="#ff6a00" />
+                        <stop offset=".55" stop-color="#ffa400" />
+                        <stop offset="1" stop-color="#fbe106" />
+                      </linearGradient>
+                      <linearGradient id="flameInner" x1="0" y1="1" x2="0" y2="0">
+                        <stop offset="0" stop-color="#fff6a8" />
+                        <stop offset="1" stop-color="#fbe106" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      class="outer"
+                      d="M32 2c3 9 15 17 15 34a15 15 0 0 1-30 0c0-9 5-14 7-18 1 6 3 9 6 10-2-10 0-18 2-26z"
+                    />
+                    <path
+                      class="inner"
+                      d="M32 30c3 5 8 9 8 16a8 8 0 0 1-16 0c0-5 3-8 4-11 1 3 3 4 4 4-1-4-1-6 0-9z"
+                    />
+                  </svg>
+                  <div class="txt">
+                    <div class="num"><b>4</b><span class="unit">weeks</span></div>
+                    <small>Current streak</small>
+                  </div>
+                </div>
+                <div class="stat">
+                  <div class="num"><b>6</b><span class="unit">weeks</span></div>
+                  <small>Best streak</small>
+                </div>
+                <div class="stat">
+                  <div class="num"><b>3</b><span class="unit">days</span></div>
+                  <small>Weekly goal</small>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h4>Read today in your groups</h4>
+              <div class="friends">
+                <div class="friend read"><span class="av">GL</span>Grace Lee<small>PSA 23</small></div>
+                <div class="friend read"><span class="av">SO</span>Samuel O.<small>JHN 5</small></div>
+                <div class="friend read"><span class="av">RM</span>Ruth M.<small>JHN 5</small></div>
+                <div class="friend not"><span class="av">TK</span>Tom K.<small>not yet</small></div>
+              </div>
+            </section>
+            <section>
+              <h4>Your shelf</h4>
+              <div class="shelf">
+                <div class="book done">
+                  <span class="tab">MRK</span>
+                  <div>
+                    Mark
+                    <div class="bar"><i style="width: 100%"></i></div>
+                  </div>
+                  <small>16/16</small>
+                </div>
+                <div class="book done">
+                  <span class="tab">LUK</span>
+                  <div>
+                    Luke
+                    <div class="bar"><i style="width: 100%"></i></div>
+                  </div>
+                  <small>24/24</small>
+                </div>
+                <div class="book now">
+                  <span class="tab">JHN</span>
+                  <div>
+                    John
+                    <div class="bar"><i id="johnBar" style="width: 19%"></i></div>
+                  </div>
+                  <small id="johnCount">4/21</small>
+                </div>
+                <div class="book">
+                  <span class="tab">ACT</span>
+                  <div>
+                    Acts
+                    <div class="bar"><i style="width: 0"></i></div>
+                  </div>
+                  <small>0/28</small>
+                </div>
+                <div class="book">
+                  <span class="tab">ROM</span>
+                  <div>
+                    Romans
+                    <div class="bar"><i style="width: 0"></i></div>
+                  </div>
+                  <small>0/16</small>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <section class="wrap below">
+      <div>
+        <h2>The yellow, in steps</h2>
+        <div class="scale">
+          <div style="background: #fffce0">50 · #FFFCE0 hover wash</div>
+          <div style="background: #fff6a8">100 · #FFF6A8 soft fill, "read" pill</div>
+          <div style="background: #feec57">300 · #FEEC57 button top, sweep ends</div>
+          <div style="background: #fbe106">500 · #FBE106 primary</div>
+          <div style="background: #e6cd00">600 · #E6CD00 pressed edge</div>
+          <div class="dark" style="background: #6b5d00">800 · #6B5D00 yellow text</div>
+        </div>
+        <div class="sweep" aria-hidden="true"></div>
+        <p class="sweep-cap">
+          The highlighter sweep: 50 → 100 → 500, ending on a 300 edge. Used for the chapter, quoted verses,
+          read days and the main button.
+        </p>
+        <div class="typeset">
+          <div>
+            <small>DISPLAY</small
+            ><span style="font-family: var(--display); font-size: 30px">Gilda Display · John 5</span>
+          </div>
+          <div><small>TEXT</small><span>Literata, for reflections and everything you read</span></div>
+          <div>
+            <small>REFERENCES</small
+            ><span style="font-family: var(--mono)">IBM Plex Mono · JHN 5:8 · DAY 012/419</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2>What changes from today's app</h2>
+        <ul class="changes">
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              >A yellow sidebar works like a Bible's thumb index. The page you're on is a white tab cut into
+              it.</span
+            >
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              ><b>I read today</b> replaces "I read it". It counts any reading, and the reflection box opens
+              straight away with the cursor in it.</span
+            >
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              >Checking in sweeps the highlighter across the chapter and today's tick. Undo stays for 10
+              minutes.</span
+            >
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              >Three columns on a PC: navigation, the page, and a right margin for your week, friends and
+              shelf. On smaller screens the margin moves under the page.</span
+            >
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              >Posts carry their verse number in the red margin, and references are set in mono so they read
+              like a Bible's cross-references.</span
+            >
+          </li>
+          <li>
+            <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star" /></svg
+            ><span
+              >Dark mode keeps the same layout: navy paper, a dark sidebar, and the same yellow highlights
+              with navy text inside them.</span
+            >
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <script>
+      (() => {
+        const app = document.getElementById("app");
+        const win = document.getElementById("win");
+        const mq = matchMedia("(prefers-color-scheme: dark)");
+        let choice = "system";
+        const pageDark = () => {
+          const t = document.documentElement.getAttribute("data-theme");
+          return t ? t === "dark" : mq.matches;
+        };
+        function applyMode() {
+          const mode = choice === "system" ? (pageDark() ? "dark" : "light") : choice;
+          app.dataset.mode = mode;
+          win.classList.toggle("dark", mode === "dark");
+          document
+            .querySelectorAll("[data-mode-btn]")
+            .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modeBtn === choice)));
+        }
+        document.querySelectorAll("[data-mode-btn]").forEach((b) =>
+          b.addEventListener("click", () => {
+            choice = b.dataset.modeBtn;
+            applyMode();
+          }),
+        );
+        mq.addEventListener?.("change", applyMode);
+        new MutationObserver(applyMode).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["data-theme"],
+        });
+        applyMode();
+
+        const row = document.getElementById("checkState");
+        const toggle = document.getElementById("toggleRefl");
+        const hint = document.getElementById("hint");
+        const composer = document.getElementById("composer");
+        const sheet = document.getElementById("sheet");
+        const shared = document.getElementById("shared");
+        const mark = document.getElementById("chapterMark");
+        const tick = document.getElementById("todayTick");
+        const weekLine = document.getElementById("weekLine");
+        const johnBar = document.getElementById("johnBar");
+        const johnCount = document.getElementById("johnCount");
+        const readBtnHTML = row.innerHTML;
+
+        function setRead(on) {
+          mark.classList.toggle("pending", !on);
+          tick.classList.toggle("done", on);
+          weekLine.textContent = on
+            ? "4 read, 1 missed. Goal met this week."
+            : "3 read, 1 missed. Goal met this week.";
+          johnBar.style.width = on ? "24%" : "19%";
+          johnCount.textContent = on ? "5/21" : "4/21";
+          const fire = document.getElementById("fireStat");
+          fire.classList.remove("lit");
+          if (on) {
+            void fire.offsetWidth;
+            fire.classList.add("lit");
+          }
+          if (on) {
+            const now = new Date();
+            const time = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+            row.innerHTML =
+              '<span class="done-pill"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#star"/></svg>Read today <time>' +
+              time +
+              '</time></span><button class="linkbtn" type="button" id="undo">Undo</button>';
+            document.getElementById("undo").addEventListener("click", () => setRead(false));
+            hint.hidden = true;
+            openComposer();
+          } else {
+            hint.hidden = false;
+            row.innerHTML = readBtnHTML;
+            document.getElementById("readBtn").addEventListener("click", () => setRead(true));
+            closeComposer();
+            shared.classList.remove("show");
+          }
+        }
+        function openComposer() {
+          composer.classList.add("open");
+          composer.setAttribute("aria-hidden", "false");
+          toggle.setAttribute("aria-expanded", "true");
+          toggle.querySelector("span").textContent = "Hide reflection";
+          shared.classList.remove("show");
+          setTimeout(() => document.getElementById("reflection").focus({ preventScroll: true }), 250);
+        }
+        function closeComposer() {
+          composer.classList.remove("open");
+          composer.setAttribute("aria-hidden", "true");
+          toggle.setAttribute("aria-expanded", "false");
+          toggle.querySelector("span").textContent = "Write a reflection";
+        }
+        document.getElementById("readBtn").addEventListener("click", () => setRead(true));
+        toggle.addEventListener("click", () =>
+          composer.classList.contains("open") ? closeComposer() : openComposer(),
+        );
+        document.getElementById("closeSheet").addEventListener("click", () => {
+          closeComposer();
+          toggle.focus();
+        });
+
+        const esc = (s) =>
+          s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        sheet.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const body =
+            document.getElementById("reflection").value.trim() || "Grateful for this chapter today.";
+          const ref = document.getElementById("ref").value.trim();
+          const refText = document.getElementById("refText").value.trim();
+          const what = document.getElementById("readWhat").value.trim() || "John 5";
+          const dest = document.getElementById("shareTo").value;
+          const art = document.createElement("article");
+          art.className = "post new";
+          art.innerHTML =
+            '<span class="vn">' +
+            esc(ref ? (ref.split(":")[1] ? "v" + ref.split(":")[1] : "") : "") +
+            "</span>" +
+            '<header><span class="av">JL</span><b>Jacob Liu</b><span class="where">' +
+            esc(dest.toUpperCase()) +
+            " · JUST NOW</span></header>" +
+            (refText ? '<blockquote><span class="mark">“' + esc(refText) + "”</span></blockquote>" : "") +
+            (ref
+              ? "<cite>" + esc(ref.toUpperCase()) + "</cite>"
+              : "<cite>" + esc(what.toUpperCase()) + "</cite>") +
+            "<p>" +
+            esc(body) +
+            '</p><div class="acts"><button type="button">Pray</button><button type="button">Reply</button></div>';
+          document.getElementById("posts").prepend(art);
+          closeComposer();
+          shared.textContent = "Shared to " + dest + ".";
+          shared.classList.add("show");
+          sheet.reset();
+          document.getElementById("readWhat").value = "John 5";
+        });
+
+        document.querySelectorAll(".filters button").forEach((b) =>
+          b.addEventListener("click", () => {
+            b.parentElement
+              .querySelectorAll("button")
+              .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          }),
+        );
+      })();
+    </script>
+  </body>
+</html>
