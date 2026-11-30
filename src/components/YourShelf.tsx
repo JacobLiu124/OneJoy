@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
-import { setChaptersReadAction } from "@/app/(app)/profile/actions";
+import { setChaptersReadAction } from "@/app/(app)/bible/actions";
 import { Button, FormError } from "@/components/ui";
 import { DOERS_OF_THE_WORD } from "@/lib/scripture";
 import type { Shelf, ShelfBook, ShelfSection, ShelfStatus } from "@/lib/shelf";

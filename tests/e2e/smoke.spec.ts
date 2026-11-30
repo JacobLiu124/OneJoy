@@ -145,10 +145,12 @@ test("private group: hidden from outsiders until they use an invite", async ({ b
   await expect(friend.locator("article", { hasText: secret })).toBeVisible();
 });
 
-test("profile: edit bio, username and denomination, and mark chapters on your shelf", async ({ browser }) => {
+test("Your Bible: mark chapters; Profile shows them read-only; edit bio, username and denomination", async ({
+  browser,
+}) => {
   const page = await signUp(browser, "Pia");
-  await page.getByRole("link", { name: "Profile" }).first().click();
-  await expect(page.getByRole("heading", { name: "Your Shelf" })).toBeVisible();
+  await page.getByRole("link", { name: "Your Bible" }).first().click();
+  await expect(page.getByRole("heading", { name: "Your Bible", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Old Testament" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "New Testament" })).toBeVisible();
 
@@ -160,12 +162,22 @@ test("profile: edit bio, username and denomination, and mark chapters on your sh
   await expect(page.getByText(/You've read all of Jude\./)).toBeVisible();
   await expect(page.getByText("James 1:22–25 · WEB")).toBeVisible();
   await page.reload();
-  await expect(page.getByText(/^1 of 66 books done, 1 of 1,189 chapters read\./)).toBeVisible();
+  await expect(page.getByText("of 1,189 chapters read · <1% · 1 of 66 books done")).toBeVisible();
+
+  // Profile shows the stats but can't mark chapters.
+  await page.getByRole("link", { name: "Profile" }).first().click();
+  const stats = page.getByRole("region", { name: "Your stats" });
+  await expect(stats.getByText("1 of 1,189")).toBeVisible();
+  await expect(stats.getByRole("group", { name: /^New Testament: 1 of 27 books done/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Jude,/ })).toHaveCount(0);
+
   // Read again starts the book over.
+  await stats.getByRole("link", { name: "Open Your Bible" }).click();
   await page.getByRole("button", { name: /^Jude, done/ }).click();
   await page.getByRole("button", { name: "Read again" }).click();
   await expect(page.getByRole("button", { name: /^Jude, unstarted/ })).toBeVisible();
 
+  await page.getByRole("link", { name: "Profile" }).first().click();
   await page.getByRole("link", { name: "Edit Profile" }).click();
   await page.getByLabel("Bio").fill(`Reading the Gospels with friends ${run}`);
   await page.getByLabel("Username").fill(`pia2_${run}`);

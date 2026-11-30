@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { type ActionResult, runAction } from "@/lib/actions";
+import type { ActionResult } from "@/lib/actions";
 import { friendlyError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { editProfileSchema, firstIssue } from "@/lib/validation";
@@ -36,13 +36,4 @@ export async function editProfileAction(_: EditProfileResult, form: FormData): P
   refresh();
   if (denom.error) return { error: friendlyError(denom.error) };
   return denom.data === "pending" ? { ok: true, pendingDenomination: detail } : { ok: true };
-}
-
-/** Mark or unmark chapters of one book on your shelf. */
-export async function setChaptersReadAction(
-  book: string,
-  chapters: number[],
-  isRead: boolean,
-): Promise<ActionResult> {
-  return runAction((sb) => sb.rpc("set_chapters_read", { book, chapters, is_read: isRead }));
 }

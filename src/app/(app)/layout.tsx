@@ -7,9 +7,9 @@ import { Logo } from "@/components/Logo";
 import { NoticeBanner } from "@/components/NoticeBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { RailShelf } from "@/components/TodayMargin";
-import { type BookRow, buildShelf, closestToFinishing } from "@/lib/shelf";
+import { closestToFinishing } from "@/lib/shelf";
 import { createClient } from "@/lib/supabase/server";
-import { moderatesSomething } from "@/lib/queries";
+import { getShelf, moderatesSomething } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
 
 const toolLink =
@@ -65,12 +65,7 @@ async function Me() {
 async function SidebarShelf() {
   const viewer = await getViewer();
   if (!viewer) return null;
-  const supabase = await createClient();
-  const [books, read] = await Promise.all([
-    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
-    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
-  ]);
-  const shelf = buildShelf((books.data ?? []) as BookRow[], read.data ?? []);
+  const shelf = await getShelf();
   return <RailShelf reading={closestToFinishing(shelf, 4)} />;
 }
 

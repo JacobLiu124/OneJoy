@@ -100,7 +100,7 @@ export function StreakStats({ streak }: { streak: Streak }) {
   );
 }
 
-/** Your shelf in the yellow sidebar: the books you're closest to finishing. */
+/** Your Bible in the yellow sidebar: the books you're closest to finishing. */
 export function RailShelf({
   reading,
 }: {
@@ -111,15 +111,15 @@ export function RailShelf({
   const tab = "rounded-md py-1 pl-1.5 font-mono text-[10px] font-semibold";
   const empty = reading.length === 0;
   return (
-    <section className="grid gap-4 pr-5" aria-label="Your shelf">
+    <section className="grid gap-4 pr-5" aria-label="Your Bible">
       {empty ? (
         <div>
-          <h2 className={railLabel}>Your shelf</h2>
+          <h2 className={railLabel}>Your Bible</h2>
           <p className="text-sm leading-snug">
-            <Link href="/profile" className="underline underline-offset-4">
+            <Link href="/bible" className="underline underline-offset-4">
               Mark what you&apos;ve read
             </Link>{" "}
-            to fill your shelf.
+            to fill Your Bible.
           </p>
         </div>
       ) : null}
@@ -162,8 +162,8 @@ export function RailShelf({
       )}
 
       {!empty && (
-        <Link href="/profile" className="text-xs underline underline-offset-4">
-          See your whole shelf
+        <Link href="/bible" className="text-xs underline underline-offset-4">
+          Open Your Bible
         </Link>
       )}
     </section>

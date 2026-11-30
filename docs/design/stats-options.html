@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stats Options</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Gilda+Display&family=IBM+Plex+Mono:wght@400;600&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* OneJoy Margin Notes tokens, same values as src/app/globals.css */
+      .paper {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-2: #f7f8fc;
+        --ink: #14213d;
+        --muted: #5f6782;
+        --line: #e1e5f0;
+        --done: #2f8f5b;
+        --y-50: #fffce0;
+        --y-100: #fff6a8;
+        --y-300: #feec57;
+        --y-500: #fbe106;
+        --y-600: #e6cd00;
+        --hl: #feec57;
+        --track: #eceff6;
+        --card-bg: #14213d;
+        --card-ink: #ffffff;
+        --card-muted: #aab3cc;
+        --card-num: #fbe106;
+        --card-line: rgba(255, 255, 255, 0.14);
+        --card-off: rgba(255, 255, 255, 0.12);
+      }
+      .paper.dark {
+        --bg: #0f1528;
+        --surface: #0f1528;
+        --surface-2: #151c34;
+        --ink: #eef0f8;
+        --muted: #9aa3be;
+        --line: #252e4a;
+        --done: #46a870;
+        --hl: rgba(251, 225, 6, 0.38);
+        --track: #1d2541;
+        --card-bg: #fbe106;
+        --card-ink: #14213d;
+        --card-muted: #6b5d00;
+        --card-num: #14213d;
+        --card-line: rgba(20, 33, 61, 0.18);
+        --card-off: rgba(20, 33, 61, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #e9ebf1;
+        color: #14213d;
+        font-family: Literata, Georgia, serif;
+      }
+      .page {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 48px 16px 96px;
+      }
+      .page > header h1 {
+        font-family: "Gilda Display", serif;
+        font-weight: 400;
+        font-size: 44px;
+        margin: 0;
+      }
+      .page > header p {
+        color: #5f6782;
+        max-width: 68ch;
+        line-height: 1.6;
+      }
+      .option {
+        margin-top: 64px;
+      }
+      .option h2 {
+        font-family: "Gilda Display", serif;
+        font-weight: 400;
+        font-size: 32px;
+        margin: 0 0 4px;
+      }
+      .option .why {
+        color: #5f6782;
+        margin: 0 0 18px;
+        max-width: 76ch;
+        line-height: 1.55;
+      }
+      .tag {
+        font:
+          600 11px "IBM Plex Mono",
+          monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #5f6782;
+        margin: 18px 0 8px;
+      }
+
+      .paper {
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 18px;
+        padding: 36px 40px 40px;
+        box-shadow:
+          0 1px 0 rgba(20, 33, 61, 0.06),
+          0 12px 32px -18px rgba(20, 33, 61, 0.25);
+      }
+
+      /* Profile stub so each option is shown where it sits */
+      .stub {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-bottom: 32px;
+      }
+      .stub .av {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--y-300), var(--y-500));
+        display: grid;
+        place-items: center;
+        font:
+          400 24px "Gilda Display",
+          serif;
+        color: #14213d;
+      }
+      .stub b {
+        font:
+          400 34px/1 "Gilda Display",
+          serif;
+        display: block;
+      }
+      .stub span {
+        font:
+          13px "IBM Plex Mono",
+          monospace;
+        color: var(--muted);
+      }
+      .after {
+        margin-top: 36px;
+        font:
+          400 30px "Gilda Display",
+          serif;
+        opacity: 0.35;
+      }
+
+      .lab {
+        font:
+          600 10.5px "IBM Plex Mono",
+          monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .num {
+        font-family: "Gilda Display", serif;
+        font-weight: 400;
+        line-height: 0.9;
+        font-variant-numeric: lining-nums;
+      }
+      .unit {
+        font:
+          13px "IBM Plex Mono",
+          monospace;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .note {
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .flame {
+        flex: none;
+      }
+      .flame.lit path {
+        fill: #fb923c;
+        stroke: #dc2626;
+      }
+      .dark .flame.lit path {
+        stroke: #f87171;
+      }
+
+      /* ========== 1 · Ledger ========== */
+      .ledger {
+        display: grid;
+        grid-template-columns: 1.25fr repeat(4, 1fr);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--surface);
+      }
+      .ledger .cell {
+        padding: 22px 24px 20px;
+        display: grid;
+        gap: 12px;
+        align-content: start;
+      }
+      .ledger .cell + .cell {
+        border-left: 1px solid var(--line);
+      }
+      .ledger .val {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .ledger .num {
+        font-size: 52px;
+      }
+      .ledger mark {
+        background: linear-gradient(transparent 58%, var(--hl) 58% 90%, transparent 90%);
+        color: inherit;
+        padding: 0 0.12em;
+        border-radius: 2px;
+      }
+      .dark .ledger mark {
+        background: linear-gradient(transparent 84%, #fbe106 84% 96%, transparent 96%);
+      }
+      .ledger .val .flame {
+        align-self: center;
+      }
+      .ledger .bar {
+        height: 4px;
+        border-radius: 99px;
+        background: var(--track);
+        overflow: hidden;
+      }
+      .ledger .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--y-300), var(--y-500));
+      }
+      .ledger .bar i.done {
+        background: var(--done);
+      }
+      .pips {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+      }
+      .pips i {
+        height: 6px;
+        border-radius: 2px 5px 2px 4px;
+        background: var(--track);
+      }
+      .pips i.read {
+        background: linear-gradient(90deg, var(--y-300), var(--y-500));
+      }
+      .pips i.today {
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+        background: transparent;
+      }
+
+      /* ========== 2 · Index ticks ========== */
+      .ticks-wrap {
+        display: grid;
+        grid-template-columns: 21rem minmax(0, 1fr);
+        gap: 16px;
+      }
+      .streak-card {
+        background: var(--card-bg);
+        color: var(--card-ink);
+        border-radius: 18px;
+        padding: 24px 26px;
+        display: grid;
+        gap: 18px;
+        align-content: space-between;
+      }
+      .streak-card .lab {
+        color: var(--card-muted);
+      }
+      .streak-card .big {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+      .streak-card .num {
+        font-size: 76px;
+        color: var(--card-num);
+      }
+      .streak-card .unit {
+        color: var(--card-muted);
+      }
+      .dark .streak-card .flame.lit path {
+        fill: #f97316;
+        stroke: #b91c1c;
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+      }
+      .week span {
+        display: grid;
+        gap: 5px;
+        justify-items: center;
+        font:
+          10px "IBM Plex Mono",
+          monospace;
+        color: var(--card-muted);
+      }
+      .week i {
+        display: block;
+        width: 100%;
+        height: 26px;
+        border-radius: 3px 8px 4px 6px;
+        background: var(--card-off);
+      }
+      .week i.read {
+        background: linear-gradient(180deg, #feec57, #fbe106);
+      }
+      .dark .week i.read {
+        background: #14213d;
+      }
+      .week i.today {
+        background: transparent;
+        box-shadow: inset 0 0 0 1.5px var(--card-ink);
+      }
+      .streak-card .foot {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-top: 1px solid var(--card-line);
+        padding-top: 14px;
+      }
+      .streak-card .foot div + div {
+        border-left: 1px solid var(--card-line);
+        padding-left: 16px;
+      }
+      .streak-card .foot b {
+        font:
+          400 28px "Gilda Display",
+          serif;
+      }
+
+      .bible-card {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 24px 26px;
+        background: var(--surface);
+        display: grid;
+        gap: 18px;
+        align-content: space-between;
+      }
+      .bible-card .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+      .bible-card .big {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .bible-card .num {
+        font-size: 60px;
+      }
+      .legend {
+        display: flex;
+        gap: 16px;
+        font:
+          11px "IBM Plex Mono",
+          monospace;
+        color: var(--muted);
+      }
+      .legend span::before {
+        content: "";
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+        margin-right: 6px;
+        vertical-align: -1px;
+      }
+      .legend .d::before {
+        background: var(--done);
+      }
+      .legend .p::before {
+        background: var(--y-500);
+      }
+      .legend .u::before {
+        background: var(--track);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+      .shelf-ticks {
+        display: grid;
+        grid-template-columns: 39fr 27fr;
+        gap: 14px;
+      }
+      .shelf-ticks .row {
+        display: flex;
+        gap: 2px;
+        height: 72px;
+        align-items: stretch;
+      }
+      .tick {
+        flex: 1;
+        border-radius: 2px;
+        background: var(--track);
+        position: relative;
+        overflow: hidden;
+      }
+      .tick i {
+        position: absolute;
+        inset: auto 0 0 0;
+        background: var(--y-500);
+      }
+      .tick.done {
+        background: var(--done);
+      }
+      .tick:hover {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+      }
+      .testament {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+      }
+      .testament b {
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      /* ========== 3 · Rings ========== */
+      .bento {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr 1fr;
+        grid-template-rows: auto auto;
+        gap: 14px;
+      }
+      .tile {
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: var(--surface);
+        padding: 20px 22px;
+      }
+      .tile.ring-tile {
+        grid-row: span 2;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 16px;
+        text-align: center;
+      }
+      .ring {
+        position: relative;
+        width: 196px;
+        height: 196px;
+      }
+      .ring svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      .ring .mid {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 4px;
+      }
+      .ring .num {
+        font-size: 58px;
+      }
+      .ring-tile .lab {
+        justify-self: stretch;
+        text-align: left;
+      }
+      .tile .val {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .tile .val .num {
+        font-size: 44px;
+      }
+      .split {
+        margin-top: 14px;
+        display: grid;
+        gap: 8px;
+      }
+      .split div {
+        display: grid;
+        grid-template-columns: 2.4rem 1fr auto;
+        gap: 10px;
+        align-items: center;
+        font:
+          11px "IBM Plex Mono",
+          monospace;
+        color: var(--muted);
+      }
+      .split .track {
+        height: 6px;
+        border-radius: 99px;
+        background: var(--track);
+        overflow: hidden;
+      }
+      .split .track i {
+        display: block;
+        height: 100%;
+        background: var(--done);
+        border-radius: 99px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        padding: 0;
+      }
+      .pair > div {
+        padding: 20px 22px;
+      }
+      .pair > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .pair .pips {
+        margin-top: 12px;
+      }
+
+      @media (max-width: 900px) {
+        .paper {
+          padding: 24px 16px;
+        }
+        .ledger {
+          grid-template-columns: 1fr 1fr;
+        }
+        .ledger .cell:first-child {
+          grid-column: span 2;
+        }
+        .ledger .cell + .cell {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+        .ledger .cell:nth-child(odd):not(:first-child) {
+          border-left: 1px solid var(--line);
+        }
+        .ticks-wrap,
+        .bento {
+          grid-template-columns: 1fr;
+        }
+        .tile.ring-tile {
+          grid-row: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <h1>Your stats: three options</h1>
+        <p>
+          Each option is shown in light and dark, sitting between the profile header and Your Shelf. The
+          sample reader has a 4-week streak (best 9), aims for 3 days a week, has read Monday and Tuesday this
+          week, and has marked a handful of books.
+        </p>
+      </header>
+
+      <!-- ===================== 1 ===================== -->
+      <section class="option">
+        <h2>1 · Ledger</h2>
+        <p class="why">
+          One ruled strip with five equal columns, the numbers set large in Gilda, and the streak underlined
+          in highlighter. It takes the big-serif-number grid from the nuclaratx genomic-data shot and the
+          label-under-number rhythm from slothUI. It's the calmest of the three and fixes the uneven boxes by
+          putting everything in one panel.
+        </p>
+        <p class="tag">Light</p>
+        <div class="paper" data-opt="ledger"></div>
+        <p class="tag">Dark</p>
+        <div class="paper dark" data-opt="ledger"></div>
+      </section>
+
+      <!-- ===================== 2 ===================== -->
+      <section class="option">
+        <h2>2 · Index ticks</h2>
+        <p class="why">
+          The streak gets a solid card (navy in light, highlighter yellow in dark), with this week as day
+          bars. Next to it, your whole Bible is drawn as 66 ticks, one per book: green when finished, filled
+          with yellow as far as you've read, and grey when you haven't started. The tick strip comes from the
+          VALMAX sales-goal barcode, and the dark feature card from Gradienta's progress tile. Hover a tick to
+          see the book.
+        </p>
+        <p class="tag">Light</p>
+        <div class="paper" data-opt="ticks"></div>
+        <p class="tag">Dark</p>
+        <div class="paper dark" data-opt="ticks"></div>
+      </section>
+
+      <!-- ===================== 3 ===================== -->
+      <section class="option">
+        <h2>3 · Rings</h2>
+        <p class="why">
+          A small bento grid. The big ring is this week's goal closing around your streak number. A second
+          ring shows chapters read, and Books done is split into Old and New Testament bars. It comes from the
+          Gradienta and VALMAX ring gauges and the uneven nuclaratx stats cards. It's the most dashboard-like
+          of the three.
+        </p>
+        <p class="tag">Light</p>
+        <div class="paper" data-opt="rings"></div>
+        <p class="tag">Dark</p>
+        <div class="paper dark" data-opt="rings"></div>
+      </section>
+    </div>
+
+    <script>
+      // ---- Sample reader ----
+      const BOOKS = [
+        ["Genesis", 50],
+        ["Exodus", 40],
+        ["Leviticus", 27],
+        ["Numbers", 36],
+        ["Deuteronomy", 34],
+        ["Joshua", 24],
+        ["Judges", 21],
+        ["Ruth", 4],
+        ["1 Samuel", 31],
+        ["2 Samuel", 24],
+        ["1 Kings", 22],
+        ["2 Kings", 25],
+        ["1 Chronicles", 29],
+        ["2 Chronicles", 36],
+        ["Ezra", 10],
+        ["Nehemiah", 13],
+        ["Esther", 10],
+        ["Job", 42],
+        ["Psalms", 150],
+        ["Proverbs", 31],
+        ["Ecclesiastes", 12],
+        ["Song of Solomon", 8],
+        ["Isaiah", 66],
+        ["Jeremiah", 52],
+        ["Lamentations", 5],
+        ["Ezekiel", 48],
+        ["Daniel", 12],
+        ["Hosea", 14],
+        ["Joel", 3],
+        ["Amos", 9],
+        ["Obadiah", 1],
+        ["Jonah", 4],
+        ["Micah", 7],
+        ["Nahum", 3],
+        ["Habakkuk", 3],
+        ["Zephaniah", 3],
+        ["Haggai", 2],
+        ["Zechariah", 14],
+        ["Malachi", 4],
+        ["Matthew", 28],
+        ["Mark", 16],
+        ["Luke", 24],
+        ["John", 21],
+        ["Acts", 28],
+        ["Romans", 16],
+        ["1 Corinthians", 16],
+        ["2 Corinthians", 13],
+        ["Galatians", 6],
+        ["Ephesians", 6],
+        ["Philippians", 4],
+        ["Colossians", 4],
+        ["1 Thessalonians", 5],
+        ["2 Thessalonians", 3],
+        ["1 Timothy", 6],
+        ["2 Timothy", 4],
+        ["Titus", 3],
+        ["Philemon", 1],
+        ["Hebrews", 13],
+        ["James", 5],
+        ["1 Peter", 5],
+        ["2 Peter", 3],
+        ["1 John", 5],
+        ["2 John", 1],
+        ["3 John", 1],
+        ["Jude", 1],
+        ["Revelation", 22],
+      ];
+      const READ = {
+        Ruth: 4,
+        Jonah: 4,
+        Mark: 16,
+        Philippians: 4,
+        James: 5,
+        "1 John": 5,
+        Jude: 1,
+        Genesis: 22,
+        Psalms: 40,
+        John: 15,
+        Acts: 10,
+        Romans: 6,
+        Proverbs: 9,
+      };
+      const shelf = BOOKS.map(([name, ch], i) => ({ name, ch, read: READ[name] || 0, nt: i >= 39 }));
+      const chapters = shelf.reduce((s, b) => s + b.read, 0);
+      const total = shelf.reduce((s, b) => s + b.ch, 0);
+      const done = shelf.filter((b) => b.read === b.ch);
+      const doneOT = done.filter((b) => !b.nt).length,
+        doneNT = done.filter((b) => b.nt).length;
+      const S = {
+        current: 4,
+        best: 9,
+        goal: 3,
+        week: ["read", "read", "today", "", "", "", ""],
+        readThisWeek: 2,
+      };
+      const pct = Math.round((chapters / total) * 100);
+      const fmt = (n) => n.toLocaleString("en-US");
+      const left = Math.max(0, S.goal - S.readThisWeek);
+      const weekLine = left
+        ? `${left} more day${left === 1 ? "" : "s"} this week keeps it going`
+        : "Goal met this week";
+
+      const flame = (size, lit = true) =>
+        `<svg class="flame ${lit ? "lit" : ""}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+      const pips = () =>
+        `<div class="pips" aria-hidden="true">${S.week.map((d) => `<i class="${d}"></i>`).join("")}</div>`;
+      const stub = `<div class="stub"><div class="av">J</div><div><b>Jacob L</b><span>@jacobl · Presbyterian (PCA)</span></div></div>`;
+      const after = `<div class="after">Your Shelf</div>`;
+
+      // ---- 1 · Ledger ----
+      function ledger() {
+        return `<div class="ledger" role="list">
+    <div class="cell" role="listitem"><span class="lab">Current streak</span>
+      <div class="val">${flame(26)}<b class="num"><mark>${S.current}</mark></b><span class="unit">weeks</span></div>
+      <span class="note">${weekLine}</span></div>
+    <div class="cell" role="listitem"><span class="lab">Best streak</span>
+      <div class="val"><b class="num">${S.best}</b><span class="unit">weeks</span></div>
+      <span class="note">Your record so far</span></div>
+    <div class="cell" role="listitem"><span class="lab">Weekly goal</span>
+      <div class="val"><b class="num">${S.goal}</b><span class="unit">days</span></div>
+      ${pips()}</div>
+    <div class="cell" role="listitem"><span class="lab">Books done</span>
+      <div class="val"><b class="num">${done.length}</b><span class="unit">of 66</span></div>
+      <div class="bar"><i class="done" style="width:${(done.length / 66) * 100}%"></i></div></div>
+    <div class="cell" role="listitem"><span class="lab">Chapters read</span>
+      <div class="val"><b class="num">${fmt(chapters)}</b><span class="unit">of ${fmt(total)}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+  </div>`;
+      }
+
+      // ---- 2 · Index ticks ----
+      function ticks() {
+        const tick = (b) => {
+          const state = b.read === b.ch ? "done" : b.read ? "in progress" : "not started";
+          const fill =
+            b.read && b.read < b.ch ? `<i style="height:${Math.max(8, (b.read / b.ch) * 100)}%"></i>` : "";
+          return `<span class="tick ${b.read === b.ch ? "done" : ""}" title="${b.name}: ${b.read}/${b.ch} (${state})">${fill}</span>`;
+        };
+        const days = ["M", "T", "W", "T", "F", "S", "S"];
+        return `<div class="ticks-wrap">
+    <div class="streak-card">
+      <div><span class="lab">Current streak</span>
+        <div class="big" style="margin-top:10px">${flame(34)}<b class="num">${S.current}</b><span class="unit">weeks</span></div></div>
+      <div><div class="week">${S.week.map((d, i) => `<span><i class="${d}"></i>${days[i]}</span>`).join("")}</div>
+        <p class="note" style="color:var(--card-muted);margin:10px 0 0">${weekLine}</p></div>
+      <div class="foot"><div><span class="lab">Best</span><br><b>${S.best}</b> <span class="unit">weeks</span></div>
+        <div><span class="lab">Goal</span><br><b>${S.goal}</b> <span class="unit">days / week</span></div></div>
+    </div>
+    <div class="bible-card">
+      <div class="top">
+        <div><span class="lab">Your Bible</span>
+          <div class="big"><b class="num">${fmt(chapters)}</b><span class="unit">of ${fmt(total)} chapters · ${pct}%</span></div></div>
+        <div class="legend"><span class="d">Done</span><span class="p">Reading</span><span class="u">Not started</span></div>
+      </div>
+      <div>
+        <div class="shelf-ticks">
+          <div><div class="row">${shelf
+            .filter((b) => !b.nt)
+            .map(tick)
+            .join("")}</div>
+            <div class="testament"><span class="lab">Old Testament</span><b>${doneOT} of 39 books</b></div></div>
+          <div><div class="row">${shelf
+            .filter((b) => b.nt)
+            .map(tick)
+            .join("")}</div>
+            <div class="testament"><span class="lab">New Testament</span><b>${doneNT} of 27 books</b></div></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+      }
+
+      // ---- 3 · Rings ----
+      function ring(size, stroke, frac, color, id) {
+        const r = (size - stroke) / 2,
+          c = 2 * Math.PI * r;
+        return `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#feec57"/><stop offset="1" stop-color="#fbe106"/></linearGradient></defs>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>
+    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color || `url(#${id})`}" stroke-width="${stroke}"
+      stroke-linecap="round" stroke-dasharray="${c * frac} ${c}"/></svg>`;
+      }
+      let rid = 0;
+      function rings() {
+        rid++;
+        return `<div class="bento">
+    <div class="tile ring-tile"><span class="lab">Current streak</span>
+      <div class="ring">${ring(196, 14, S.readThisWeek / S.goal, null, "g" + rid)}
+        <div class="mid">${flame(26)}<b class="num">${S.current}</b><span class="unit">weeks</span></div></div>
+      <span class="note">${S.readThisWeek} of ${S.goal} days read this week</span></div>
+    <div class="tile ring-tile"><span class="lab">Chapters read</span>
+      <div class="ring">${ring(196, 14, chapters / total, "var(--ink)", "h" + rid)}
+        <div class="mid"><b class="num">${pct}%</b><span class="unit">${fmt(chapters)} of ${fmt(total)}</span></div></div>
+      <span class="note">About ${fmt(total - chapters)} chapters to go</span></div>
+    <div class="tile"><span class="lab">Books done</span>
+      <div class="val"><b class="num">${done.length}</b><span class="unit">of 66</span></div>
+      <div class="split">
+        <div>OT<span class="track"><i style="width:${(doneOT / 39) * 100}%"></i></span>${doneOT}/39</div>
+        <div>NT<span class="track"><i style="width:${(doneNT / 27) * 100}%"></i></span>${doneNT}/27</div>
+      </div></div>
+    <div class="tile pair">
+      <div><span class="lab">Best streak</span><div class="val"><b class="num">${S.best}</b><span class="unit">weeks</span></div></div>
+      <div><span class="lab">Weekly goal</span><div class="val"><b class="num">${S.goal}</b><span class="unit">days</span></div>${pips()}</div>
+    </div>
+  </div>`;
+      }
+
+      const build = { ledger, ticks, rings };
+      document.querySelectorAll(".paper").forEach((p) => {
+        p.innerHTML = stub + build[p.dataset.opt]() + after;
+      });
+    </script>
+  </body>
+</html>

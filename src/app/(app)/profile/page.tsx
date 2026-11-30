@@ -1,13 +1,11 @@
 import { PenLine } from "lucide-react";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
-import { StreakStats } from "@/components/TodayMargin";
+import { ProfileStats } from "@/components/ProfileStats";
 import { LinkButton, Skeleton } from "@/components/ui";
-import { YourShelf } from "@/components/YourShelf";
-import { localToday } from "@/lib/dates";
+import { addDays, localToday, weekStart } from "@/lib/dates";
 import { denominationLabel } from "@/lib/denominations";
-import { requireViewer } from "@/lib/queries";
-import { type BookRow, buildShelf, shelfSummary } from "@/lib/shelf";
+import { getShelf, requireViewer } from "@/lib/queries";
 import { computeStreak } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 
@@ -33,9 +31,8 @@ async function Profile() {
   const supabase = await createClient();
   const today = localToday(profile.timezone);
 
-  const [books, read, checkIns, goals, pending] = await Promise.all([
-    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
-    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+  const [shelf, checkIns, goals, pending] = await Promise.all([
+    getShelf(),
     supabase.from("check_ins").select("local_date"),
     supabase.from("goal_history").select("effective_week_start, goal"),
     supabase
@@ -47,7 +44,6 @@ async function Profile() {
   ]);
 
   const dates = (checkIns.data ?? []).map((c) => c.local_date);
-  const shelf = buildShelf((books.data ?? []) as BookRow[], read.data ?? []);
   const streak = computeStreak({
     checkIns: dates,
     goalHistory: (goals.data ?? []).map((g) => ({
@@ -56,6 +52,10 @@ async function Profile() {
     })),
     today,
   });
+  const monday = weekStart(today);
+  const readThisWeek = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter(
+    (d) => d <= today && dates.includes(d),
+  ).length;
   const denomination = profile.denomination_detail ?? denominationLabel(profile.denomination);
 
   return (
@@ -79,42 +79,14 @@ async function Profile() {
             <p className="text-muted mt-3">No bio yet.</p>
           )}
         </div>
-        <LinkButton href="/profile/edit" variant="secondary">
-          <PenLine size={16} aria-hidden /> Edit Profile
+        {/* On a phone the button shrinks to its pencil so the name keeps the room. */}
+        <LinkButton href="/profile/edit" variant="secondary" className="max-sm:size-11 max-sm:px-0">
+          <PenLine size={16} aria-hidden />
+          <span className="max-sm:sr-only">Edit Profile</span>
         </LinkButton>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start">
-        <StreakStats streak={streak} />
-        <dl className="mt-5 grid grid-cols-2 gap-2.5">
-          {[
-            ["Books done", `${shelf.booksDone}`, `of ${shelf.books.length}`],
-            [
-              "Chapters read",
-              shelf.chaptersRead.toLocaleString("en-US"),
-              `of ${shelf.totalChapters.toLocaleString("en-US")}`,
-            ],
-          ].map(([label, value, of]) => (
-            <div key={label} className="border-line bg-surface grid gap-1.5 rounded-xl border px-3.5 py-3">
-              <dt className="text-muted font-mono text-[10px] font-semibold tracking-wider uppercase">
-                {label}
-              </dt>
-              <dd className="flex items-baseline gap-1.5">
-                <b className="font-display text-ink text-[34px] leading-none font-normal">{value}</b>
-                <span className="text-muted font-mono text-xs">{of}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      <section aria-labelledby="your-shelf">
-        <h2 id="your-shelf" className="font-display text-4xl">
-          Your Shelf
-        </h2>
-        <p className="text-muted mt-2 mb-6">{shelfSummary(shelf)}</p>
-        <YourShelf shelf={shelf} readOnly={profile.is_demo} />
-      </section>
+      <ProfileStats streak={streak} readThisWeek={readThisWeek} shelf={shelf} />
     </div>
   );
 }

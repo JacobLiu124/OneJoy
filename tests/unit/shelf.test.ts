@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type BookRow, buildShelf, closestToFinishing, shelfSummary } from "@/lib/shelf";
+import { type BookRow, buildShelf, closestToFinishing, percentRead, shelfSummary } from "@/lib/shelf";
 
 const books: BookRow[] = [
   { position: 1, name: "Genesis", chapters: 50, testament: "old", section: "Law" },
@@ -52,14 +52,24 @@ describe("buildShelf", () => {
 });
 
 describe("shelfSummary", () => {
-  test("books and chapters with thousands separators", () => {
+  test("chapters, percent and books", () => {
     const s = buildShelf(books, marks("Mark", 1, 16));
-    expect(shelfSummary(s)).toBe("1 of 5 books done, 16 of 169 chapters read.");
+    expect(shelfSummary(s)).toBe("of 169 chapters read · 9% · 1 of 5 books done");
   });
-  test("an empty shelf says how to start", () => {
-    expect(shelfSummary(buildShelf(books, []))).toBe(
-      "Nothing marked yet. Pick a book to mark the chapters you've read.",
-    );
+  test("an empty shelf reads 0%", () => {
+    expect(shelfSummary(buildShelf(books, []))).toBe("of 169 chapters read · 0% · 0 of 5 books done");
+  });
+});
+
+describe("percentRead", () => {
+  test("a little reading never shows as 0%", () => {
+    const big: BookRow[] = [
+      { position: 1, name: "Genesis", chapters: 1189, testament: "old", section: "Law" },
+    ];
+    expect(percentRead(buildShelf(big, marks("Genesis", 1, 1)))).toBe("<1%");
+  });
+  test("rounds to a whole percent", () => {
+    expect(percentRead(buildShelf(books, marks("Genesis", 1, 50)))).toBe("30%");
   });
 });
 
