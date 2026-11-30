@@ -6,6 +6,8 @@ import type { Streak } from "@/lib/streak";
 
 const label = "text-muted font-mono text-[10.5px] font-semibold tracking-widest uppercase";
 const unit = "text-muted font-mono text-xs";
+// Inside a ring, text scales with the ring so it stays centred on small screens.
+const ringUnit = "text-muted font-mono text-[8.5cqw] whitespace-nowrap";
 const plural = (n: number, one: string) => `${one}${n === 1 ? "" : "s"}`;
 
 /** A progress ring, `frac` of the way round from the top. */
@@ -16,7 +18,7 @@ function Ring({ frac, stroke, children }: { frac: number; stroke: string; childr
   const c = 2 * Math.PI * r;
   const f = Math.min(1, Math.max(0, frac));
   return (
-    <div className="relative aspect-square w-full max-w-[148px]">
+    <div className="@container relative aspect-square w-full max-w-[148px]">
       <svg viewBox={`0 0 ${size} ${size}`} className="size-full -rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} className="stroke-line" />
         {f > 0 && (
@@ -32,7 +34,9 @@ function Ring({ frac, stroke, children }: { frac: number; stroke: string; childr
           />
         )}
       </svg>
-      <div className="absolute inset-0 grid place-content-center justify-items-center gap-1">{children}</div>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-[3cqw] text-center">
+        {children}
+      </div>
     </div>
   );
 }
@@ -63,28 +67,29 @@ export function ProfileStats({
   return (
     <section aria-label="Your stats" className="grid gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
       <div className="grid grid-cols-2 gap-4">
-        <div className={`${tile} grid justify-items-center gap-3 text-center`}>
+        <div className={`${tile} grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 text-center`}>
           <h2 className={`${label} justify-self-start`}>Current streak</h2>
           <Ring frac={readThisWeek / Math.max(1, streak.thisWeekGoal)} stroke="stroke-sun-500">
             <Flame
               aria-hidden
-              size={22}
               strokeWidth={2}
-              className={lit ? "fill-orange-400 text-red-600 dark:text-red-400" : "text-muted"}
+              className={`size-[15cqw] ${lit ? "fill-orange-400 text-red-600 dark:text-red-400" : "text-muted"}`}
             />
-            <b className="font-display text-ink text-[44px] leading-none font-normal">{streak.current}</b>
-            <span className={unit}>{plural(streak.current, "week")}</span>
+            <b className="font-display text-ink text-[30cqw] leading-none font-normal">{streak.current}</b>
+            <span className={ringUnit}>{plural(streak.current, "week")}</span>
           </Ring>
           <p className="text-muted text-[13px] leading-snug">
             {readThisWeek} of {streak.thisWeekGoal} {plural(streak.thisWeekGoal, "day")} read this week
           </p>
         </div>
 
-        <div className={`${tile} grid justify-items-center gap-3 text-center`}>
+        <div className={`${tile} grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 text-center`}>
           <h2 className={`${label} justify-self-start`}>Chapters read</h2>
           <Ring frac={shelf.chaptersRead / Math.max(1, shelf.totalChapters)} stroke="stroke-ink">
-            <b className="font-display text-ink text-[40px] leading-none font-normal">{percentRead(shelf)}</b>
-            <span className={unit}>
+            <b className="font-display text-ink text-[26cqw] leading-none font-normal">
+              {percentRead(shelf)}
+            </b>
+            <span className={ringUnit}>
               {n(shelf.chaptersRead)} of {n(shelf.totalChapters)}
             </span>
           </Ring>

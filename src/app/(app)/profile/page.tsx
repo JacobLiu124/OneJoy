@@ -79,8 +79,10 @@ async function Profile() {
             <p className="text-muted mt-3">No bio yet.</p>
           )}
         </div>
-        <LinkButton href="/profile/edit" variant="secondary">
-          <PenLine size={16} aria-hidden /> Edit Profile
+        {/* On a phone the button shrinks to its pencil so the name keeps the room. */}
+        <LinkButton href="/profile/edit" variant="secondary" className="max-sm:size-11 max-sm:px-0">
+          <PenLine size={16} aria-hidden />
+          <span className="max-sm:sr-only">Edit Profile</span>
         </LinkButton>
       </header>
 
