@@ -31,7 +31,7 @@ update public.group_members set joined_at = now() - interval '10 days';
 -- reading post rules
 select tests.act_as(tests.uid('mem'));
 select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null) $$,
-  'P0001', 'no_reading_today', 'no schedule today -> no_reading_today');
+  'P0001', 'no_reference', 'no schedule today and nothing named -> no_reference');
 reset role;
 insert into public.reading_schedule values (public.user_today(tests.uid('mem')), 'Psalms', 23, 'Psalm 23');
 select tests.act_as(tests.uid('mem'));

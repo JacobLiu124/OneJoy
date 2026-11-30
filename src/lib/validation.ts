@@ -32,6 +32,8 @@ export const readingPostSchema = z
     body: optionalText(1000),
     verseRef: optionalText(60),
     verseText: optionalText(500),
+    // What was read, when it wasn't today's chapter ("I read today" counts any reading).
+    readRef: optionalText(60),
   })
   .refine((v) => v.body || v.verseText, {
     message: "Write a reflection or add a scripture that stood out.",

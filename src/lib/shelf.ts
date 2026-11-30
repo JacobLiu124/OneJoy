@@ -53,3 +53,13 @@ export function shelfSummary(shelf: Shelf): string {
   const chapters = `${shelf.chaptersRead} ${shelf.chaptersRead === 1 ? "chapter" : "chapters"} read`;
   return `${now}${books}, ${chapters}.`;
 }
+
+/** A run of `size` books around the current one (two either side), sliding to stay full at the ends. */
+export function shelfWindow<T extends { book: string }>(books: T[], current: string | null, size = 5): T[] {
+  const at = Math.max(
+    0,
+    books.findIndex((b) => b.book === current),
+  );
+  const start = Math.min(Math.max(0, at - Math.floor(size / 2)), Math.max(0, books.length - size));
+  return books.slice(start, start + size);
+}

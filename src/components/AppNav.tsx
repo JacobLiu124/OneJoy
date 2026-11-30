@@ -1,17 +1,40 @@
 "use client";
 
-import { BookOpen, Settings, Users } from "lucide-react";
+import { BookOpen, Library, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+// `tab` is the thumb-index label printed on the desktop sidebar, like the book tabs on a Bible's edge.
 const NAV = [
-  { href: "/today", label: "Today", Icon: BookOpen },
-  { href: "/groups", label: "Groups", Icon: Users },
-  { href: "/settings", label: "Settings", Icon: Settings },
+  { href: "/today", label: "Today", tab: "TDY", Icon: BookOpen },
+  { href: "/groups", label: "Groups", tab: "GRP", Icon: Users },
+  { href: "/profile", label: "Your shelf", tab: "SHF", Icon: Library },
+  { href: "/settings", label: "Settings", tab: "SET", Icon: Settings },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(href + "/");
+
+/** Desktop: the yellow thumb-index. The current page is a paper-coloured tab cut into the rail. */
+function SideLinks({ path }: { path: string }) {
+  return (
+    <nav className="grid gap-1" aria-label="Main">
+      {NAV.map(({ href, label, tab }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isActive(path, href) ? "page" : undefined}
+          className="hover:bg-rail-hover aria-[current=page]:bg-tab flex min-h-11 items-center gap-3 rounded-l-xl py-2.5 pr-3 pl-4 text-[15px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_3px_0_0_var(--ink)] dark:aria-[current=page]:shadow-[inset_3px_0_0_var(--y-500)]"
+        >
+          <span aria-hidden className="w-8 font-mono text-[10px] font-semibold tracking-wider opacity-65">
+            {tab}
+          </span>
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 function TopLinks({ path }: { path: string }) {
   return (
@@ -21,7 +44,7 @@ function TopLinks({ path }: { path: string }) {
           key={href}
           href={href}
           aria-current={isActive(path, href) ? "page" : undefined}
-          className="text-muted hover:text-ink aria-[current=page]:bg-surface-2 aria-[current=page]:text-ink rounded-full px-3 py-1.5 text-sm font-medium"
+          className="text-muted hover:text-ink hover:bg-wash aria-[current=page]:bg-soft aria-[current=page]:text-ink rounded-lg px-3 py-1.5 text-sm font-medium"
         >
           {label}
         </Link>
@@ -33,15 +56,17 @@ function TopLinks({ path }: { path: string }) {
 function BottomLinks({ path }: { path: string }) {
   return (
     <nav aria-label="Main" className="border-line bg-bg fixed inset-x-0 bottom-0 z-20 border-t sm:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-3">
+      <div className="mx-auto grid max-w-md grid-cols-4">
         {NAV.map(({ href, label, Icon }) => (
           <Link
             key={href}
             href={href}
             aria-current={isActive(path, href) ? "page" : undefined}
-            className="text-muted aria-[current=page]:text-accent flex flex-col items-center gap-1 py-2.5 text-xs font-medium"
+            className="text-muted aria-[current=page]:text-ink flex flex-col items-center gap-1 py-2.5 text-xs font-medium"
           >
-            <Icon size={20} strokeWidth={2} aria-hidden />
+            <span className="[[aria-current=page]>&]:bg-sun-500 [[aria-current=page]>&]:text-mark-ink rounded-full px-3 py-0.5">
+              <Icon size={20} strokeWidth={2} aria-hidden />
+            </span>
             {label}
           </Link>
         ))}
@@ -50,6 +75,9 @@ function BottomLinks({ path }: { path: string }) {
   );
 }
 
+function SideActive() {
+  return <SideLinks path={usePathname()} />;
+}
 function TopActive() {
   return <TopLinks path={usePathname()} />;
 }
@@ -59,6 +87,14 @@ function BottomActive() {
 
 // The current URL is only known at request time, so the active highlight streams in;
 // the same links render without a highlight until then.
+export function SideNav() {
+  return (
+    <Suspense fallback={<SideLinks path="" />}>
+      <SideActive />
+    </Suspense>
+  );
+}
+
 export function TopNav() {
   return (
     <Suspense fallback={<TopLinks path="" />}>

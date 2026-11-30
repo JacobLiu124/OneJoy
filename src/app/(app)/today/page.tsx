@@ -1,16 +1,15 @@
-import { ChevronLeft, PenLine } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CheckInButton } from "@/components/CheckInButton";
-import { FriendsRow } from "@/components/FriendsRow";
 import { PostCard, PostList } from "@/components/PostCard";
-import { ReadingComposer } from "@/components/PostComposer";
+import { ReadToday } from "@/components/ReadToday";
+import { FriendsToday, ShelfPeek, StreakStats, WeekTicks } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
-import { WeekDots } from "@/components/WeekDots";
 import { addDays, localToday, weekStart } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
 import { getMyGroups, requireViewer } from "@/lib/queries";
 import { defaultShareDestination } from "@/lib/share";
+import { buildShelf, shelfWindow } from "@/lib/shelf";
 import { computeStreak } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,14 +25,19 @@ export default function TodayPage() {
 
 function TodaySkeleton() {
   return (
-    <div className="space-y-6 pt-6">
-      <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-20 w-72" />
-      <Skeleton className="mx-auto size-28 rounded-full" />
-      <Skeleton className="h-40" />
+    <div data-wide className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18.5rem]">
+      <div className="space-y-6 lg:pl-14">
+        <Skeleton className="h-5 w-72" />
+        <Skeleton className="h-24 w-80" />
+        <Skeleton className="h-14 w-96 max-w-full" />
+        <Skeleton className="h-40" />
+      </div>
+      <Skeleton className="h-96" />
     </div>
   );
 }
+
+const pad3 = (n: number) => String(n).padStart(3, "0");
 
 async function Today() {
   const viewer = await requireViewer();
@@ -42,8 +46,9 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [schedule, checkIns, goals, groups, global, friends, myPosts] = await Promise.all([
+  const [schedule, plan, checkIns, goals, groups, global, friends, myPosts] = await Promise.all([
     supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
+    supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
     supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
     supabase.from("goal_history").select("effective_week_start, goal"),
     getMyGroups(viewer.id),
@@ -79,64 +84,76 @@ async function Today() {
   const week = Array.from({ length: 7 }, (_, i) => dates.includes(addDays(monday, i)));
   const todayIndex = Math.round((Date.parse(today) - Date.parse(monday)) / 86_400_000);
   const friendList = [...(friends.data ?? [])].sort((a, b) => b.checked_in_at.localeCompare(a.checked_in_at));
-  const chapter = schedule.data?.label;
+  const chapter = schedule.data?.label ?? null;
   const posts = global.data ?? [];
   const defaultDestination = defaultShareDestination(
     (myPosts.data ?? []).map((p) => p.group_id),
     groups.map((g) => g.id),
   );
 
+  const planDays = plan.data ?? [];
+  const shelf = buildShelf(planDays, today, dates);
+  const planDay = planDays.findIndex((d) => d.day === today) + 1;
+  const eyebrow = [
+    formatDay(today),
+    planDay > 0 ? `Day ${pad3(planDay)} of ${planDays.length}` : null,
+    chapter ? "Today's chapter for everyone" : "A free day",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
-    <div className="space-y-12">
-      <section className="pt-4 sm:pt-10">
-        <p className="text-muted text-sm">{formatDay(today)}</p>
+    <div
+      data-wide
+      className="before:bg-margin relative grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_18.5rem] lg:before:absolute lg:before:inset-y-0 lg:before:left-8 lg:before:w-px"
+    >
+      <section className="min-w-0 lg:col-start-1 lg:pl-16">
+        <p className="text-muted font-mono text-xs tracking-wide uppercase">{eyebrow}</p>
         {chapter ? (
           <>
-            <h1 className="mt-2 text-6xl leading-[0.95] font-extrabold tracking-tight sm:text-7xl">
-              {chapter}
+            <h1 className="font-display mt-3 mb-4 text-[clamp(4rem,8vw,7rem)] leading-[0.95]">
+              <span className={`mark ${todaysCheckIn ? "" : "mark-pending"}`}>{chapter}</span>
             </h1>
-            <p className="text-muted mt-4 max-w-md text-lg">
-              Today&apos;s chapter for everyone. Grab your Bible and find a quiet spot.
+            <p className="text-muted mb-7 max-w-[54ch] text-lg">
+              Read it in your own Bible, or read something else today. Either way, check in when you&apos;re
+              done.
             </p>
           </>
         ) : (
           <>
-            <h1 className="mt-2 text-4xl font-extrabold tracking-tight">No reading scheduled today</h1>
-            <p className="text-muted mt-4 max-w-md text-lg">
-              A quiet day. Read anything you like and check in.
+            <h1 className="font-display mt-3 mb-4 text-5xl leading-tight">A quiet day</h1>
+            <p className="text-muted mb-7 max-w-[54ch] text-lg">
+              No chapter is scheduled today. Read anything you like, then check in.
             </p>
           </>
         )}
 
-        <div className="mt-10 flex flex-col items-center gap-7">
-          <CheckInButton
-            key={todaysCheckIn?.created_at ?? "not-checked-in"}
-            checkedIn={Boolean(todaysCheckIn)}
-            checkedInAt={todaysCheckIn?.created_at ?? null}
-            readOnly={readOnly}
-          />
-          <WeekDots read={week} todayIndex={todayIndex} streak={streak} />
-        </div>
+        <ReadToday
+          checkedIn={Boolean(todaysCheckIn)}
+          checkedInAt={todaysCheckIn?.created_at ?? null}
+          readOnly={readOnly}
+          chapter={chapter}
+          groups={groups.map(({ id, name }) => ({ id, name }))}
+          defaultDestination={defaultDestination}
+        />
       </section>
 
-      <FriendsRow friends={friendList} inAnyGroup={groups.length > 0} />
+      <aside
+        aria-label="Your week"
+        className="border-line bg-surface-2 grid content-start gap-9 rounded-2xl p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-my-10 lg:-mr-10 lg:rounded-none lg:border-l lg:px-7 lg:py-10"
+      >
+        <div>
+          <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
+          <StreakStats streak={streak} readToday={Boolean(todaysCheckIn)} />
+        </div>
+        <FriendsToday friends={friendList} inAnyGroup={groups.length > 0} />
+        <ShelfPeek
+          books={shelfWindow(shelf.books, shelf.current?.book ?? null)}
+          current={shelf.current?.book ?? null}
+        />
+      </aside>
 
-      {todaysCheckIn && chapter && (
-        <details className="group">
-          <summary className="bg-surface-2 hover:bg-line flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full px-5 py-3 font-semibold transition-colors [&::-webkit-details-marker]:hidden">
-            <PenLine size={18} aria-hidden /> Share what stood out
-          </summary>
-          <div className="pt-6">
-            <ReadingComposer
-              groups={groups.map(({ id, name }) => ({ id, name }))}
-              defaultDestination={defaultDestination}
-              readOnly={readOnly}
-            />
-          </div>
-        </details>
-      )}
-
-      <section>
+      <section className="min-w-0 lg:col-start-1 lg:pl-16">
         <SectionTitle
           action={
             <Link
@@ -150,15 +167,18 @@ async function Today() {
           {chapter ? `Everyone on ${chapter}` : "The global thread"}
         </SectionTitle>
         {posts.length === 0 ? (
-          <p className="text-muted py-6">
-            {chapter
-              ? "No one has shared yet today. Check in and share what stood out."
-              : "Nothing here today."}
-          </p>
+          <p className="text-muted py-6">No one has shared yet today. Check in and share what stood out.</p>
         ) : (
           <PostList>
             {posts.map((p) => (
-              <PostCard key={p.id} post={p} viewerId={viewer.id} timeZone={tz} readOnly={readOnly} />
+              <PostCard
+                key={p.id}
+                post={p}
+                viewerId={viewer.id}
+                timeZone={tz}
+                readOnly={readOnly}
+                showReference={p.reference !== chapter}
+              />
             ))}
           </PostList>
         )}

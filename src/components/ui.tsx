@@ -5,13 +5,15 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-primary-ink hover:brightness-95",
-  secondary: "bg-surface-2 text-ink hover:bg-line",
-  ghost: "text-muted hover:text-ink hover:bg-surface-2",
+  // Joy yellow, a touch lighter at the top, sitting on a darker yellow edge that presses in.
+  primary:
+    "bg-linear-to-b from-sun-300 to-sun-500 text-primary-ink shadow-[0_2px_0_var(--y-600)] hover:from-sun-500 active:translate-y-px active:shadow-none",
+  secondary: "border border-line bg-surface text-ink hover:border-sun-300 hover:bg-wash",
+  ghost: "text-muted hover:text-ink hover:bg-wash",
   danger: "bg-surface-2 text-danger hover:bg-line",
 };
 const base =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0";
 
 export function Button({
   variant = "primary",
@@ -34,8 +36,9 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
   return <div className={cx("bg-surface-2 rounded-2xl p-5", className)} {...p} />;
 }
 
+// Fields sit slightly tinted, then light up with a soft yellow ring when you're typing in them.
 const field =
-  "w-full rounded-xl border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none";
+  "w-full min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-base text-ink placeholder:text-muted transition focus:border-sun-600 focus:bg-surface focus:ring-4 focus:ring-soft focus:outline-none";
 
 export function Input({ className, ...p }: ComponentProps<"input">) {
   return <input className={cx(field, className)} {...p} />;
@@ -49,8 +52,10 @@ export function Select({ className, ...p }: ComponentProps<"select">) {
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="text-sm font-semibold">{label}</span>
+    <label className="block min-w-0 space-y-2">
+      <span className="text-muted block font-mono text-[11px] font-semibold tracking-wider uppercase">
+        {label}
+      </span>
       {children}
       {hint && <span className="text-muted block text-xs">{hint}</span>}
     </label>
@@ -81,7 +86,7 @@ export function Badge({ className, ...p }: ComponentProps<"span">) {
 export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <div className="mb-6">
-      <h1 className="text-3xl font-bold tracking-tight">{children}</h1>
+      <h1 className="font-display text-4xl leading-tight sm:text-5xl">{children}</h1>
       {sub && <p className="text-muted mt-1">{sub}</p>}
     </div>
   );
@@ -90,7 +95,7 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h2 className="text-lg font-bold">{children}</h2>
+      <h2 className="font-display text-2xl leading-tight">{children}</h2>
       {action}
     </div>
   );
