@@ -85,13 +85,19 @@ export function buildShelf(bookRows: BookRow[], read: ChapterRead[]): Shelf {
 
 const n = (x: number) => x.toLocaleString("en-US");
 
-/** One plain sentence: how many books are done and how much has been read. */
+/** Share of the Bible read, as a whole percent; anything above zero shows at least "<1%". */
+export function percentRead(shelf: Shelf): string {
+  if (shelf.chaptersRead === 0 || shelf.totalChapters === 0) return "0%";
+  const pct = Math.round((shelf.chaptersRead / shelf.totalChapters) * 100);
+  return pct === 0 ? "<1%" : `${pct}%`;
+}
+
+/** The small text after the big chapter count on Your Bible: "of 1,189 chapters read · 12% · 7 of 66 books done". */
 export function shelfSummary(shelf: Shelf): string {
-  if (shelf.chaptersRead === 0) return "Nothing marked yet. Pick a book to mark the chapters you've read.";
   const total = shelf.books.length;
-  return `${n(shelf.booksDone)} of ${n(total)} ${total === 1 ? "book" : "books"} done, ${n(
-    shelf.chaptersRead,
-  )} of ${n(shelf.totalChapters)} chapters read.`;
+  return `of ${n(shelf.totalChapters)} chapters read · ${percentRead(shelf)} · ${n(shelf.booksDone)} of ${n(
+    total,
+  )} ${total === 1 ? "book" : "books"} done`;
 }
 
 /** A run of `size` books around the current one (two either side), sliding to stay full at the ends. */

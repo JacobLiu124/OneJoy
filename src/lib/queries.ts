@@ -2,6 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getViewer, type Viewer } from "@/lib/viewer";
+import { type BookRow, buildShelf, type Shelf } from "@/lib/shelf";
 import type { GroupOption } from "@/lib/types";
 
 /**
@@ -40,4 +41,14 @@ export async function moderatesSomething(viewer: Viewer): Promise<boolean> {
     .eq("banned", false)
     .in("role", ["owner", "admin"]);
   return (count ?? 0) > 0;
+}
+
+/** The viewer's shelf: the 66 books with the chapters they've marked as read. */
+export async function getShelf(): Promise<Shelf> {
+  const supabase = await createClient();
+  const [books, read] = await Promise.all([
+    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
+    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+  ]);
+  return buildShelf((books.data ?? []) as BookRow[], read.data ?? []);
 }

@@ -1,16 +1,18 @@
 "use client";
 
-import { BookOpen, Settings, UserRound, Users } from "lucide-react";
+import { BookMarked, BookOpen, Settings, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 // `tab` is the thumb-index label printed on the desktop sidebar, like the book tabs on a Bible's edge.
+// `short` fits the phone's bottom bar.
 const NAV = [
-  { href: "/today", label: "Today", tab: "TDY", Icon: BookOpen },
-  { href: "/groups", label: "Groups", tab: "GRP", Icon: Users },
-  { href: "/profile", label: "Profile", tab: "PRF", Icon: UserRound },
-  { href: "/settings", label: "Settings", tab: "SET", Icon: Settings },
+  { href: "/today", label: "Today", short: "Today", tab: "TDY", Icon: BookOpen },
+  { href: "/bible", label: "Your Bible", short: "Bible", tab: "BIB", Icon: BookMarked },
+  { href: "/groups", label: "Groups", short: "Groups", tab: "GRP", Icon: Users },
+  { href: "/profile", label: "Profile", short: "Profile", tab: "PRF", Icon: UserRound },
+  { href: "/settings", label: "Settings", short: "Settings", tab: "SET", Icon: Settings },
 ];
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(href + "/");
@@ -56,8 +58,8 @@ function TopLinks({ path }: { path: string }) {
 function BottomLinks({ path }: { path: string }) {
   return (
     <nav aria-label="Main" className="border-line bg-bg fixed inset-x-0 bottom-0 z-20 border-t sm:hidden">
-      <div className="mx-auto grid max-w-md grid-cols-4">
-        {NAV.map(({ href, label, Icon }) => (
+      <div className="mx-auto grid max-w-md grid-cols-5">
+        {NAV.map(({ href, short, Icon }) => (
           <Link
             key={href}
             href={href}
@@ -67,7 +69,7 @@ function BottomLinks({ path }: { path: string }) {
             <span className="[[aria-current=page]>&]:bg-sun-500 [[aria-current=page]>&]:text-mark-ink rounded-full px-3 py-0.5">
               <Icon size={20} strokeWidth={2} aria-hidden />
             </span>
-            {label}
+            {short}
           </Link>
         ))}
       </div>
