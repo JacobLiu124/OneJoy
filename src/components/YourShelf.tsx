@@ -179,23 +179,36 @@ function ChapterPicker({
       {book.status === "done" && <ReadAgain book={book.book} />}
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          disabled={readOnly || book.status === "done"}
-          onClick={() =>
-            onChange({ book: book.book, chapters: all.filter((c) => !read.has(c)), isRead: true })
-          }
-        >
-          Mark all read
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={readOnly || book.read === 0}
-          onClick={() => onChange({ book: book.book, chapters: book.readChapters, isRead: false })}
-        >
-          Clear
-        </Button>
+        {book.status === "done" ? (
+          // Finished: start the book over. Every chapter goes back to unread.
+          <Button
+            type="button"
+            disabled={readOnly}
+            onClick={() => onChange({ book: book.book, chapters: book.readChapters, isRead: false })}
+          >
+            Read again
+          </Button>
+        ) : (
+          <>
+            <Button
+              type="button"
+              disabled={readOnly}
+              onClick={() =>
+                onChange({ book: book.book, chapters: all.filter((c) => !read.has(c)), isRead: true })
+              }
+            >
+              Mark all read
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={readOnly || book.read === 0}
+              onClick={() => onChange({ book: book.book, chapters: book.readChapters, isRead: false })}
+            >
+              Clear
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -206,7 +219,9 @@ function ReadAgain({ book }: { book: string }) {
   const p = DOERS_OF_THE_WORD;
   return (
     <figure className="border-sun-300 bg-wash grid gap-2 rounded-xl border p-4">
-      <p className="text-sm font-semibold">You&apos;ve read all of {book}. Read it again?</p>
+      <p className="text-sm font-semibold">
+        You&apos;ve read all of {book}. Press Read again to start it over.
+      </p>
       <blockquote className="font-scripture text-[15px] leading-relaxed">
         {p.verses.map((v) => (
           <span key={v.n}>

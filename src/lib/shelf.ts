@@ -120,8 +120,3 @@ export function closestToFinishing(shelf: Shelf, limit = 4): ShelfBook[] {
     )
     .slice(0, limit);
 }
-
-/** Books you've read every chapter of, in canon order. */
-export function finishedBooks(shelf: Shelf): ShelfBook[] {
-  return shelf.books.filter((b) => b.status === "done");
-}

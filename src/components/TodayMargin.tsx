@@ -2,7 +2,6 @@ import { Flame } from "lucide-react";
 import Link from "next/link";
 import { bookTab } from "@/lib/books";
 import type { ShelfBook } from "@/lib/shelf";
-import { DOERS_OF_THE_WORD } from "@/lib/scripture";
 import type { Streak } from "@/lib/streak";
 import { type DayState, weekDays, weekSummary } from "@/lib/week";
 
@@ -101,22 +100,16 @@ export function StreakStats({ streak }: { streak: Streak }) {
   );
 }
 
-/**
- * Your shelf in the yellow sidebar: the books you're closest to finishing, then the ones you've
- * finished, with James 1:22 as a nudge to read them again.
- */
+/** Your shelf in the yellow sidebar: the books you're closest to finishing. */
 export function RailShelf({
   reading,
-  finished,
 }: {
   /** In-progress books, nearest to done first. */
   reading: ShelfBook[];
-  /** Finished books, in canon order. */
-  finished: ShelfBook[];
 }) {
   const railLabel = "mb-2 font-mono text-[10px] font-semibold tracking-widest uppercase opacity-70";
   const tab = "rounded-md py-1 pl-1.5 font-mono text-[10px] font-semibold";
-  const empty = reading.length === 0 && finished.length === 0;
+  const empty = reading.length === 0;
   return (
     <section className="grid gap-4 pr-5" aria-label="Your shelf">
       {empty ? (
@@ -165,33 +158,6 @@ export function RailShelf({
               );
             })}
           </ul>
-        </div>
-      )}
-
-      {finished.length > 0 && (
-        <div>
-          <h2 className={railLabel}>Read again</h2>
-          <ul className="flex flex-wrap gap-1" aria-label="Books you've finished">
-            {finished.slice(0, 8).map((b) => (
-              <li key={b.book}>
-                <span className={`bg-done text-done-ink inline-block px-1.5 ${tab}`} title={b.book}>
-                  {bookTab(b.book)}
-                </span>
-                <span className="sr-only">{b.book}</span>
-              </li>
-            ))}
-            {finished.length > 8 && (
-              <li className="self-center text-[11px] opacity-70">+{finished.length - 8}</li>
-            )}
-          </ul>
-          <figure className="mt-2.5">
-            <blockquote className="text-[13px] leading-snug italic">
-              &ldquo;{DOERS_OF_THE_WORD.verses[0].text}&rdquo;
-            </blockquote>
-            <figcaption className="mt-1 font-mono text-[10px] opacity-70">
-              {DOERS_OF_THE_WORD.short} · {DOERS_OF_THE_WORD.translation}
-            </figcaption>
-          </figure>
         </div>
       )}
 

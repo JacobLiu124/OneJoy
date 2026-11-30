@@ -7,7 +7,7 @@ import { Logo } from "@/components/Logo";
 import { NoticeBanner } from "@/components/NoticeBanner";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { RailShelf } from "@/components/TodayMargin";
-import { type BookRow, buildShelf, closestToFinishing, finishedBooks } from "@/lib/shelf";
+import { type BookRow, buildShelf, closestToFinishing } from "@/lib/shelf";
 import { createClient } from "@/lib/supabase/server";
 import { moderatesSomething } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
@@ -61,7 +61,7 @@ async function Me() {
   );
 }
 
-/** The shelf, compact, in the desktop sidebar: what you're closest to finishing, and what to read again. */
+/** The shelf, compact, in the desktop sidebar: the books you're closest to finishing. */
 async function SidebarShelf() {
   const viewer = await getViewer();
   if (!viewer) return null;
@@ -71,7 +71,7 @@ async function SidebarShelf() {
     supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
   ]);
   const shelf = buildShelf((books.data ?? []) as BookRow[], read.data ?? []);
-  return <RailShelf reading={closestToFinishing(shelf, 4)} finished={finishedBooks(shelf)} />;
+  return <RailShelf reading={closestToFinishing(shelf, 4)} />;
 }
 
 async function Notices() {

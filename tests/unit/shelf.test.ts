@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type BookRow, buildShelf, closestToFinishing, finishedBooks, shelfSummary } from "@/lib/shelf";
+import { type BookRow, buildShelf, closestToFinishing, shelfSummary } from "@/lib/shelf";
 
 const books: BookRow[] = [
   { position: 1, name: "Genesis", chapters: 50, testament: "old", section: "Law" },
@@ -91,12 +91,5 @@ describe("closestToFinishing", () => {
       [...marks("Genesis", 1, 25), ...marks("Exodus", 1, 20), ...marks("Leviticus", 1, 20)],
     );
     expect(closestToFinishing(tie).map((b) => b.book)).toEqual(["Genesis", "Exodus", "Leviticus"]);
-  });
-});
-
-describe("finishedBooks", () => {
-  test("finished books in canon order", () => {
-    const s = buildShelf(books, [...marks("John", 1, 21), ...marks("Mark", 1, 16), ...marks("Job", 1, 3)]);
-    expect(finishedBooks(s).map((b) => b.book)).toEqual(["Mark", "John"]);
   });
 });
