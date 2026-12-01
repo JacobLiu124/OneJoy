@@ -1,7 +1,14 @@
 "use server";
 
 import { type ActionResult, runAction } from "@/lib/actions";
-import { commentSchema, firstIssue, generalPostSchema, readingPostSchema } from "@/lib/validation";
+import { parseReading } from "@/lib/reading";
+import {
+  commentSchema,
+  firstIssue,
+  generalPostSchema,
+  readingPostSchema,
+  readingSchema,
+} from "@/lib/validation";
 
 // ---------- reading ----------
 export async function checkInAction(): Promise<ActionResult> {
@@ -12,31 +19,55 @@ export async function undoCheckInAction(): Promise<ActionResult> {
   return runAction((sb) => sb.rpc("undo_check_in"));
 }
 
+type Supabase = Parameters<Parameters<typeof runAction>[0]>[0];
+
+/**
+ * Counts today (check_in does nothing if you already have), saves what you read on today's check-in,
+ * and ticks it on Your Bible when it names chapters ("John 10", "Romans 3-4"). Anything else, like
+ * another book, is saved as written and ticks nothing.
+ */
+async function saveReading(sb: Supabase, reading: string) {
+  const checkIn = await sb.rpc("check_in");
+  if (checkIn.error) return checkIn;
+  const saved = await sb.rpc("set_todays_reading", { reading });
+  if (saved.error) return saved;
+  const parsed = parseReading(reading);
+  if (!parsed) return saved;
+  return sb.rpc("set_chapters_read", { book: parsed.book, chapters: parsed.chapters, is_read: true });
+}
+
+/** Log Read's box: save what you read today without sharing anything. */
+export async function logReadingAction(reading: string): Promise<ActionResult> {
+  const parsed = readingSchema.safeParse(reading);
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  return runAction((sb) => saveReading(sb, parsed.data));
+}
+
 export async function createReadingPostAction(_: ActionResult, form: FormData): Promise<ActionResult> {
   const parsed = readingPostSchema.safeParse({
     body: form.get("body") ?? undefined,
     verseRef: form.get("verseRef") ?? undefined,
     verseText: form.get("verseText") ?? undefined,
-    readRef: form.get("readRef") ?? undefined,
+    readRef: form.get("readRef") ?? "",
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
-  // One destination per share: "global" or a group id.
-  const destination = String(form.get("destination") ?? "global");
-  const toGlobal = destination === "global";
-  const groupIds = toGlobal ? [] : [destination];
+  // Any mix of streams: "global" and group ids.
+  const destinations = form.getAll("destination").map(String);
+  if (destinations.length === 0) return { error: "Pick where to share it." };
+  const toGlobal = destinations.includes("global");
+  const groupIds = destinations.filter((d) => d !== "global");
   const { body, verseRef, verseText, readRef } = parsed.data;
   return runAction(async (sb) => {
-    // The reflection box can be opened before checking in. Writing about what you read means you
-    // read today, so sharing also checks you in (check_in does nothing if you already have).
-    const checkIn = await sb.rpc("check_in");
-    if (checkIn.error) return checkIn;
+    // Sharing what you read also logs today and saves the reading.
+    const saved = await saveReading(sb, readRef);
+    if (saved.error) return saved;
     return sb.rpc("create_reading_post", {
       group_ids: groupIds,
       to_global: toGlobal,
       body: body ?? "",
       verse_ref: verseRef ?? "",
       verse_text: verseText ?? "",
-      read_ref: readRef ?? "",
+      read_ref: readRef,
     });
   });
 }

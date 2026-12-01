@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"check_ins": {
                   Row: {
-                    "created_at": string,"local_date": string,"user_id": string
+                    "created_at": string,"local_date": string,"reading": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"local_date": string,"user_id": string
+                    "created_at"?: string,"local_date": string,"reading"?: string | null,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"local_date"?: string,"user_id"?: string
+                    "created_at"?: string,"local_date"?: string,"reading"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -189,6 +189,26 @@ isOneToOne: false
       foreignKeyName: "global_restrictions_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"global_shares": {
+                  Row: {
+                    "reading_date": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "reading_date": string,"user_id": string
+                  }
+                  Update: {
+                    "reading_date"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "global_shares_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
@@ -428,20 +448,6 @@ isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
-                  ]
-                },"reading_schedule": {
-                  Row: {
-                    "book": string,"chapter": number,"day": string,"label": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "book": string,"chapter": number,"day": string,"label": string
-                  }
-                  Update: {
-                    "book"?: string,"chapter"?: number,"day"?: string,"label"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"reports": {
                   Row: {
@@ -794,6 +800,9 @@ isOneToOne: false
                            },
 "set_member_role":
 { Args: { "gid": string,"role": string,"uid": string }; Returns: undefined
+                           },
+"set_todays_reading":
+{ Args: { "reading": string }; Returns: undefined
                            },
 "set_weekly_goal":
 { Args: { "goal": number }; Returns: undefined

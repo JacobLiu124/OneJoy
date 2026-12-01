@@ -1,110 +1,161 @@
 "use client";
 
 import { PenLine, X } from "lucide-react";
-import { type FormEvent, useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { checkInAction, createReadingPostAction, undoCheckInAction } from "@/app/(app)/actions";
+import { type FormEvent, type MouseEvent, useEffect, useRef, useState, useTransition } from "react";
+import {
+  checkInAction,
+  createReadingPostAction,
+  logReadingAction,
+  undoCheckInAction,
+} from "@/app/(app)/actions";
 import { Star } from "@/components/Logo";
-import { Button, Field, FormError, Input, Select, Textarea, cx } from "@/components/ui";
-import type { GroupOption } from "@/lib/types";
+import { type ShareGroup, ShareTo } from "@/components/ShareTo";
+import { Button, Field, FormError, Input, Textarea, cx } from "@/components/ui";
 
 type Props = {
   checkedIn: boolean;
+  /** What you said you read today, if anything. */
+  reading: string | null;
+  /** Your likely next chapter, from Your Bible. */
+  suggestion: string | null;
   readOnly: boolean;
-  /** Today's chapter, if one is scheduled. "I Read Today" counts any reading either way. */
-  chapter: string | null;
-  groups: GroupOption[];
+  groups: ShareGroup[];
   defaultDestination: string;
+  sharedGlobalToday: boolean;
+};
+
+type Ripple = { id: number; x: number; y: number };
+
+// A pointer tap shouldn't leave a focus ring or hover state behind on a phone; keyboard focus stays.
+const letGo = (e: MouseEvent<HTMLButtonElement>) => {
+  if (e.detail > 0) e.currentTarget.blur();
 };
 
 /**
- * "I Read Today" and the reflection box. Checking in opens the box straight away with the cursor in
- * it. The same button then says "Undo Today's Read" and marks today unread again, any time that day.
- * The box closes with its X, and "Write a reflection" opens or closes it at any time.
+ * Log Read and the reflection box. One tap logs today and opens the box with "What you read" ready,
+ * filled with your likely next chapter. The same button then says "Undo Today’s Read" and unmarks the
+ * day, any time that day. The smaller "Write a reflection" button opens or closes the box at any time.
  */
-export function ReadToday({ checkedIn, readOnly, chapter, groups, defaultDestination }: Props) {
+export function ReadToday({
+  checkedIn,
+  reading,
+  suggestion,
+  readOnly,
+  groups,
+  defaultDestination,
+  sharedGlobalToday,
+}: Props) {
   const [open, setOpen] = useState(false);
-  const [checkingIn, startCheckIn] = useTransition();
-  const [checkInError, setCheckInError] = useState<string>();
-  const [sharedTo, setSharedTo] = useState<string>();
-  const focusOnOpen = useRef(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [busy, startBusy] = useTransition();
+  const [error, setError] = useState<string>();
+  const [done, setDone] = useState<string>();
+  const [ripples, setRipples] = useState<Ripple[]>([]);
+  const focusOnOpen = useRef<"reading" | "body" | null>(null);
+  const readingRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (open && focusOnOpen.current) {
-      focusOnOpen.current = false;
-      // Wait for the box to start opening so the browser doesn't jump.
-      const t = setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 200);
-      return () => clearTimeout(t);
-    }
+    if (!open || !focusOnOpen.current) return;
+    const target = focusOnOpen.current === "reading" ? readingRef.current : bodyRef.current;
+    focusOnOpen.current = null;
+    // Wait for the box to start opening so the browser doesn't jump.
+    const t = setTimeout(() => {
+      target?.focus({ preventScroll: true });
+      if (target instanceof HTMLInputElement) target.select();
+    }, 200);
+    return () => clearTimeout(t);
   }, [open]);
 
-  function openBox() {
-    focusOnOpen.current = true;
-    setSharedTo(undefined);
+  function openBox(focus: "reading" | "body") {
+    focusOnOpen.current = focus;
+    setDone(undefined);
     setOpen(true);
   }
 
-  function toggleRead() {
-    setCheckInError(undefined);
-    startCheckIn(async () => {
+  function logRead(e: MouseEvent<HTMLButtonElement>) {
+    letGo(e);
+    if (!checkedIn) {
+      const box = e.currentTarget.getBoundingClientRect();
+      const id = Date.now();
+      // A keyboard press has no pointer position: ripple from the middle.
+      const x = e.detail > 0 ? e.clientX - box.left : box.width / 2;
+      const y = e.detail > 0 ? e.clientY - box.top : box.height / 2;
+      setRipples((r) => [...r, { id, x, y }]);
+      setTimeout(() => setRipples((r) => r.filter((p) => p.id !== id)), 650);
+    }
+    setError(undefined);
+    startBusy(async () => {
       const result = checkedIn ? await undoCheckInAction() : await checkInAction();
-      if (result?.error) setCheckInError(result.error);
-      else if (!checkedIn) openBox();
+      if (result?.error) setError(result.error);
+      else if (!checkedIn) openBox("reading");
+      else setOpen(false);
     });
   }
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Button
-          type="button"
-          variant={checkedIn ? "secondary" : "primary"}
-          aria-pressed={checkedIn}
-          onClick={toggleRead}
-          disabled={checkingIn || readOnly}
-          title={readOnly ? "The demo is read-only" : undefined}
-          className="group aria-pressed:bg-soft min-h-14 px-6 text-lg aria-pressed:border-transparent"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <div
+          className={cx(
+            // On a phone, Log Read waits just above the bottom bar, where a thumb already is.
+            // While the box is open it goes back into the page, so it never covers the form.
+            !checkedIn &&
+              !open &&
+              "log-read-dock max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-sm:z-20",
+          )}
         >
-          <Star
-            className={
+          <Button
+            type="button"
+            variant={checkedIn ? "secondary" : "primary"}
+            aria-pressed={checkedIn}
+            onClick={logRead}
+            disabled={busy || readOnly}
+            title={readOnly ? "The demo is read-only" : undefined}
+            className={cx(
+              "log-read group relative isolate min-h-16 w-full overflow-hidden text-lg focus-visible:ring-4 focus-visible:outline-none sm:w-auto",
               checkedIn
-                ? "fill-sun-600 dark:fill-sun-500 size-6"
-                : "size-6 fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.3)] transition-transform duration-500 group-hover:rotate-45"
-            }
-          />
-          {checkingIn
-            ? checkedIn
-              ? "Undoing…"
-              : "Saving…"
-            : checkedIn
-              ? "Undo Today’s Read"
-              : "I Read Today"}
-        </Button>
-        {/* Announces the change for screen readers; the highlighted chapter and week show it on screen. */}
+                ? "aria-pressed:bg-soft px-6 aria-pressed:border-transparent"
+                : "focus-visible:ring-sun-300 px-10 text-xl shadow-[0_3px_0_var(--y-600),0_10px_24px_-10px_rgba(230,205,0,0.9)] hover:-translate-y-px active:translate-y-0.5 active:scale-[.98]",
+            )}
+          >
+            {ripples.map((r) => (
+              <span key={r.id} aria-hidden className="log-ripple" style={{ left: r.x, top: r.y }} />
+            ))}
+            <Star
+              className={
+                checkedIn
+                  ? "fill-sun-600 dark:fill-sun-500 size-6"
+                  : "size-7 fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.3)] transition-transform duration-500 group-hover:rotate-45 group-active:rotate-90"
+              }
+            />
+            {busy ? (checkedIn ? "Undoing…" : "Logging…") : checkedIn ? "Undo Today’s Read" : "Log Read"}
+          </Button>
+        </div>
+        {/* Announces the change for screen readers; the heading and week show it on screen. */}
         <span role="status" className="sr-only">
           {checkedIn ? "Read today" : ""}
         </span>
         <Button
           ref={toggleRef}
           type="button"
-          variant="secondary"
+          variant="ghost"
           aria-expanded={open}
           aria-controls="reflection-box"
-          onClick={() => (open ? setOpen(false) : openBox())}
-          className="aria-expanded:bg-soft min-h-14 px-5 text-base aria-expanded:border-transparent"
+          onClick={(e) => {
+            letGo(e);
+            if (open) setOpen(false);
+            else openBox("body");
+          }}
+          className="aria-expanded:bg-soft aria-expanded:text-ink self-start sm:self-auto"
         >
-          <PenLine size={18} aria-hidden />
+          <PenLine size={16} aria-hidden />
           {open ? "Hide reflection" : "Write a reflection"}
         </Button>
-        {!checkedIn && (
-          <span className="text-muted text-sm">
-            Counts for anything you read{chapter ? `, not only ${chapter}` : ""}.
-          </span>
-        )}
       </div>
+      {!checkedIn && <p className="text-muted mt-3 text-sm">Counts for anything you read.</p>}
       <div className="mt-2">
-        <FormError message={checkInError} />
+        <FormError message={error} />
       </div>
 
       <div
@@ -116,76 +167,90 @@ export function ReadToday({ checkedIn, readOnly, chapter, groups, defaultDestina
         )}
       >
         <div className="overflow-hidden">
-          <ReflectionForm
-            textareaRef={textareaRef}
-            chapter={chapter}
+          <ReadingForm
+            readingRef={readingRef}
+            bodyRef={bodyRef}
+            defaultReading={reading ?? suggestion ?? ""}
             groups={groups}
             defaultDestination={defaultDestination}
+            sharedGlobalToday={sharedGlobalToday}
             readOnly={readOnly}
             onClose={() => {
               setOpen(false);
               toggleRef.current?.focus();
             }}
-            onShared={(where) => {
+            onDone={(message) => {
               setOpen(false);
-              setSharedTo(where);
+              setDone(message);
             }}
           />
         </div>
       </div>
-      {sharedTo && (
+      {done && (
         <p role="status" className="mt-4 text-sm">
-          Shared to {sharedTo}.
+          {done}
         </p>
       )}
     </div>
   );
 }
 
-function ReflectionForm({
-  textareaRef,
-  chapter,
+function ReadingForm({
+  readingRef,
+  bodyRef,
+  defaultReading,
   groups,
   defaultDestination,
+  sharedGlobalToday,
   readOnly,
   onClose,
-  onShared,
+  onDone,
 }: {
-  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
-  chapter: string | null;
-  groups: GroupOption[];
+  readingRef: React.RefObject<HTMLInputElement | null>;
+  bodyRef: React.RefObject<HTMLTextAreaElement | null>;
+  defaultReading: string;
+  groups: ShareGroup[];
   defaultDestination: string;
+  sharedGlobalToday: boolean;
   readOnly: boolean;
   onClose: () => void;
-  onShared: (where: string) => void;
+  onDone: (message: string) => void;
 }) {
-  const [state, action, pending] = useActionState(createReadingPostAction, undefined);
-  const [, startTransition] = useTransition();
-  const formRef = useRef<HTMLFormElement>(null);
-  const lastDestination = useRef("");
+  const [saving, startSaving] = useTransition();
+  const [error, setError] = useState<string>();
+  const [hasReflection, setHasReflection] = useState(false);
 
-  useEffect(() => {
-    if (!state?.ok) return;
-    formRef.current?.reset();
-    onShared(lastDestination.current);
-    // Only when a new result arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
-  // Submitted from onSubmit rather than `action`, so an error (say, a missing reflection) doesn't
-  // wipe what was typed: React 19 resets a form after an `action` runs.
+  // Submitted from onSubmit and called directly, so an error doesn't wipe what was typed.
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setError(undefined);
     const form = e.currentTarget;
-    const select = form.elements.namedItem("destination") as HTMLSelectElement;
-    lastDestination.current = select.selectedOptions[0]?.text ?? "the global thread";
     const data = new FormData(form);
-    startTransition(() => action(data));
+    const reading = String(data.get("readRef") ?? "").trim();
+    if (hasReflection) {
+      const names = data
+        .getAll("destination")
+        .map((id) => (id === "global" ? "the Global thread" : groups.find((g) => g.id === id)?.name))
+        .filter(Boolean);
+      startSaving(async () => {
+        const result = await createReadingPostAction(undefined, data);
+        if (result?.error) return setError(result.error);
+        form.reset();
+        setHasReflection(false);
+        onDone(`Saved and shared to ${names.join(", ")}.`);
+      });
+      return;
+    }
+    startSaving(async () => {
+      const result = await logReadingAction(reading);
+      if (result?.error) setError(result.error);
+      else onDone(reading ? `Saved: you read ${reading}.` : "Saved.");
+    });
   }
 
+  const pending = saving;
   return (
     <form
-      ref={formRef}
       onSubmit={submit}
       aria-labelledby="reflection-title"
       className="border-line bg-surface relative grid gap-5 rounded-2xl border p-5 shadow-[0_0_0_4px_var(--wash)] sm:p-6"
@@ -204,31 +269,29 @@ function ReflectionForm({
       <div className="grid gap-x-5 gap-y-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
         <Field label="What you read">
           <Input
+            ref={readingRef}
             name="readRef"
             maxLength={60}
-            defaultValue={chapter ?? ""}
+            defaultValue={defaultReading}
             placeholder="Psalm 23"
             autoComplete="off"
             className="font-mono text-sm"
           />
         </Field>
-        <Field label="Share to">
-          <Select name="destination" defaultValue={defaultDestination}>
-            <option value="global">Global thread</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
+        <div className="min-w-0 space-y-2">
+          <span className="text-muted block font-mono text-[11px] font-semibold tracking-wider uppercase">
+            Share to
+          </span>
+          <ShareTo groups={groups} defaults={[defaultDestination]} globalUsed={sharedGlobalToday} />
+        </div>
         <div className="sm:col-span-2">
-          <Field label="Your reflection">
+          <Field label="Your reflection (optional)">
             <Textarea
-              ref={textareaRef}
+              ref={bodyRef}
               name="body"
               maxLength={1000}
               placeholder="A verse, a question, something to pray about…"
+              onChange={(e) => setHasReflection(e.currentTarget.value.trim() !== "")}
               className="min-h-28 leading-relaxed"
             />
           </Field>
@@ -246,16 +309,18 @@ function ReflectionForm({
           <Input name="verseText" maxLength={500} placeholder="Type it from your Bible." autoComplete="off" />
         </Field>
       </div>
-      <FormError message={state?.error} />
+      <FormError message={error} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           disabled={pending || readOnly}
           title={readOnly ? "The demo is read-only" : undefined}
           className="min-h-12 px-6 text-base"
         >
-          {pending ? "Sharing…" : "Share reflection"}
+          {pending ? "Saving…" : hasReflection ? "Save and share" : "Save"}
         </Button>
-        <span className="text-muted text-sm">Defaults to the group you post in most.</span>
+        <span className="text-muted text-sm">
+          {hasReflection ? "Shares your reflection to the streams you picked." : "Saves what you read today."}
+        </span>
       </div>
     </form>
   );

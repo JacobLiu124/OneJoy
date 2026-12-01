@@ -32,12 +32,22 @@ export const readingPostSchema = z
     body: optionalText(1000),
     verseRef: optionalText(60),
     verseText: optionalText(500),
-    // What was read, when it wasn't today's chapter ("I read today" counts any reading).
-    readRef: optionalText(60),
+    // What was read. There's no shared chapter, so every reading post says.
+    readRef: z
+      .string()
+      .trim()
+      .min(1, "Add what you read, like Psalm 23.")
+      .max(60, "Keep what you read to 60 characters, like John 5 or Psalm 23."),
   })
   .refine((v) => v.body || v.verseText, {
     message: "Write a reflection or add a scripture that stood out.",
   });
+
+/** What you read today, saved on your check-in. Blank clears it. */
+export const readingSchema = z
+  .string()
+  .trim()
+  .max(60, "Keep what you read to 60 characters, like John 5 or Psalm 23.");
 
 export const generalPostSchema = z.object({
   title: optionalText(120),

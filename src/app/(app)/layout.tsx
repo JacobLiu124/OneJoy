@@ -1,4 +1,4 @@
-import { CalendarDays, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BottomNav, SideNav, TopNav } from "@/components/AppNav";
@@ -34,12 +34,6 @@ async function ExtraLinks({ inRail = false }: { inRail?: boolean }) {
         <Link href="/moderation" className={inRail ? railTool : toolLink}>
           <Shield size={16} aria-hidden />
           <span className={inRail ? "" : "hidden md:inline"}>Moderation</span>
-        </Link>
-      )}
-      {viewer.profile.is_site_admin && (
-        <Link href="/admin/schedule" className={inRail ? railTool : toolLink}>
-          <CalendarDays size={16} aria-hidden />
-          <span className={inRail ? "" : "hidden md:inline"}>Schedule</span>
         </Link>
       )}
     </>

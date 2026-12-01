@@ -2,12 +2,14 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PostCard, PostList } from "@/components/PostCard";
+import { HeadingMark } from "@/components/HeadingMark";
 import { ReadToday } from "@/components/ReadToday";
 import { StreakStats, WeekTicks } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { addDays, localToday, weekStart } from "@/lib/dates";
 import { formatDay } from "@/lib/format";
-import { getMyGroups, requireViewer } from "@/lib/queries";
+import { getMyGroups, getShelf, requireViewer } from "@/lib/queries";
+import { nextReading } from "@/lib/reading";
 import { defaultShareDestination } from "@/lib/share";
 import { computeStreak } from "@/lib/streak";
 import { createClient } from "@/lib/supabase/server";
@@ -36,8 +38,6 @@ function TodaySkeleton() {
   );
 }
 
-const pad3 = (n: number) => String(n).padStart(3, "0");
-
 async function Today() {
   const viewer = await requireViewer();
   const supabase = await createClient();
@@ -45,10 +45,11 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [schedule, plan, checkIns, goals, groups, global, myPosts] = await Promise.all([
-    supabase.from("reading_schedule").select("label").eq("day", today).maybeSingle(),
-    supabase.from("reading_schedule").select("day, book, chapter").order("day").limit(2000),
-    supabase.from("check_ins").select("local_date, created_at").gte("local_date", addDays(today, -400)),
+  const [checkIns, goals, groups, global, myPosts, sharedGlobal, shelf] = await Promise.all([
+    supabase
+      .from("check_ins")
+      .select("local_date, created_at, reading")
+      .gte("local_date", addDays(today, -400)),
     supabase.from("goal_history").select("effective_week_start, goal"),
     getMyGroups(viewer.id),
     supabase
@@ -65,13 +66,15 @@ async function Today() {
       .not("group_id", "is", null)
       .order("created_at", { ascending: false })
       .limit(200),
-    supabase.from("bible_books").select("position, name, chapters, testament, section").order("position"),
-    supabase.from("chapters_read").select("book, chapter, read_at").limit(2000),
+    supabase.from("global_shares").select("reading_date").eq("reading_date", today).maybeSingle(),
+    getShelf(),
   ]);
 
   const rows = checkIns.data ?? [];
   const dates = rows.map((c) => c.local_date);
   const todaysCheckIn = rows.find((c) => c.local_date === today) ?? null;
+  const reading = todaysCheckIn?.reading ?? null;
+  const suggestion = nextReading(shelf);
   const streak = computeStreak({
     checkIns: dates,
     goalHistory: (goals.data ?? []).map((g) => ({
@@ -83,61 +86,47 @@ async function Today() {
   const monday = weekStart(today);
   const week = Array.from({ length: 7 }, (_, i) => dates.includes(addDays(monday, i)));
   const todayIndex = Math.round((Date.parse(today) - Date.parse(monday)) / 86_400_000);
-  const chapter = schedule.data?.label ?? null;
   const posts = global.data ?? [];
   const defaultDestination = defaultShareDestination(
     (myPosts.data ?? []).map((p) => p.group_id),
     groups.map((g) => g.id),
   );
-
-  const planDays = plan.data ?? [];
-  const planDay = planDays.findIndex((d) => d.day === today) + 1;
-  const eyebrow = [
-    formatDay(today),
-    planDay > 0 ? `Day ${pad3(planDay)} of ${planDays.length}` : null,
-    chapter ? "Today's chapter for everyone" : "A free day",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const heading = todaysCheckIn ? (reading ?? "You read today") : (suggestion ?? "Today");
 
   return (
     <div data-wide className="mx-auto grid max-w-4xl gap-10">
+      <section className="min-w-0">
+        <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
+        <h1 className="font-display mt-3 mb-4 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
+          {todaysCheckIn ? <HeadingMark key={heading} text={heading} day={today} /> : heading}
+        </h1>
+        <p className="text-muted mb-7 max-w-[54ch] text-lg">
+          {todaysCheckIn
+            ? reading
+              ? "Logged for today. Share what stood out, or come back tomorrow."
+              : "Logged for today. Add what you read to see it here."
+            : suggestion
+              ? `Up next on Your Bible. Read it, or anything else, then log it.`
+              : "Read anything in your own Bible, then log it."}
+        </p>
+
+        <ReadToday
+          checkedIn={Boolean(todaysCheckIn)}
+          reading={reading}
+          suggestion={suggestion}
+          readOnly={readOnly}
+          groups={groups.map(({ id, name, visibility }) => ({ id, name, private: visibility === "private" }))}
+          defaultDestination={defaultDestination}
+          sharedGlobalToday={Boolean(sharedGlobal.data)}
+        />
+      </section>
+
       <section
         aria-label="Your week"
         className="border-line bg-surface-2 grid gap-5 rounded-2xl border p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:items-center"
       >
         <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
         <StreakStats streak={streak} />
-      </section>
-
-      <section className="min-w-0">
-        <p className="text-muted font-mono text-xs tracking-wide uppercase">{eyebrow}</p>
-        {chapter ? (
-          <>
-            <h1 className="font-display mt-3 mb-4 text-[clamp(4rem,8vw,7rem)] leading-[0.95]">
-              <span className={`mark ${todaysCheckIn ? "" : "mark-pending"}`}>{chapter}</span>
-            </h1>
-            <p className="text-muted mb-7 max-w-[54ch] text-lg">
-              Read it in your own Bible, or read something else today. Either way, check in when you&apos;re
-              done.
-            </p>
-          </>
-        ) : (
-          <>
-            <h1 className="font-display mt-3 mb-4 text-5xl leading-tight">A quiet day</h1>
-            <p className="text-muted mb-7 max-w-[54ch] text-lg">
-              No chapter is scheduled today. Read anything you like, then check in.
-            </p>
-          </>
-        )}
-
-        <ReadToday
-          checkedIn={Boolean(todaysCheckIn)}
-          readOnly={readOnly}
-          chapter={chapter}
-          groups={groups.map(({ id, name }) => ({ id, name }))}
-          defaultDestination={defaultDestination}
-        />
       </section>
 
       <section className="min-w-0">
@@ -151,10 +140,12 @@ async function Today() {
             </Link>
           }
         >
-          {chapter ? `Everyone on ${chapter}` : "The global thread"}
+          Global thread
         </SectionTitle>
         {posts.length === 0 ? (
-          <p className="text-muted py-6">No one has shared yet today. Check in and share what stood out.</p>
+          <p className="text-muted py-6">
+            No one has shared yet today. Log your read and share what stood out.
+          </p>
         ) : (
           <PostList>
             {posts.map((p) => (
@@ -164,7 +155,7 @@ async function Today() {
                 viewerId={viewer.id}
                 timeZone={tz}
                 readOnly={readOnly}
-                showReference={p.reference !== chapter}
+                showReference
               />
             ))}
           </PostList>

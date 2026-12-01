@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(13);
 
 select tests.create_user('ann@test.local', 'ann', 'UTC');
 select tests.create_user('ben@test.local', 'ben', 'Pacific/Auckland');
@@ -7,7 +7,6 @@ select tests.create_user('adm@test.local', 'adm', 'UTC');
 select tests.create_user('demo@test.local', 'demo', 'UTC');
 update public.profiles set is_site_admin = true where id = tests.uid('adm');
 update public.profiles set is_demo = true where id = tests.uid('demo');
-delete from public.reading_schedule;
 
 -- signup trigger
 select results_eq(
@@ -17,9 +16,9 @@ select results_eq(
 select is((select goal from public.goal_history where user_id = tests.uid('ben')), 3,
   'signup trigger creates goal_history row with goal 3');
 
--- check-in idempotent and works with no schedule row
+-- check-in is idempotent
 select tests.act_as(tests.uid('ann'));
-select lives_ok($$ select public.check_in() $$, 'check-in works with no schedule for today');
+select lives_ok($$ select public.check_in() $$, 'check-in works');
 select public.check_in();
 select is((select count(*)::int from public.check_ins), 1, 'second check-in same day is a no-op');
 
@@ -38,14 +37,6 @@ select throws_ok($$ update public.profiles set is_site_admin = true where id = a
   '42501', null, 'cannot make yourself site admin');
 select lives_ok($$ update public.profiles set display_name = 'Benjamin' where id = auth.uid() $$,
   'can edit own display name');
-
--- schedule writes
-select throws_ok($$ insert into public.reading_schedule(day, book, chapter, label)
-  values ('2030-01-01', 'John', 1, 'John 1') $$, '42501', null, 'non-admin cannot edit schedule');
-reset role;
-select tests.act_as(tests.uid('adm'));
-select lives_ok($$ insert into public.reading_schedule(day, book, chapter, label)
-  values ('2030-01-01', 'John', 1, 'John 1') $$, 'site admin can edit schedule');
 
 -- demo read-only
 reset role;

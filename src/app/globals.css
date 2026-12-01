@@ -158,6 +158,32 @@ body {
   color: inherit;
 }
 
+/* On a phone Log Read is docked above the bottom bar: leave room so it never covers the last post. */
+@media (max-width: 639px) {
+  main:has(.log-read-dock) {
+    padding-bottom: 12rem; /* the bottom bar (7rem) plus Log Read */
+  }
+}
+
+/* Log Read: a soft yellow ripple from where it was tapped. */
+.log-ripple {
+  position: absolute;
+  z-index: -1;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  animation: log-ripple 0.6s ease-out forwards;
+}
+@keyframes log-ripple {
+  to {
+    transform: scale(18);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

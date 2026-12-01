@@ -7,7 +7,6 @@ select tests.create_user('adm@test.local', 'adm');
 select tests.create_user('oth@test.local', 'oth');
 update public.profiles set is_site_admin = true where id = tests.uid('adm');
 update public.profiles set created_at = now() - interval '10 days';
-delete from public.reading_schedule;
 
 select tests.act_as(tests.uid('own'));
 select public.create_group('Grace Fellowship', '', '', 'private', null);
@@ -80,15 +79,14 @@ select is((select count(*)::int from public.notices), 0, 'other users cannot see
 
 -- global ban
 reset role;
-insert into public.reading_schedule values (public.user_today(tests.uid('mem')), 'John', 1, 'John 1');
 select tests.act_as(tests.uid('adm'));
 select public.ban_user(null, tests.uid('mem'), 'abuse');
 reset role;
 select tests.act_as(tests.uid('mem'));
 select public.check_in();
-select throws_ok($$ select public.create_reading_post('{}', true, 'hi', null, null) $$, 'P0001', 'banned',
+select throws_ok($$ select public.create_reading_post('{}', true, 'hi', null, null, 'John 1') $$, 'P0001', 'banned',
   'globally banned user cannot post to the global thread');
-select lives_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null) $$,
+select lives_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null, 'John 1') $$,
   'globally banned user can still post in their groups');
 
 -- site admin deletes a public group

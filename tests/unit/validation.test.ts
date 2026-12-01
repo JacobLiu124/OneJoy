@@ -4,6 +4,7 @@ import {
   generalPostSchema,
   groupSchema,
   readingPostSchema,
+  readingSchema,
   signUpSchema,
 } from "@/lib/validation";
 
@@ -37,8 +38,23 @@ describe("post and comment limits", () => {
   test("reading post needs a reflection or a verse", () => {
     expect(readingPostSchema.safeParse({ body: "", verseRef: "", verseText: "" }).success).toBe(false);
     expect(
-      readingPostSchema.safeParse({ body: "", verseRef: "Ps 23:1", verseText: "The Lord" }).success,
+      readingPostSchema.safeParse({
+        body: "",
+        verseRef: "Ps 23:1",
+        verseText: "The Lord",
+        readRef: "Psalm 23",
+      }).success,
     ).toBe(true);
+  });
+  test("a reading post must say what was read", () => {
+    const r = readingPostSchema.safeParse({ body: "Stood out", readRef: "  " });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("Add what you read, like Psalm 23.");
+  });
+  test("what you read is at most 60 characters, blank allowed", () => {
+    expect(readingSchema.safeParse("a".repeat(61)).success).toBe(false);
+    expect(readingSchema.safeParse("  John 3 ").data).toBe("John 3");
+    expect(readingSchema.safeParse("").success).toBe(true);
   });
   test("reflection over 1000 characters is rejected", () => {
     expect(readingPostSchema.safeParse({ body: "a".repeat(1001) }).success).toBe(false);

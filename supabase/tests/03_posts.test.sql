@@ -10,7 +10,6 @@ update public.profiles set is_demo = true where id = tests.uid('demo');
 -- accounts older than 48h unless a test says otherwise
 update public.profiles set created_at = now() - interval '10 days';
 
-delete from public.reading_schedule;
 
 select tests.act_as(tests.uid('own'));
 select public.create_group('Grace Fellowship', '', 'Be kind', 'private', null);
@@ -31,18 +30,15 @@ update public.group_members set joined_at = now() - interval '10 days';
 -- reading post rules
 select tests.act_as(tests.uid('mem'));
 select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null) $$,
-  'P0001', 'no_reference', 'no schedule today and nothing named -> no_reference');
-reset role;
-insert into public.reading_schedule values (public.user_today(tests.uid('mem')), 'Psalms', 23, 'Psalm 23');
-select tests.act_as(tests.uid('mem'));
-select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null) $$,
+  'P0001', 'no_reference', 'a reading post must say what was read');
+select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null, 'Psalm 23') $$,
   'P0001', 'not_checked_in', 'reading post requires check-in');
 select public.check_in();
 select is((select count(*)::int from public.create_reading_post(
-           array[(select priv from ids), (select pub from ids)], true, 'The Lord is my shepherd', 'Psalm 23:1', 'The Lord is my shepherd')),
+           array[(select priv from ids), (select pub from ids)], true, 'The Lord is my shepherd', 'Psalm 23:1', 'The Lord is my shepherd', 'Psalm 23')),
   3, 'one reading post per destination');
 select is((select reference from public.feed_posts where group_id is null and author_id = auth.uid() limit 1), 'Psalm 23',
-  'reading post tagged with today''s chapter');
+  'reading post tagged with what was read');
 select public.add_comment((select id from public.feed_posts where group_id = (select priv from ids)), 'amen');
 select is((select count(*)::int from public.feed_comments c join public.feed_posts p on p.id = c.post_id
            where p.group_id = (select pub from ids)), 0,

@@ -1,5 +1,5 @@
 const MESSAGES = {
-  not_checked_in: "Check in for today's reading first.",
+  not_checked_in: "Log today's read first.",
   not_today: "You can only post about today's reading.",
   no_reading_today: "There's no reading scheduled for today.",
   muted: "You've been muted here for now.",
@@ -24,6 +24,7 @@ const MESSAGES = {
   invalid_denomination: "Pick a denomination from the list.",
   denomination_too_long: "Keep the denomination's name under 80 characters.",
   request_not_found: "That request has already been reviewed.",
+  global_once_a_day: "You've already shared to the Global thread today.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;
