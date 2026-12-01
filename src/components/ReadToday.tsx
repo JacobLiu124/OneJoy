@@ -99,7 +99,9 @@ export function ReadToday({
         <div
           className={cx(
             // On a phone, Log Read waits just above the bottom bar, where a thumb already is.
+            // While the box is open it goes back into the page, so it never covers the form.
             !checkedIn &&
+              !open &&
               "log-read-dock max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-sm:z-20",
           )}
         >

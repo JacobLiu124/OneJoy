@@ -83,6 +83,14 @@ test("phone: Log Read is full width, within thumb reach above the bottom bar", a
   expect(b.width).toBeGreaterThan(375 - 48);
   expect(b.y + b.height).toBeLessThanOrEqual(n.y);
   expect(b.y + b.height).toBeGreaterThan(812 / 2);
+
+  // While the reflection box is open, Log Read goes back into the page so it never covers the form.
+  await page.getByRole("button", { name: "Write a reflection" }).click();
+  const form = page.getByRole("form", { name: "What stood out to you?" });
+  await expect(form).toBeVisible();
+  const f = (await form.boundingBox())!;
+  const b2 = (await button.boundingBox())!;
+  expect(b2.y + b2.height).toBeLessThanOrEqual(f.y);
 });
 
 test("sign-up: password meter goes red, yellow, green", async ({ page }) => {
