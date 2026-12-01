@@ -58,7 +58,9 @@ jobs:
             const s = require("./supabase-status.json");
             const fs = require("fs");
             fs.appendFileSync(process.env.GITHUB_ENV,
-              `NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}\n`);
+              `NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}\n` +
+              // The throwaway CI stack key, so e2e tests can set up past days directly.
+              `SUPABASE_SECRET_KEY=${s.SECRET_KEY}\n`);
           '
 
       - name: Install Playwright browser
