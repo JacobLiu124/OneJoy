@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Gilda_Display, IBM_Plex_Mono, Literata } from "next/font/google";
 import "./globals.css";
+import { displayScript } from "@/lib/display";
 
 // Margin Notes type: Gilda Display for big moments (it matches the wordmark), Literata for reading
 // and writing, IBM Plex Mono for references and dates (JHN 5:8, DAY 012 OF 419).
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: displayScript }} />
       </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>
