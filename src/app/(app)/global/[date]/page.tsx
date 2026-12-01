@@ -30,19 +30,25 @@ async function Archive({ params }: { params: Promise<{ date: string }> }) {
   if (date >= today) notFound();
 
   const supabase = await createClient();
+  // A past day keeps only what people prayed over most: its top 30, ties newest first.
+  // Nothing is deleted; the rest stay with their authors and in the groups they were shared to.
   const posts = await supabase
     .from("feed_posts")
     .select("*")
     .is("group_id", null)
     .eq("reading_date", date)
+    .eq("removed", false)
+    .order("reaction_count", { ascending: false })
     .order("created_at", { ascending: false })
-    .limit(200);
+    .limit(30);
   const next = addDays(date, 1);
   const list = posts.data ?? [];
 
   return (
     <div>
-      <PageTitle sub={`${formatDay(date)}. New posts are closed, but you can still reply.`}>
+      <PageTitle
+        sub={`${formatDay(date)} · Top 30 by prayers. New posts are closed, but you can still reply.`}
+      >
         Global thread
       </PageTitle>
       <div className="mb-2 flex justify-between text-sm">
