@@ -37,6 +37,7 @@ test("covers the codes the database raises", () => {
       "invalid_denomination",
       "denomination_too_long",
       "request_not_found",
+      "global_once_a_day",
     ]),
   );
 });
