@@ -47,7 +47,7 @@ export function parseReading(text: string): { book: string; chapters: number[] }
 }
 
 /**
- * The chapter you'd likely read next: the first unread chapter of the book you marked most recently,
+ * The chapter you'd likely read next: the next unread chapter of the book you marked most recently,
  * or the next book's first chapter once that one is finished. Null with nothing marked, or after
  * Revelation.
  */
@@ -56,7 +56,10 @@ export function nextReading(shelf: Shelf): string | null {
   if (at < 0) return null;
   const book = shelf.books[at];
   const read = new Set(book.readChapters);
-  for (let c = 1; c <= book.chapters; c++) {
+  // Carry on after the furthest chapter read; earlier gaps come once you reach the end.
+  const furthest = Math.max(0, ...book.readChapters);
+  for (let i = 1; i <= book.chapters; i++) {
+    const c = ((furthest + i - 1) % book.chapters) + 1;
     if (!read.has(c)) return chapterLabel(book.book, c);
   }
   const next = shelf.books[at + 1];

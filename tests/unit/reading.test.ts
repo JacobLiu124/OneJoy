@@ -40,7 +40,11 @@ const rows: BookRow[] = BOOKS.map((b, i) => ({
   section: "Any",
 }));
 const marks = (book: string, from: number, to: number) =>
-  Array.from({ length: to - from + 1 }, (_, i) => ({ book, chapter: from + i, read_at: "2026-11-01T00:00:00Z" }));
+  Array.from({ length: to - from + 1 }, (_, i) => ({
+    book,
+    chapter: from + i,
+    read_at: "2026-11-01T00:00:00Z",
+  }));
 
 describe("nextReading", () => {
   test("nothing marked: no suggestion", () => {
@@ -48,6 +52,12 @@ describe("nextReading", () => {
   });
   test("the next unread chapter of the book you marked last", () => {
     expect(nextReading(buildShelf(rows, marks("John", 1, 9)))).toBe("John 10");
+  });
+  test("the chapter after the furthest one you've read", () => {
+    expect(nextReading(buildShelf(rows, marks("John", 3, 3)))).toBe("John 4");
+  });
+  test("gaps earlier in the book come after reaching its end", () => {
+    expect(nextReading(buildShelf(rows, [...marks("John", 1, 4), ...marks("John", 6, 21)]))).toBe("John 5");
   });
   test("a finished book moves on to the next book", () => {
     expect(nextReading(buildShelf(rows, marks("John", 1, 21)))).toBe("Acts 1");

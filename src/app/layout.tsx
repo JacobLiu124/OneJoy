@@ -15,7 +15,7 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: { default: "OneJoy — read the Bible together", template: "%s · OneJoy" },
   description:
-    "A daily Bible reading companion: read today's chapter in your own Bible, check in, and talk about it with friends.",
+    "A daily Bible reading companion: read in your own Bible, log what you read, and talk about it with friends.",
 };
 
 export const viewport: Viewport = {

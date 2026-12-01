@@ -15,48 +15,74 @@ async function signUp(browser: Browser, name: string): Promise<Page> {
   return page;
 }
 
-test("daily loop: sign up, check in, share to the global thread, streak updates", async ({ browser }) => {
+test("daily loop: Log Read, name what you read, it fills the heading and Your Bible, undo", async ({
+  browser,
+}) => {
   const page = await signUp(browser, "Ada");
-  await expect(page.getByText(/Read it in your own Bible/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
   await expect(page.getByText(/^0 read/)).toBeVisible();
 
-  await page.getByRole("button", { name: "I read today" }).click();
+  await page.getByRole("button", { name: "Log Read" }).click();
   await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
   await expect(page.getByText(/^1 read/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Undo Today.s Read/ })).toBeVisible();
 
-  // Checking in opens the reflection box straight away, with the cursor in it.
-  const box = page.getByLabel("Your reflection");
-  await expect(box).toBeFocused();
-  const reflection = `Smoke test reflection ${run}`;
-  await box.fill(reflection);
-  await page.getByRole("button", { name: "Share reflection" }).click();
-  await expect(page.getByText("Shared to Global thread.")).toBeVisible();
-  await expect(page.locator("article", { hasText: reflection })).toBeVisible();
+  // Logging opens the box straight away, with "What you read" ready.
+  const reading = page.getByLabel("What you read");
+  await expect(reading).toBeFocused();
+  await reading.fill("John 3");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved: you read John 3.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("John 3");
 
-  // Even after sharing, the same button marks today unread again.
+  // It's ticked on Your Bible.
+  await page.goto("/bible");
+  await expect(page.getByRole("button", { name: /^John, in progress, 1 of 21 chapters read/ })).toBeVisible();
+
+  // Undo marks today unread; the heading goes back to the suggested next chapter.
+  await page.goto("/today");
   await page.getByRole("button", { name: /Undo Today.s Read/ }).click();
-  await expect(page.getByRole("button", { name: "I Read Today" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log Read" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("John 4");
   await expect(page.getByText(/^0 read/)).toBeVisible();
 });
 
-test("reflection box: opens and closes any time, and sharing first also checks you in", async ({
+test("reflection: opens any time, shares to the Global thread once a day, and logs you in", async ({
   browser,
 }) => {
   const page = await signUp(browser, "Rhea");
   const toggle = page.getByRole("button", { name: "Write a reflection" });
   await toggle.click();
-  await expect(page.getByLabel("Your reflection")).toBeVisible();
+  await expect(page.getByLabel("Your reflection (optional)")).toBeVisible();
   await page.getByRole("button", { name: "Close reflection" }).click();
-  await expect(page.getByLabel("Your reflection")).toBeHidden();
+  await expect(page.getByLabel("Your reflection (optional)")).toBeHidden();
 
   await toggle.click();
   await page.getByLabel("What you read").fill("Psalm 23");
-  const reflection = `Read a psalm instead ${run}`;
-  await page.getByLabel("Your reflection").fill(reflection);
-  await page.getByRole("button", { name: "Share reflection" }).click();
+  const reflection = `Read a psalm ${run}`;
+  await page.getByLabel("Your reflection (optional)").fill(reflection);
+  await page.getByRole("button", { name: "Save and share" }).click();
+  await expect(page.getByText("Saved and shared to the Global thread.")).toBeVisible();
   await expect(page.locator("article", { hasText: reflection })).toContainText("Psalm 23");
   await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
+
+  // One Global thread post a day: it's greyed out in Share to now.
+  await toggle.click();
+  await page.getByRole("button", { name: /Choose where to share/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Global thread/ })).toBeDisabled();
+  await expect(page.getByText("You've shared globally today")).toBeVisible();
+});
+
+test("phone: Log Read is full width, within thumb reach above the bottom bar", async ({ browser }) => {
+  const page = await signUp(browser, "Tom");
+  await page.setViewportSize({ width: 375, height: 812 });
+  const button = page.getByRole("button", { name: "Log Read" });
+  const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true").last();
+  const b = (await button.boundingBox())!;
+  const n = (await nav.boundingBox())!;
+  expect(b.width).toBeGreaterThan(375 - 48);
+  expect(b.y + b.height).toBeLessThanOrEqual(n.y);
+  expect(b.y + b.height).toBeGreaterThan(812 / 2);
 });
 
 test("sign-up: password meter goes red, yellow, green", async ({ page }) => {

@@ -7,8 +7,8 @@ import { DemoButton } from "./(auth)/auth-forms";
 const features = [
   {
     Icon: BookOpen,
-    title: "One chapter a day",
-    text: "Everyone reads the same chapter, in their own Bible.",
+    title: "Log Read",
+    text: "Read anything in your own Bible, log it in one tap, and watch Your Bible fill in.",
   },
   {
     Icon: Check,
@@ -23,7 +23,7 @@ const features = [
   {
     Icon: Globe,
     title: "The global thread",
-    text: "One conversation a day about the chapter everyone read.",
+    text: "What everyone chose to share today, one reflection each.",
   },
 ];
 
@@ -52,8 +52,8 @@ export default function Landing() {
           Read the Bible every day, with your friends.
         </h1>
         <p className="text-muted mt-5 max-w-lg text-lg">
-          OneJoy gives everyone the same chapter each day. Read it in your own Bible, check in, and talk about
-          what stood out.
+          Read whatever you&apos;re reading in your own Bible, log it, and talk about what stood out with your
+          friends and everyone else.
         </p>
         <div className="mt-8 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row">
           <LinkButton href="/sign-up" className="px-6 py-3 text-base">

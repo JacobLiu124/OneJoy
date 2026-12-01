@@ -77,6 +77,7 @@ async function main() {
   // Reset previous demo content.
   await must(db.from("groups").delete().eq("slug", "demo-fellowship"), "delete old group");
   await must(db.from("posts").delete().in("author_id", people), "delete old posts");
+  await must(db.from("global_shares").delete().in("user_id", people), "delete old global shares");
   await must(db.from("check_ins").delete().in("user_id", people), "delete old check-ins");
 
   // A public group everyone is in.
@@ -114,14 +115,8 @@ async function main() {
   await must(db.from("check_ins").upsert(checkIns), "check-ins");
 
   // Reading posts for today and yesterday, in the group and the global thread.
-  const schedule = await must(
-    db
-      .from("reading_schedule")
-      .select("day, label")
-      .in("day", [day(0), day(-1)]),
-    "schedule",
-  );
-  const label = (d: string) => schedule.find((s) => s.day === d)?.label ?? "John 1";
+  // Everyone logs their own reading now; the demo readers are in John 1 today and Mark 1 yesterday.
+  const label = (d: string) => (d === day(0) ? "John 1" : "Mark 1");
   const reading = (
     author: string,
     d: string,
@@ -168,7 +163,7 @@ async function main() {
           sam,
           day(-1),
           null,
-          "Yesterday's chapter made me want to read the whole book again.",
+          "Mark wastes no time. Reading it made me want to read the whole book again.",
           null,
           null,
           26,
@@ -192,6 +187,15 @@ async function main() {
       ])
       .select("id, author_id, title"),
     "posts",
+  );
+  // One Global thread post a day: record the demo's global posts the way create_reading_post does.
+  await must(
+    db.from("global_shares").upsert([
+      { user_id: ruth, reading_date: day(0) },
+      { user_id: sam, reading_date: day(0) },
+      { user_id: sam, reading_date: day(-1) },
+    ]),
+    "global shares",
   );
 
   const byTitle = (t: string) => posts.find((p) => p.title === t)!.id;

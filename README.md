@@ -5,20 +5,20 @@
 
 [Contributing](CONTRIBUTING.md) · [Architecture decisions](docs/adr/README.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-OneJoy is a companion for reading a **paper Bible**. Each day the app gives everyone the same chapter.
-You read it in your own Bible, tap **"I read it"**, and share what stood out with your groups and with
-everyone else reading that chapter in the daily **global thread**.
+OneJoy is a companion for reading a **paper Bible**. Read whatever you're reading in your own Bible, tap
+**Log Read**, say what you read, and share what stood out with your groups and with everyone in the daily
+**Global thread**.
 
 > Built as a full-stack portfolio project: Next.js 16 + Supabase (Postgres, Auth, row-level security),
 > fully free to run.
 
 **Features**
 
-- **Chapter of the day:** one shared reading plan (editable by site admins).
+- **Log Read:** one tap counts the day; name what you read and it fills in **Your Bible** (all 66 books, chapter by chapter).
 - **Weekly streaks:** set a goal like "3 days a week". A week counts when you hit it, so missing a day doesn't break the habit.
 - **Groups:** public or private, tagged with a Protestant denomination, joined by invite link (private) or freely (public). Owners and admins manage members.
 - **Posts:** reading reflections (with a verse you type yourself), plus general posts like prayer requests in groups. Comments and 🙏 reactions.
-- **Global thread:** one discussion per day about the shared chapter, with a browsable archive.
+- **Global thread:** what everyone shares each day (one reflection per person per day), with a browsable archive.
 - **Moderation:** visible rules, reporting, a moderation queue, remove / warn / mute (1 or 7 days) / ban, blocking, a newcomer "slow mode" and an action log.
 - **Read-only demo account** so visitors can look around without signing up.
 - Light and dark mode, mobile-first layout.
@@ -58,12 +58,12 @@ Needs Node 22+ and Docker Desktop (running).
 npm install
 npx supabase start             # local Postgres + Auth in Docker; prints URL and keys
 cp .env.example .env.local     # fill in the values printed above (+ DEMO_EMAIL / DEMO_PASSWORD)
-npm run db:reset               # applies migrations, including the reading plan
+npm run db:reset               # applies migrations
 npx tsx scripts/seed-demo.ts   # optional: demo account + sample group
 npm run dev                    # http://localhost:3000
 ```
 
-To make yourself a site admin (schedule editor, global-thread moderation), run this in Supabase Studio's SQL editor (http://127.0.0.1:54323):
+To make yourself a site admin (global-thread moderation, denomination review), run this in Supabase Studio's SQL editor (http://127.0.0.1:54323):
 
 ```sql
 update public.profiles set is_site_admin = true where username = 'your_username';
@@ -92,7 +92,7 @@ update public.profiles set is_site_admin = true where username = 'your_username'
 ## Project layout
 
 ```
-supabase/migrations/   schema, RLS policies, RPCs, reading plan
+supabase/migrations/   schema, RLS policies, RPCs
 supabase/tests/        pgTAP tests
 src/app/(auth)/        sign in / sign up / demo
 src/app/(app)/         today, global archive, groups, posts, moderation, admin, settings

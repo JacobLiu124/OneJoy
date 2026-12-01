@@ -20,9 +20,11 @@ export function ShareTo({
   defaults: string[];
   globalUsed: boolean;
 }) {
-  const [chosen, setChosen] = useState<string[]>(() =>
-    defaults.filter((d) => (d === "global" ? !globalUsed : groups.some((g) => g.id === d))),
+  const [picked, setChosen] = useState<string[]>(() =>
+    defaults.filter((d) => d === "global" || groups.some((g) => g.id === d)),
   );
+  // Once you've shared globally today, Global can't be sent, even if it was ticked before.
+  const chosen = globalUsed ? picked.filter((d) => d !== "global") : picked;
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();

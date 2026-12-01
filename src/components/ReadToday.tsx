@@ -100,7 +100,7 @@ export function ReadToday({
           className={cx(
             // On a phone, Log Read waits just above the bottom bar, where a thumb already is.
             !checkedIn &&
-              "max-sm:sticky max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-sm:z-10",
+              "log-read-dock max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] max-sm:z-20",
           )}
         >
           <Button

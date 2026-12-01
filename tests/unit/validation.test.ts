@@ -38,8 +38,12 @@ describe("post and comment limits", () => {
   test("reading post needs a reflection or a verse", () => {
     expect(readingPostSchema.safeParse({ body: "", verseRef: "", verseText: "" }).success).toBe(false);
     expect(
-      readingPostSchema.safeParse({ body: "", verseRef: "Ps 23:1", verseText: "The Lord", readRef: "Psalm 23" })
-        .success,
+      readingPostSchema.safeParse({
+        body: "",
+        verseRef: "Ps 23:1",
+        verseText: "The Lord",
+        readRef: "Psalm 23",
+      }).success,
     ).toBe(true);
   });
   test("a reading post must say what was read", () => {

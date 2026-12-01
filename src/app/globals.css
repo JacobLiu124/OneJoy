@@ -158,6 +158,13 @@ body {
   color: inherit;
 }
 
+/* On a phone Log Read is docked above the bottom bar: leave room so it never covers the last post. */
+@media (max-width: 639px) {
+  main:has(.log-read-dock) {
+    padding-bottom: 12rem; /* the bottom bar (7rem) plus Log Read */
+  }
+}
+
 /* Log Read: a soft yellow ripple from where it was tapped. */
 .log-ripple {
   position: absolute;
