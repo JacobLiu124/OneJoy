@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, LogOut } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
+import { TextSizeSetting } from "@/components/DisplayPrefs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, Card, Skeleton } from "@/components/ui";
 import { requireViewer } from "@/lib/queries";
@@ -35,7 +36,16 @@ export default function SettingsPage() {
       </Link>
       <Card>
         <h2 className="mb-3 text-lg font-bold">Appearance</h2>
-        <ThemeToggle />
+        <div className="grid gap-4">
+          <ThemeToggle />
+          <div className="grid gap-2">
+            <h3 className="text-muted font-mono text-[11px] font-semibold tracking-wider uppercase">
+              Text size
+            </h3>
+            <TextSizeSetting />
+            <p className="text-muted text-sm">Makes everything bigger. Pages stay centred and wrap.</p>
+          </div>
+        </div>
       </Card>
       <Suspense fallback={<Skeleton className="h-96" />}>
         <AccountSettings />

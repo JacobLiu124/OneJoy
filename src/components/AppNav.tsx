@@ -25,13 +25,14 @@ function SideLinks({ path }: { path: string }) {
         <Link
           key={href}
           href={href}
+          title={label}
           aria-current={isActive(path, href) ? "page" : undefined}
           className="hover:bg-rail-hover aria-[current=page]:bg-tab flex min-h-11 items-center gap-3 rounded-l-xl py-2.5 pr-3 pl-4 text-[15px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_3px_0_0_var(--ink)] dark:aria-[current=page]:shadow-[inset_3px_0_0_var(--y-500)]"
         >
           <span aria-hidden className="w-8 font-mono text-[10px] font-semibold tracking-wider opacity-65">
             {tab}
           </span>
-          {label}
+          <span className="rail-collapsed:sr-only">{label}</span>
         </Link>
       ))}
     </nav>

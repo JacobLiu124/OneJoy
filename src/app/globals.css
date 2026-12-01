@@ -1,6 +1,20 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* The desktop sidebar shrunk to its thumb-index tabs (data-rail on <html>). */
+@custom-variant rail-collapsed (&:where([data-rail="collapsed"] *));
+
+/* Text size (Settings, or A− A A+ in the sidebar). Everything is sized in rem, so the page grows
+   evenly and its columns stay centred and wrap. */
+html[data-text="115"] {
+  font-size: 115%;
+}
+html[data-text="130"] {
+  font-size: 130%;
+}
+html[data-text="150"] {
+  font-size: 150%;
+}
 
 /*
  * OneJoy "Margin Notes" (docs/design/margin-notes-web.html).

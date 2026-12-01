@@ -5,6 +5,7 @@ import { BottomNav, SideNav, TopNav } from "@/components/AppNav";
 import { Avatar } from "@/components/Avatar";
 import { Logo } from "@/components/Logo";
 import { NoticeBanner } from "@/components/NoticeBanner";
+import { RailCollapse, TextSizeRail } from "@/components/DisplayPrefs";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { RailShelf } from "@/components/TodayMargin";
 import { closestToFinishing } from "@/lib/shelf";
@@ -25,7 +26,7 @@ async function ExtraLinks({ inRail = false }: { inRail?: boolean }) {
     <>
       {viewer.profile.is_demo && (
         <span
-          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold ${inRail ? "mr-5 self-start" : ""}`}
+          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold ${inRail ? "rail-collapsed:hidden mr-5 self-start" : ""}`}
         >
           Demo, read-only
         </span>
@@ -33,7 +34,7 @@ async function ExtraLinks({ inRail = false }: { inRail?: boolean }) {
       {mod && (
         <Link href="/moderation" className={inRail ? railTool : toolLink}>
           <Shield size={16} aria-hidden />
-          <span className={inRail ? "" : "hidden md:inline"}>Moderation</span>
+          <span className={inRail ? "rail-collapsed:sr-only" : "hidden md:inline"}>Moderation</span>
         </Link>
       )}
     </>
@@ -47,7 +48,7 @@ async function Me() {
   return (
     <Link href="/profile" className="flex min-w-0 items-center gap-2.5 text-sm">
       <Avatar name={profile.display_name} seed={profile.username} size={34} />
-      <span className="min-w-0">
+      <span className="rail-collapsed:sr-only min-w-0">
         <span className="block truncate font-semibold">{profile.display_name}</span>
         <span className="block truncate font-mono text-[11px] opacity-70">@{profile.username}</span>
       </span>
@@ -79,25 +80,40 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1">
       {/* Desktop: the yellow thumb-index sidebar */}
-      <aside className="bg-rail text-rail-ink dark:border-line sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 overflow-y-auto py-6 pl-4 lg:flex dark:border-r">
-        <Logo href="/today" className="pl-2 text-[27px]" starClassName="fill-[#0f1528] dark:fill-sun-500" />
+      <aside
+        id="app-sidebar"
+        className="bg-rail text-rail-ink dark:border-line rail-collapsed:w-[5.5rem] sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 overflow-x-hidden overflow-y-auto py-6 pl-4 transition-[width] duration-300 lg:flex dark:border-r"
+      >
+        <Logo
+          href="/today"
+          className="pl-2 text-[27px]"
+          starClassName="fill-[#0f1528] dark:fill-sun-500"
+          wordClassName="rail-collapsed:sr-only"
+        />
         <SideNav />
         <div className="grid gap-1">
           <Suspense>
             <ExtraLinks inRail />
           </Suspense>
         </div>
-        <Suspense>
-          <SidebarShelf />
-        </Suspense>
-        <div className="mt-auto grid gap-3 pr-5">
-          <span className="font-mono text-[10px] font-semibold tracking-widest uppercase opacity-70">
-            Appearance
-          </span>
-          <ThemeToggle variant="rail" />
+        <div className="rail-collapsed:hidden">
+          <Suspense>
+            <SidebarShelf />
+          </Suspense>
+        </div>
+        <div className="rail-collapsed:pr-3 mt-auto grid gap-3 pr-5">
+          <div className="rail-collapsed:hidden grid gap-3">
+            <span className="font-mono text-[10px] font-semibold tracking-widest uppercase opacity-70">
+              Appearance
+            </span>
+            <ThemeToggle variant="rail" />
+          </div>
+          {/* Text size stays within reach when collapsed: wide screens with large text want both. */}
+          <TextSizeRail />
           <Suspense>
             <Me />
           </Suspense>
+          <RailCollapse />
         </div>
       </aside>
 

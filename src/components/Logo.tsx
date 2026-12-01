@@ -20,15 +20,17 @@ export function Logo({
   href = "/",
   className = "",
   starClassName = "fill-sun-500",
+  wordClassName = "",
 }: {
   href?: string;
   className?: string;
   starClassName?: string;
+  wordClassName?: string;
 }) {
   return (
     <Link href={href} className={`font-display inline-flex items-center gap-2 leading-none ${className}`}>
       <Star className={`-my-2 size-[1.6em] shrink-0 ${starClassName}`} />
-      OneJoy
+      <span className={wordClassName}>OneJoy</span>
     </Link>
   );
 }
