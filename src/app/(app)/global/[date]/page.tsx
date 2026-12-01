@@ -30,23 +30,20 @@ async function Archive({ params }: { params: Promise<{ date: string }> }) {
   if (date >= today) notFound();
 
   const supabase = await createClient();
-  const [schedule, posts] = await Promise.all([
-    supabase.from("reading_schedule").select("label").eq("day", date).maybeSingle(),
-    supabase
-      .from("feed_posts")
-      .select("*")
-      .is("group_id", null)
-      .eq("reading_date", date)
-      .order("created_at", { ascending: false })
-      .limit(200),
-  ]);
+  const posts = await supabase
+    .from("feed_posts")
+    .select("*")
+    .is("group_id", null)
+    .eq("reading_date", date)
+    .order("created_at", { ascending: false })
+    .limit(200);
   const next = addDays(date, 1);
   const list = posts.data ?? [];
 
   return (
     <div>
       <PageTitle sub={`${formatDay(date)}. New posts are closed, but you can still reply.`}>
-        {schedule.data?.label ?? "Global thread"}
+        Global thread
       </PageTitle>
       <div className="mb-2 flex justify-between text-sm">
         <Link href={`/global/${addDays(date, -1)}`} className={navLink}>
@@ -67,6 +64,7 @@ async function Archive({ params }: { params: Promise<{ date: string }> }) {
               viewerId={viewer.id}
               timeZone={tz}
               readOnly={viewer.profile.is_demo}
+              showReference
             />
           ))}
         </PostList>
