@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
 
 const run = Date.now().toString(36);
 
@@ -91,6 +92,44 @@ test("phone: Log Read is full width, within thumb reach above the bottom bar", a
   const f = (await form.boundingBox())!;
   const b2 = (await button.boundingBox())!;
   expect(b2.y + b2.height).toBeLessThanOrEqual(f.y);
+});
+
+test("Global thread history: a past day shows its 30 most-prayed posts, removed ones left out", async ({
+  browser,
+}) => {
+  // Past days can't be posted to from the app, so this sets one up directly in the local test
+  // database with its admin key (CI exports it; locally: `npx supabase status`).
+  const key = process.env.SUPABASE_SECRET_KEY;
+  test.skip(!key, "Set SUPABASE_SECRET_KEY to the local Supabase stack's secret key to run this test.");
+  const page = await signUp(browser, "Hal");
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321", key!);
+  const me = (await db.from("profiles").select("id").eq("username", `hal_${run}`).single()).data!.id;
+  const day = "2026-01-05";
+  // Start the day empty, so earlier runs against the same local database don't compete.
+  await db.from("posts").delete().eq("reading_date", day).is("group_id", null);
+  const posts = Array.from({ length: 32 }, (_, i) => ({
+    kind: "reading",
+    author_id: me,
+    group_id: null,
+    reading_date: day,
+    reference: "John 1",
+    body: i === 0 ? `Most prayed ${run}` : i === 1 ? `Removed ${run}` : `Post ${i} ${run}`,
+    created_at: new Date(Date.UTC(2026, 0, 5, 1, i)).toISOString(),
+    removed_at: i === 1 ? new Date().toISOString() : null,
+  }));
+  const ids = (await db.from("posts").insert(posts).select("id, body")).data!;
+  const top = ids.find((p) => p.body === `Most prayed ${run}`)!.id;
+  await db.from("reactions").insert({ post_id: top, user_id: me });
+
+  await page.goto(`/global/${day}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Global thread");
+  await expect(page.getByText(/Top 30 by prayers/)).toBeVisible();
+  const articles = page.getByRole("main").locator("article");
+  await expect(articles).toHaveCount(30);
+  await expect(articles.first()).toContainText(`Most prayed ${run}`);
+  await expect(page.getByText(`Removed ${run}`)).toHaveCount(0);
+  // Newest first after the most prayed, so the earliest unprayed post is the 31st and left out.
+  await expect(page.getByText(`Post 2 ${run}`, { exact: true })).toHaveCount(0);
 });
 
 test("sign-up: password meter goes red, yellow, green", async ({ page }) => {
