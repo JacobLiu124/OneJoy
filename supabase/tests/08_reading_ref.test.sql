@@ -14,20 +14,20 @@ select public.check_in();
 -- There's no shared chapter any more: every reading post says what was read.
 select is(
   (select reference from public.create_reading_post(
-     array[(select id from public.groups where name = 'Open Psalms')], false, 'read a psalm', null, null, 'Psalm 23')),
+     array[(select id from public.groups where name = 'Open Psalms')], false, 'read a psalm', 'Psalm 23')),
   'Psalm 23',
   'the post is about what you read');
 
 select throws_ok(
-  $$ select public.create_reading_post('{}', true, 'x', null, null) $$,
+  $$ select public.create_reading_post('{}', true, 'x') $$,
   'P0001', 'no_reference', 'without a reading reference the post is refused');
 
 select throws_ok(
-  $$ select public.create_reading_post('{}', true, 'x', null, null, '   ') $$,
+  $$ select public.create_reading_post('{}', true, 'x', '   ') $$,
   'P0001', 'no_reference', 'a blank reading reference is refused');
 
 select throws_ok(
-  $$ select public.create_reading_post('{}', true, 'x', null, null, repeat('a', 61)) $$,
+  $$ select public.create_reading_post('{}', true, 'x', repeat('a', 61)) $$,
   'P0001', 'reference_too_long', 'reading references are at most 60 characters');
 
 select * from finish();

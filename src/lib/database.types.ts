@@ -359,14 +359,14 @@ isOneToOne: false
                   ]
                 },"posts": {
                   Row: {
-                    "author_id": string,"body": string | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"id": string,"kind": string,"reading_date": string | null,"reference": string | null,"removed_at": string | null,"removed_by": string | null,"title": string | null,"verse_ref": string | null,"verse_text": string | null
+                    "author_id": string,"body": string | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"id": string,"kind": string,"reading_date": string | null,"reference": string | null,"removed_at": string | null,"removed_by": string | null,"title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind": string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null,"verse_ref"?: string | null,"verse_text"?: string | null
+                    "author_id": string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind": string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null,"verse_ref"?: string | null,"verse_text"?: string | null
+                    "author_id"?: string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
                   }
                   Relationships: [
                     {
@@ -542,7 +542,7 @@ isOneToOne: false
                   ]
                 },"feed_posts": {
                   Row: {
-                    "author_display_name": string,"author_id": string,"author_username": string,"body": string | null,"can_moderate": boolean | null,"comment_count": number | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"group_name": string | null,"group_slug": string | null,"id": string,"kind": string,"reacted_by_me": boolean | null,"reaction_count": number | null,"reading_date": string | null,"reference": string | null,"removed": boolean | null,"title": string | null,"verse_ref": string | null,"verse_text": string | null
+                    "author_display_name": string,"author_id": string,"author_username": string,"body": string | null,"can_moderate": boolean | null,"comment_count": number | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"group_name": string | null,"group_slug": string | null,"id": string,"kind": string,"reacted_by_me": boolean | null,"reaction_count": number | null,"reading_date": string | null,"reference": string | null,"removed": boolean | null,"title": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -635,9 +635,7 @@ isOneToOne: false
 "reference": string | null,
 "removed_at": string | null,
 "removed_by": string | null,
-"title": string | null,
-"verse_ref": string | null,
-"verse_text": string | null
+"title": string | null
             }
                           SetofOptions: {
         from: "*"
@@ -667,7 +665,7 @@ isOneToOne: false
 { Args: { "days"?: number,"gid": string }; Returns: string
                            },
 "create_reading_post":
-{ Args: { "body": string,"group_ids": (string)[],"read_ref"?: string,"to_global": boolean,"verse_ref": string,"verse_text": string }; Returns: {
+{ Args: { "body": string,"group_ids": (string)[],"read_ref"?: string,"to_global": boolean }; Returns: {
               "author_id": string,
 "body": string | null,
 "created_at": string,
@@ -679,9 +677,7 @@ isOneToOne: false
 "reference": string | null,
 "removed_at": string | null,
 "removed_by": string | null,
-"title": string | null,
-"verse_ref": string | null,
-"verse_text": string | null
+"title": string | null
             }[]
                           SetofOptions: {
         from: "*"
@@ -705,7 +701,7 @@ isOneToOne: false
 { Args: { "body": string,"id": string }; Returns: undefined
                            },
 "edit_post":
-{ Args: { "body": string,"id": string,"title": string,"verse_ref": string,"verse_text": string }; Returns: undefined
+{ Args: { "body": string,"id": string,"title": string }; Returns: undefined
                            },
 "friends_read_today":
 { Args: Record<PropertyKey, never>; Returns: {
