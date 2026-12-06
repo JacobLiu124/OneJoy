@@ -45,3 +45,40 @@ test("reading comfort: collapse the sidebar and enlarge text, and both stay afte
   await page.getByRole("radiogroup", { name: "Text size" }).getByRole("radio", { name: "100%" }).click();
   await expect(html).not.toHaveAttribute("data-text", /./);
 });
+
+// Content that spills out of its own box: a stat card, a toggle, a bottom-bar label.
+async function spills(page: Page, skipSidebar: boolean): Promise<string[]> {
+  return page.evaluate((skipSidebar) => {
+    const out: string[] = [];
+    for (const el of document.body.querySelectorAll<HTMLElement>("*")) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.visibility === "hidden") continue;
+      if (style.overflowX !== "visible" || el.clientWidth === 0) continue;
+      if (el.closest(skipSidebar ? "aside, [inert]" : "[inert]")) continue; // hidden on phones; a closed box
+      if (el.scrollWidth > el.clientWidth + 1) {
+        out.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}"`);
+      }
+    }
+    return out;
+  }, skipSidebar);
+}
+
+for (const [device, width, height] of [
+  ["phone", 375, 812],
+  ["desktop", 1440, 900],
+] as const) {
+  for (const size of ["100", "115", "130", "150"]) {
+    test(`${device} at ${size}% text: nothing spills out of its box`, async ({ browser }) => {
+      const page = await signUp(browser, `${device.slice(0, 2)}${size}`);
+      await page.setViewportSize({ width, height });
+      await page.evaluate((s) => localStorage.setItem("text-size", s), size);
+      for (const path of ["/today", "/bible", "/profile", "/groups", "/settings"]) {
+        await page.goto(path);
+        // Wait for the real page, not its loading placeholders.
+        await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
+        await expect(page.locator(".animate-pulse")).toHaveCount(0);
+        expect(await spills(page, device === "phone"), path).toEqual([]);
+      }
+    });
+  }
+}

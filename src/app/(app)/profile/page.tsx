@@ -62,7 +62,8 @@ async function Profile() {
     <div data-wide className="grid gap-12">
       <header className="flex flex-wrap items-start gap-x-6 gap-y-4">
         <Avatar name={profile.display_name} seed={profile.username} size={72} />
-        <div className="min-w-0 flex-1">
+        {/* At least 12rem wide: when there isn't room beside the avatar, the name moves onto its own line. */}
+        <div className="min-w-[12rem] flex-1 [overflow-wrap:anywhere]">
           <h1 className="font-display text-4xl leading-tight sm:text-5xl">{profile.display_name}</h1>
           <p className="text-muted mt-1 font-mono text-sm">
             @{profile.username}

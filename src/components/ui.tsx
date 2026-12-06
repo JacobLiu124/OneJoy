@@ -55,7 +55,7 @@ export function Select({ className, ...p }: ComponentProps<"select">) {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block min-w-0 space-y-2">
-      <span className="text-muted block font-mono text-[11px] font-semibold tracking-wider uppercase">
+      <span className="text-muted block font-mono text-[0.6875rem] font-semibold tracking-wider uppercase">
         {label}
       </span>
       {children}

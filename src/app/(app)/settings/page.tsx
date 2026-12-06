@@ -39,7 +39,7 @@ export default function SettingsPage() {
         <div className="grid gap-4">
           <ThemeToggle />
           <div className="grid gap-2">
-            <h3 className="text-muted font-mono text-[11px] font-semibold tracking-wider uppercase">
+            <h3 className="text-muted font-mono text-[0.6875rem] font-semibold tracking-wider uppercase">
               Text size
             </h3>
             <TextSizeSetting />

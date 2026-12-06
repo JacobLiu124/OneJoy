@@ -83,7 +83,7 @@ export function TextSizeRail() {
         aria-label="Smaller text"
         disabled={size === 100}
         onClick={() => setSize(stepTextSize(size, -1))}
-        className={`${btn} text-xs`}
+        className={`${btn} text-[0.6875rem]`}
       >
         A−
       </button>
@@ -100,7 +100,7 @@ export function TextSizeRail() {
         aria-label="Larger text"
         disabled={size === 150}
         onClick={() => setSize(stepTextSize(size, 1))}
-        className={`${btn} text-base`}
+        className={`${btn} text-lg`}
       >
         A+
       </button>
@@ -115,7 +115,7 @@ export function TextSizeSetting() {
     <div
       role="radiogroup"
       aria-label="Text size"
-      className="border-line bg-surface inline-flex rounded-full border p-1 text-sm"
+      className="border-line bg-surface grid w-full max-w-sm grid-cols-4 rounded-full border p-1 text-sm"
     >
       {TEXT_SIZES.map((s) => (
         <button
@@ -124,7 +124,7 @@ export function TextSizeSetting() {
           role="radio"
           aria-checked={size === s}
           onClick={() => setSize(s)}
-          className={`min-h-9 rounded-full px-4 py-1.5 tabular-nums ${size === s ? "bg-primary text-primary-ink" : "text-muted"}`}
+          className={`min-h-9 min-w-0 rounded-full px-1 py-1.5 tabular-nums ${size === s ? "bg-primary text-primary-ink" : "text-muted"}`}
         >
           {s}%
         </button>
