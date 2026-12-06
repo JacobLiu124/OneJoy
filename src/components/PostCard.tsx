@@ -34,7 +34,7 @@ export function PostCard({
         <header className="flex items-start justify-between gap-2">
           <p className="min-w-0 text-sm leading-tight">
             <span className="font-bold">{post.author_display_name}</span>{" "}
-            <span className="text-muted">@{post.author_username}</span>
+            <span className="text-muted wrap-anywhere">@{post.author_username}</span>
             <span className="text-muted block text-xs">
               {formatTime(post.created_at, timeZone)}
               {post.edited_at && ", edited"}
