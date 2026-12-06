@@ -58,7 +58,8 @@ export function ThemeToggle({ variant = "default" }: { variant?: "default" | "ra
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="border-line bg-surface grid w-full max-w-sm grid-cols-3 rounded-full border p-1 text-sm"
+      // Each option is as wide as its word and they share the row; if they ever can't fit, they wrap.
+      className="border-line bg-surface flex w-full max-w-sm flex-wrap rounded-3xl border p-1 text-sm"
     >
       {(["light", "dark", "system"] as const).map((t) => (
         <button
@@ -67,7 +68,7 @@ export function ThemeToggle({ variant = "default" }: { variant?: "default" | "ra
           role="radio"
           aria-checked={theme === t}
           onClick={() => choose(t)}
-          className={`min-h-9 min-w-0 rounded-full px-2 py-1.5 capitalize ${theme === t ? "bg-primary text-primary-ink" : "text-muted"}`}
+          className={`min-h-9 flex-auto rounded-full px-3 py-1.5 capitalize ${theme === t ? "bg-primary text-primary-ink" : "text-muted"}`}
         >
           {t}
         </button>
