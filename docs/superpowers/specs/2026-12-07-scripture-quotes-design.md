@@ -129,8 +129,9 @@ and readable in one tap, without OneJoy storing Bible text.
 
 ## Constraints
 
-- NIV must be licensed for Jacob's app in the YouVersion Platform portal, else the card returns 403.
-  **Prerequisite:** Jacob confirms NIV is enabled; we look up its version id in YouVersion's Bibles list.
+- NIV is licensed for Jacob's app (confirmed 2026-12-07): **version id `111`** ("New International
+  Version 2011", abbreviation NIV11). Checked with the key: `JHN.3.16`, `JHN.3.16-18` and `PSA.23` return
+  200; `JHN.3.99` and the cross-chapter `JHN.14.31-15.2` return 404.
 - `@youversion/platform-react-ui@3.0.0` needs React 19.1+ (we have 19.3) and the browser Popover API.
   Its components use Shadow DOM, so app CSS can't style them.
 - Future security headers (CSP) must allow api.youversion.com, cdn.youversion.com and Google Fonts, and
