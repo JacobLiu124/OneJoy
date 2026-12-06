@@ -2,6 +2,7 @@ import { BookOpen, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ContentMenu } from "@/components/ContentMenu";
+import { QuotedText } from "@/components/QuotedText";
 import { ReactionButton } from "@/components/ReactionButton";
 import { formatTime } from "@/lib/format";
 import type { FeedPost } from "@/lib/types";
@@ -79,7 +80,12 @@ export function PostCard({
         {(!removed || post.can_moderate) && (
           <div className={`mt-2 space-y-2 ${removed ? "opacity-60" : ""}`}>
             {post.title && <h3 className="font-bold">{post.title}</h3>}
-            {post.body && <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>}
+            {post.body &&
+              (post.kind === "reading" ? (
+                <QuotedText text={post.body} className="leading-relaxed whitespace-pre-wrap" />
+              ) : (
+                <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>
+              ))}
           </div>
         )}
 
