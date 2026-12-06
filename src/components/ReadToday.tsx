@@ -279,7 +279,7 @@ function ReadingForm({
           />
         </Field>
         <div className="min-w-0 space-y-2">
-          <span className="text-muted block font-mono text-[11px] font-semibold tracking-wider uppercase">
+          <span className="text-muted block font-mono text-[0.6875rem] font-semibold tracking-wider uppercase">
             Share to
           </span>
           <ShareTo groups={groups} defaults={[defaultDestination]} globalUsed={sharedGlobalToday} />

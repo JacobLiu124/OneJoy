@@ -83,7 +83,7 @@ export function TextSizeRail() {
         aria-label="Smaller text"
         disabled={size === 100}
         onClick={() => setSize(stepTextSize(size, -1))}
-        className={`${btn} text-xs`}
+        className={`${btn} text-[0.6875rem]`}
       >
         A−
       </button>
@@ -100,7 +100,7 @@ export function TextSizeRail() {
         aria-label="Larger text"
         disabled={size === 150}
         onClick={() => setSize(stepTextSize(size, 1))}
-        className={`${btn} text-base`}
+        className={`${btn} text-lg`}
       >
         A+
       </button>
@@ -112,23 +112,26 @@ export function TextSizeRail() {
 export function TextSizeSetting() {
   const size = useSize();
   return (
-    <div
-      role="radiogroup"
-      aria-label="Text size"
-      className="border-line bg-surface inline-flex rounded-full border p-1 text-sm"
-    >
-      {TEXT_SIZES.map((s) => (
-        <button
-          key={s}
-          type="button"
-          role="radio"
-          aria-checked={size === s}
-          onClick={() => setSize(s)}
-          className={`min-h-9 rounded-full px-4 py-1.5 tabular-nums ${size === s ? "bg-primary text-primary-ink" : "text-muted"}`}
-        >
-          {s}%
-        </button>
-      ))}
+    // Four across when there's room; two by two when there isn't (a phone at a large size).
+    <div className="@container w-full max-w-sm">
+      <div
+        role="radiogroup"
+        aria-label="Text size"
+        className="border-line bg-surface grid grid-cols-2 rounded-3xl border p-1 text-sm @[18rem]:grid-cols-4 @[18rem]:rounded-full"
+      >
+        {TEXT_SIZES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={size === s}
+            onClick={() => setSize(s)}
+            className={`min-h-9 rounded-full px-2 py-1.5 tabular-nums ${size === s ? "bg-primary text-primary-ink" : "text-muted"}`}
+          >
+            {s}%
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

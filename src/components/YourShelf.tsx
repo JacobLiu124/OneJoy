@@ -14,8 +14,9 @@ const SPINE: Record<ShelfStatus, string> = {
 };
 const SAY: Record<ShelfStatus, string> = { done: "done", in_progress: "in progress", unstarted: "unstarted" };
 
-// Taller spines for longer books: 96px for a one-chapter letter, up to 190px for Psalms.
-const spineHeight = (chapters: number) => Math.round(96 + Math.min(chapters, 66) * (94 / 66));
+// Taller spines for longer books: 6rem for a one-chapter letter, up to about 12rem for Psalms. In rem,
+// so the spines grow with the text size and the book names still fit.
+const spineHeight = (chapters: number) => `${(6 + Math.min(chapters, 66) * (5.875 / 66)).toFixed(3)}rem`;
 
 type Change = { book: string; chapters: number[]; isRead: boolean };
 
@@ -60,14 +61,15 @@ export function YourShelf({ shelf, readOnly }: { shelf: Shelf; readOnly: boolean
         const sections = live(t === "old" ? shelf.old : shelf.new);
         const inThis = openBook?.testament === t;
         return (
-          <section key={t} aria-labelledby={`shelf-${t}`}>
+          <section key={t} aria-labelledby={`shelf-${t}`} className="min-w-0">
             <h3 id={`shelf-${t}`} className="font-display mb-4 text-2xl">
               {t === "old" ? "Old Testament" : "New Testament"}
             </h3>
             <div className="flex flex-wrap items-end gap-x-6 gap-y-8">
               {sections.map((s) => (
-                <div key={s.name} className="min-w-0">
-                  <ul className="border-ink/80 flex items-end gap-[3px] border-b-4 px-1 dark:border-white/30">
+                // A shelf wider than the screen (a phone, or large text) scrolls along inside its row.
+                <div key={s.name} className="max-w-full min-w-0 overflow-x-auto pt-2">
+                  <ul className="border-ink/80 flex w-max items-end gap-[3px] border-b-4 px-1 dark:border-white/30">
                     {s.books.map((b) => (
                       <li key={b.book}>
                         <Spine
@@ -78,7 +80,7 @@ export function YourShelf({ shelf, readOnly }: { shelf: Shelf; readOnly: boolean
                       </li>
                     ))}
                   </ul>
-                  <p className="text-muted mt-1.5 text-center font-mono text-[10px] font-semibold tracking-widest uppercase">
+                  <p className="text-muted mt-1.5 text-center font-mono text-[0.625rem] font-semibold tracking-widest uppercase">
                     {s.name}
                   </p>
                 </div>
@@ -111,7 +113,7 @@ function Spine({ book, open, onOpen }: { book: ShelfBook; open: boolean; onOpen:
     >
       <span
         aria-hidden
-        className="rotate-180 text-[11px] font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
+        className="rotate-180 text-[0.6875rem] font-semibold whitespace-nowrap [writing-mode:vertical-rl]"
       >
         {book.book}
       </span>
@@ -222,15 +224,15 @@ function ReadAgain({ book }: { book: string }) {
       <p className="text-sm font-semibold">
         You&apos;ve read all of {book}. Press Read again to start it over.
       </p>
-      <blockquote className="font-scripture text-[15px] leading-relaxed">
+      <blockquote className="font-scripture text-[0.9375rem] leading-relaxed">
         {p.verses.map((v) => (
           <span key={v.n}>
-            <sup className="text-muted mr-0.5 font-mono text-[10px]">{v.n}</sup>
+            <sup className="text-muted mr-0.5 font-mono text-[0.625rem]">{v.n}</sup>
             {v.text}{" "}
           </span>
         ))}
       </blockquote>
-      <figcaption className="text-muted font-mono text-[11px]">
+      <figcaption className="text-muted font-mono text-[0.6875rem]">
         {p.reference} · {p.translation}
       </figcaption>
     </figure>

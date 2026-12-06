@@ -27,9 +27,9 @@ function SideLinks({ path }: { path: string }) {
           href={href}
           title={label}
           aria-current={isActive(path, href) ? "page" : undefined}
-          className="hover:bg-rail-hover aria-[current=page]:bg-tab flex min-h-11 items-center gap-3 rounded-l-xl py-2.5 pr-3 pl-4 text-[15px] transition-colors aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_3px_0_0_var(--ink)] dark:aria-[current=page]:shadow-[inset_3px_0_0_var(--y-500)]"
+          className="hover:bg-rail-hover aria-[current=page]:bg-tab flex min-h-11 items-center gap-3 rounded-l-xl py-2.5 pr-3 pl-4 text-[0.9375rem] transition-colors aria-[current=page]:font-semibold aria-[current=page]:shadow-[inset_3px_0_0_var(--ink)] dark:aria-[current=page]:shadow-[inset_3px_0_0_var(--y-500)]"
         >
-          <span aria-hidden className="w-8 font-mono text-[10px] font-semibold tracking-wider opacity-65">
+          <span aria-hidden className="w-8 font-mono text-[0.625rem] font-semibold tracking-wider opacity-65">
             {tab}
           </span>
           <span className="rail-collapsed:sr-only">{label}</span>
@@ -65,7 +65,8 @@ function BottomLinks({ path }: { path: string }) {
             key={href}
             href={href}
             aria-current={isActive(path, href) ? "page" : undefined}
-            className="text-muted aria-[current=page]:text-ink flex flex-col items-center gap-1 py-2.5 text-xs font-medium"
+            // Labels grow with the text size until they'd touch their neighbours, then stop.
+            className="text-muted aria-[current=page]:text-ink flex min-w-0 flex-col items-center gap-1 px-0.5 py-2.5 text-[min(0.75rem,2.9vw)] font-medium"
           >
             <span className="[[aria-current=page]>&]:bg-sun-500 [[aria-current=page]>&]:text-mark-ink rounded-full px-3 py-0.5">
               <Icon size={20} strokeWidth={2} aria-hidden />

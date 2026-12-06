@@ -29,7 +29,7 @@ async function YourBible() {
       <header>
         <h1 className="font-display text-4xl leading-tight sm:text-5xl">Your Bible</h1>
         <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <b className="font-display text-ink text-[64px] leading-none font-normal tabular-nums">
+          <b className="font-display text-ink text-[4rem] leading-none font-normal tabular-nums">
             {shelf.chaptersRead.toLocaleString("en-US")}
           </b>
           <span className="text-muted font-mono text-sm">{shelfSummary(shelf)}</span>

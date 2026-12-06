@@ -41,12 +41,12 @@ export function BibleTicks({ old, new: nt }: { old: Tick[]; new: Tick[] }) {
         <div>
           <h2
             id="your-bible-stats"
-            className="text-muted font-mono text-[10.5px] font-semibold tracking-widest uppercase"
+            className="text-muted font-mono text-[0.6562rem] font-semibold tracking-widest uppercase"
           >
             Your Bible
           </h2>
           <ul
-            className="text-muted mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px]"
+            className="text-muted mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.6875rem]"
             aria-label="Colour key"
           >
             <li className="flex items-center gap-1.5">
@@ -67,7 +67,8 @@ export function BibleTicks({ old, new: nt }: { old: Tick[]; new: Tick[] }) {
           Open Your Bible <ArrowRight size={14} aria-hidden />
         </Link>
       </div>
-      <div className="grid grid-cols-[39fr_27fr] gap-4">
+      {/* Side by side, sized 39 to 27 like the testaments; stacked when there isn't room (large text). */}
+      <div className="flex flex-wrap gap-4">
         <Row label="Old Testament" ticks={old} />
         <Row label="New Testament" ticks={nt} />
       </div>
@@ -95,7 +96,7 @@ function Row({ label, ticks }: { label: string; ticks: Tick[] }) {
 
   const current = at === null ? null : ticks[at];
   return (
-    <div className="min-w-0">
+    <div className="min-w-0" style={{ flex: `${ticks.length} 1 14rem` }}>
       <div
         role="group"
         tabIndex={0}
@@ -105,7 +106,7 @@ function Row({ label, ticks }: { label: string; ticks: Tick[] }) {
         onFocus={() => setAt((i) => i ?? 0)}
         onBlur={() => setAt(null)}
         onKeyDown={keys}
-        className="flex h-[92px] touch-pan-y items-end gap-[2px] rounded-sm outline-offset-4"
+        className="flex h-[5.75rem] touch-pan-y items-end gap-[2px] rounded-sm outline-offset-4"
       >
         {ticks.map((t, i) => {
           const l = at === null ? 0 : lift(Math.abs(i - at));
@@ -115,7 +116,7 @@ function Row({ label, ticks }: { label: string; ticks: Tick[] }) {
               key={t.book}
               aria-hidden
               className="relative transition-[flex-grow,height] duration-150 ease-out motion-reduce:transition-none"
-              style={{ flexGrow: 1 + l * 1.8, flexBasis: 0, height: 56 + l * 30 }}
+              style={{ flexGrow: 1 + l * 1.8, flexBasis: 0, height: `${3.5 + l * 1.875}rem` }}
             >
               <span className={`absolute inset-0 overflow-hidden rounded-[2px] ${TICK[t.status]}`}>
                 {t.status === "in_progress" && (
@@ -131,7 +132,7 @@ function Row({ label, ticks }: { label: string; ticks: Tick[] }) {
                 >
                   {t.book}
                   <span
-                    className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${PILL[t.status]}`}
+                    className={`rounded-md px-1.5 py-0.5 font-mono text-[0.6875rem] tabular-nums ${PILL[t.status]}`}
                   >
                     {t.read}/{t.chapters}
                   </span>
@@ -141,8 +142,8 @@ function Row({ label, ticks }: { label: string; ticks: Tick[] }) {
           );
         })}
       </div>
-      <p className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="text-muted font-mono text-[10px] font-semibold tracking-widest uppercase">
+      <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className="text-muted font-mono text-[0.625rem] font-semibold tracking-widest uppercase">
           {label}
         </span>
         <span className="text-sm font-semibold">

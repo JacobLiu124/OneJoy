@@ -94,7 +94,7 @@ export function ContentMenu({
     <>
       <details className="relative [&_summary::-webkit-details-marker]:hidden">
         <summary
-          className="text-muted hover:bg-surface-2 hover:text-ink relative flex cursor-pointer list-none items-center rounded-full p-1.5 after:absolute after:-inset-[7px] after:content-['']"
+          className="text-muted hover:bg-surface-2 hover:text-ink -my-2 grid size-11 cursor-pointer list-none place-items-center rounded-full"
           aria-label="More actions"
         >
           <Ellipsis size={18} aria-hidden />

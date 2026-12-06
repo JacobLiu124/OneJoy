@@ -15,6 +15,16 @@ html[data-text="130"] {
 html[data-text="150"] {
   font-size: 150%;
 }
+/* Icons are sized in pixels: grow them by the same step. */
+html[data-text="115"] svg.lucide {
+  zoom: 1.15;
+}
+html[data-text="130"] svg.lucide {
+  zoom: 1.3;
+}
+html[data-text="150"] svg.lucide {
+  zoom: 1.5;
+}
 
 /*
  * OneJoy "Margin Notes" (docs/design/margin-notes-web.html).

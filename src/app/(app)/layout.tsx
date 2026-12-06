@@ -50,7 +50,7 @@ async function Me() {
       <Avatar name={profile.display_name} seed={profile.username} size={34} />
       <span className="rail-collapsed:sr-only min-w-0">
         <span className="block truncate font-semibold">{profile.display_name}</span>
-        <span className="block truncate font-mono text-[11px] opacity-70">@{profile.username}</span>
+        <span className="block truncate font-mono text-[0.6875rem] opacity-70">@{profile.username}</span>
       </span>
     </Link>
   );
@@ -86,7 +86,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       >
         <Logo
           href="/today"
-          className="pl-2 text-[27px]"
+          className="pl-2 text-[1.6875rem]"
           starClassName="fill-[#0f1528] dark:fill-sun-500"
           wordClassName="rail-collapsed:sr-only"
         />
@@ -103,7 +103,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         <div className="rail-collapsed:pr-3 mt-auto grid gap-3 pr-5">
           <div className="rail-collapsed:hidden grid gap-3">
-            <span className="font-mono text-[10px] font-semibold tracking-widest uppercase opacity-70">
+            <span className="font-mono text-[0.625rem] font-semibold tracking-widest uppercase opacity-70">
               Appearance
             </span>
             <ThemeToggle variant="rail" />

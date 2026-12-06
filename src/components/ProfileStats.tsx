@@ -4,7 +4,8 @@ import { BibleTicks } from "@/components/BibleTicks";
 import { percentRead, type Shelf, type ShelfBook } from "@/lib/shelf";
 import type { Streak } from "@/lib/streak";
 
-const label = "text-muted font-mono text-[10.5px] font-semibold tracking-widest uppercase";
+const label =
+  "text-muted font-mono text-[0.6562rem] font-semibold tracking-widest uppercase [overflow-wrap:anywhere]";
 const unit = "text-muted font-mono text-xs";
 // Inside a ring, text scales with the ring so it stays centred on small screens.
 const ringUnit = "text-muted font-mono text-[8.5cqw] whitespace-nowrap";
@@ -18,7 +19,7 @@ function Ring({ frac, stroke, children }: { frac: number; stroke: string; childr
   const c = 2 * Math.PI * r;
   const f = Math.min(1, Math.max(0, frac));
   return (
-    <div className="@container relative aspect-square w-full max-w-[148px]">
+    <div className="@container relative aspect-square w-full max-w-[9.25rem]">
       <svg viewBox={`0 0 ${size} ${size}`} className="size-full -rotate-90" aria-hidden>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={width} className="stroke-line" />
         {f > 0 && (
@@ -66,7 +67,8 @@ export function ProfileStats({
 
   return (
     <section aria-label="Your stats" className="grid gap-4 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
-      <div className="grid grid-cols-2 gap-4">
+      {/* Two rings side by side, or one above the other when they'd be too small (large text). */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(9rem,100%),1fr))] gap-4">
         <div className={`${tile} grid grid-cols-[minmax(0,1fr)] justify-items-center gap-3 text-center`}>
           <h2 className={`${label} justify-self-start`}>Current streak</h2>
           <Ring frac={readThisWeek / Math.max(1, streak.thisWeekGoal)} stroke="stroke-sun-500">
@@ -78,7 +80,7 @@ export function ProfileStats({
             <b className="font-display text-ink text-[30cqw] leading-none font-normal">{streak.current}</b>
             <span className={ringUnit}>{plural(streak.current, "week")}</span>
           </Ring>
-          <p className="text-muted text-[13px] leading-snug">
+          <p className="text-muted text-[0.8125rem] leading-snug">
             {readThisWeek} of {streak.thisWeekGoal} {plural(streak.thisWeekGoal, "day")} read this week
           </p>
         </div>
@@ -93,23 +95,23 @@ export function ProfileStats({
               {n(shelf.chaptersRead)} of {n(shelf.totalChapters)}
             </span>
           </Ring>
-          <p className="text-muted text-[13px] leading-snug">
+          <p className="text-muted text-[0.8125rem] leading-snug">
             {n(shelf.totalChapters - shelf.chaptersRead)} chapters to go
           </p>
         </div>
 
-        <div className={`${tile} col-span-2`}>
+        <div className={`${tile} col-span-full`}>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div>
               <h2 className={label}>Books done</h2>
               <p className="mt-2 flex items-baseline gap-1.5">
-                <b className="font-display text-ink text-[44px] leading-none font-normal">
+                <b className="font-display text-ink text-[2.75rem] leading-none font-normal">
                   {shelf.booksDone}
                 </b>
                 <span className={unit}>of {shelf.books.length}</span>
               </p>
             </div>
-            <dl className="grid min-w-48 flex-1 gap-2 font-mono text-[11px]">
+            <dl className="grid min-w-0 flex-1 basis-40 gap-2 font-mono text-[0.6875rem]">
               {[
                 ["Old Testament", "OT", doneIn(old), old.length],
                 ["New Testament", "NT", doneIn(nt), nt.length],
