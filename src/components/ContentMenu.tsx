@@ -13,6 +13,7 @@ import {
 import { moderateUserAction, removeCommentAction, removePostAction } from "@/app/(app)/moderation/actions";
 import { Dialog } from "@/components/Dialog";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
+import { toEditable } from "@/lib/quotes";
 
 export type MenuTarget = {
   type: "post" | "comment";
@@ -23,8 +24,6 @@ export type MenuTarget = {
   kind?: string;
   title?: string | null;
   body?: string | null;
-  verseRef?: string | null;
-  verseText?: string | null;
 };
 
 type Mode = null | "edit" | "report" | "moderate";
@@ -150,22 +149,20 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
             placeholder="Title (optional)"
           />
         )}
-        <Textarea name="body" defaultValue={target.body ?? ""} maxLength={1000} />
-        {target.type === "post" && target.kind === "reading" && (
+        {target.type === "post" && target.kind === "reading" ? (
           <>
-            <Input
-              name="verseRef"
-              defaultValue={target.verseRef ?? ""}
-              maxLength={60}
-              placeholder="Scripture (Psalm 23:4)"
+            <Textarea
+              name="body"
+              defaultValue={toEditable(target.body ?? "")}
+              maxLength={1000}
+              aria-describedby="edit-quote-hint"
             />
-            <Input
-              name="verseText"
-              defaultValue={target.verseText ?? ""}
-              maxLength={500}
-              placeholder="Scripture text"
-            />
+            <p id="edit-quote-hint" className="text-muted text-xs">
+              Quote a passage with @, like @john3:16.
+            </p>
           </>
+        ) : (
+          <Textarea name="body" defaultValue={target.body ?? ""} maxLength={1000} />
         )}
         <FormError message={state?.error} />
         <Button disabled={pending}>{pending ? "Saving…" : "Save"}</Button>

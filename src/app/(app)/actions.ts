@@ -6,9 +6,11 @@ import {
   commentSchema,
   firstIssue,
   generalPostSchema,
+  readingEditSchema,
   readingPostSchema,
   readingSchema,
 } from "@/lib/validation";
+import { prepareQuotedBody } from "@/lib/youversion";
 
 // ---------- reading ----------
 export async function checkInAction(): Promise<ActionResult> {
@@ -45,9 +47,7 @@ export async function logReadingAction(reading: string): Promise<ActionResult> {
 
 export async function createReadingPostAction(_: ActionResult, form: FormData): Promise<ActionResult> {
   const parsed = readingPostSchema.safeParse({
-    body: form.get("body") ?? undefined,
-    verseRef: form.get("verseRef") ?? undefined,
-    verseText: form.get("verseText") ?? undefined,
+    body: form.get("body") ?? "",
     readRef: form.get("readRef") ?? "",
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
@@ -56,7 +56,10 @@ export async function createReadingPostAction(_: ActionResult, form: FormData): 
   if (destinations.length === 0) return { error: "Pick where to share it." };
   const toGlobal = destinations.includes("global");
   const groupIds = destinations.filter((d) => d !== "global");
-  const { body, verseRef, verseText, readRef } = parsed.data;
+  const { body, readRef } = parsed.data;
+  // Check @ quotes before anything is saved, so a bad one leaves today untouched.
+  const prepared = await prepareQuotedBody(body);
+  if ("error" in prepared) return { error: prepared.error };
   return runAction(async (sb) => {
     // Sharing what you read also logs today and saves the reading.
     const saved = await saveReading(sb, readRef);
@@ -64,9 +67,7 @@ export async function createReadingPostAction(_: ActionResult, form: FormData): 
     return sb.rpc("create_reading_post", {
       group_ids: groupIds,
       to_global: toGlobal,
-      body: body ?? "",
-      verse_ref: verseRef ?? "",
-      verse_text: verseText ?? "",
+      body: prepared.body,
       read_ref: readRef,
     });
   });
@@ -107,26 +108,14 @@ export async function editPostAction(_: ActionResult, form: FormData): Promise<A
         id,
         title: parsed.data.title ?? "",
         body: parsed.data.body,
-        verse_ref: "",
-        verse_text: "",
       }),
     );
   }
-  const parsed = readingPostSchema.safeParse({
-    body: form.get("body") ?? undefined,
-    verseRef: form.get("verseRef") ?? undefined,
-    verseText: form.get("verseText") ?? undefined,
-  });
+  const parsed = readingEditSchema.safeParse({ body: form.get("body") ?? "" });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
-  return runAction((sb) =>
-    sb.rpc("edit_post", {
-      id,
-      title: "",
-      body: parsed.data.body ?? "",
-      verse_ref: parsed.data.verseRef ?? "",
-      verse_text: parsed.data.verseText ?? "",
-    }),
-  );
+  const prepared = await prepareQuotedBody(parsed.data.body);
+  if ("error" in prepared) return { error: prepared.error };
+  return runAction((sb) => sb.rpc("edit_post", { id, title: "", body: prepared.body }));
 }
 
 export async function deletePostAction(id: string): Promise<ActionResult> {

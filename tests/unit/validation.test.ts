@@ -3,6 +3,7 @@ import {
   commentSchema,
   generalPostSchema,
   groupSchema,
+  readingEditSchema,
   readingPostSchema,
   readingSchema,
   signUpSchema,
@@ -35,16 +36,15 @@ describe("signUpSchema", () => {
 });
 
 describe("post and comment limits", () => {
-  test("reading post needs a reflection or a verse", () => {
-    expect(readingPostSchema.safeParse({ body: "", verseRef: "", verseText: "" }).success).toBe(false);
-    expect(
-      readingPostSchema.safeParse({
-        body: "",
-        verseRef: "Ps 23:1",
-        verseText: "The Lord",
-        readRef: "Psalm 23",
-      }).success,
-    ).toBe(true);
+  test("reading post needs a reflection", () => {
+    const r = readingPostSchema.safeParse({ body: "  ", readRef: "Psalm 23" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("Write a reflection first.");
+    expect(readingPostSchema.safeParse({ body: "See @john3:16", readRef: "John 3" }).success).toBe(true);
+  });
+  test("editing a reading post needs a reflection", () => {
+    expect(readingEditSchema.safeParse({ body: "" }).success).toBe(false);
+    expect(readingEditSchema.safeParse({ body: "Still thinking" }).data).toEqual({ body: "Still thinking" });
   });
   test("a reading post must say what was read", () => {
     const r = readingPostSchema.safeParse({ body: "Stood out", readRef: "  " });
@@ -58,9 +58,6 @@ describe("post and comment limits", () => {
   });
   test("reflection over 1000 characters is rejected", () => {
     expect(readingPostSchema.safeParse({ body: "a".repeat(1001) }).success).toBe(false);
-  });
-  test("verse text over 500 characters is rejected", () => {
-    expect(readingPostSchema.safeParse({ verseText: "a".repeat(501) }).success).toBe(false);
   });
   test("general post needs a body", () => {
     expect(generalPostSchema.safeParse({ title: "Hi", body: "  " }).success).toBe(false);

@@ -21,17 +21,9 @@ export function ReadingComposer({
   }, [state]);
   return (
     <form ref={formRef} action={action} className="space-y-4">
-      <Field label="Your reflection" hint="Optional if you add a scripture.">
+      <Field label="Your reflection" hint="Quote a passage with @, like @john3:16.">
         <Textarea name="body" maxLength={1000} placeholder="Something I noticed today…" />
       </Field>
-      <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-        <Field label="Scripture">
-          <Input name="verseRef" maxLength={60} placeholder="Psalm 23:4" />
-        </Field>
-        <Field label="Scripture text" hint="Type it from your Bible.">
-          <Input name="verseText" maxLength={500} placeholder="Even though I walk…" />
-        </Field>
-      </div>
       <Field label="Share to" hint={groups.length ? "Share again to post it somewhere else too." : undefined}>
         <Select name="destination" defaultValue={defaultDestination}>
           <option value="global">Global thread</option>

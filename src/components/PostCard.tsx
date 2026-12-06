@@ -61,8 +61,6 @@ export function PostCard({
               kind: post.kind,
               title: post.title,
               body: post.body,
-              verseRef: post.verse_ref,
-              verseText: post.verse_text,
             }}
             isAuthor={post.author_id === viewerId}
             canModerate={Boolean(post.can_moderate)}
@@ -81,15 +79,6 @@ export function PostCard({
         {(!removed || post.can_moderate) && (
           <div className={`mt-2 space-y-2 ${removed ? "opacity-60" : ""}`}>
             {post.title && <h3 className="font-bold">{post.title}</h3>}
-            {post.verse_text && (
-              <blockquote>
-                <p className="font-scripture text-[1.0625rem] leading-relaxed">
-                  &ldquo;{post.verse_text}&rdquo;
-                </p>
-                {post.verse_ref && <p className="text-muted mt-1 text-sm">{post.verse_ref}</p>}
-              </blockquote>
-            )}
-            {!post.verse_text && post.verse_ref && <p className="text-muted text-sm">{post.verse_ref}</p>}
             {post.body && <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>}
           </div>
         )}
