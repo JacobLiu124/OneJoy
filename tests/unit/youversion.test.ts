@@ -65,6 +65,12 @@ describe("prepareQuotedBody", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  test("the tidied reflection must still fit in 1000 characters", async () => {
+    const body = "a".repeat(991) + " @1co13:4";
+    expect(body.length).toBe(1000);
+    expect(await prepareQuotedBody(body)).toEqual({ error: "Keep your reflection to 1000 characters." });
+  });
+
   test("a bad quote is reported before any check", async () => {
     expect(await prepareQuotedBody("@john22")).toEqual({ error: "John has 21 chapters." });
     expect(fetchMock).not.toHaveBeenCalled();

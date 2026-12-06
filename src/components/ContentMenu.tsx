@@ -1,7 +1,7 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { type FormEvent, useActionState, useEffect, useState, useTransition } from "react";
 import {
   blockUserAction,
   deleteCommentAction,
@@ -135,10 +135,18 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
     target.type === "post" ? editPostAction : editCommentAction,
     undefined,
   );
+  const [, startSubmit] = useTransition();
   useCloseOnOk(state, onClose);
+  // Submitted by hand rather than through the form's action, so a refused edit (a bad @ quote, say)
+  // keeps what was typed: React resets a form after its action runs.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startSubmit(() => action(data));
+  }
   return (
     <Dialog open onClose={onClose} title={`Edit ${target.type}`}>
-      <form action={action} className="space-y-3">
+      <form onSubmit={submit} className="space-y-3">
         <input type="hidden" name="id" value={target.id} />
         <input type="hidden" name="kind" value={target.kind ?? ""} />
         {target.kind === "general" && (

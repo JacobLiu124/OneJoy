@@ -45,6 +45,22 @@ describe("normaliseQuotes", () => {
     });
   });
 
+  test("a dot works like a colon", () => {
+    expect(n("@john 3.16")).toEqual({ text: "@JHN.3.16", ids: ["JHN.3.16"] });
+    expect(n("@john3.16-18")).toEqual({ text: "@JHN.3.16-18", ids: ["JHN.3.16-18"] });
+  });
+
+  test("nothing unchecked trails a quote", () => {
+    expect(n("@john3:16.99")).toEqual({ error: "We couldn't read @john3:16.99." });
+    expect(n("@john3:16-18-20")).toEqual({ error: "We couldn't read @john3:16-18-20." });
+  });
+
+  test("an unknown word with only a number stays text", () => {
+    for (const t of ["@team 2", "@church 7pm", "thanks @mike 3 of us"])
+      expect(n(t)).toEqual({ text: t, ids: [] });
+    expect(n("@jhon3:16")).toEqual({ error: "We don't know the book in @jhon3:16." });
+  });
+
   test("errors name the problem", () => {
     expect(n("@xyz3:1")).toEqual({ error: "We don't know the book in @xyz3:1." });
     expect(n("@john22")).toEqual({ error: "John has 21 chapters." });

@@ -3,6 +3,7 @@ import { NIV_VERSION_ID, normaliseQuotes, quoteLabel } from "./quotes";
 
 const API = "https://api.youversion.com/v1";
 const MAX_QUOTES = 5;
+const MAX_BODY = 1000;
 // Psalm 119 has the most verses of any chapter.
 const MAX_VERSE = 176;
 
@@ -36,6 +37,8 @@ export async function prepareQuotedBody(body: string): Promise<{ body: string } 
   const normalised = normaliseQuotes(body);
   if ("error" in normalised) return normalised;
   const { text, ids } = normalised;
+  // Tidying makes quotes longer (`@jn3` → `@JHN.3`), so check the length that gets saved.
+  if (text.length > MAX_BODY) return { error: `Keep your reflection to ${MAX_BODY} characters.` };
   if (ids.length === 0) return { body: text };
   if (ids.length > MAX_QUOTES) return { error: `Up to ${MAX_QUOTES} quotes per post.` };
 

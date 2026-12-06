@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(13);
 
 -- Scripture quotes (#2): passages live in the reflection as @ quotes; the typed scripture columns are gone.
 select hasnt_column('public', 'posts', 'verse_ref', 'posts has no verse_ref');
@@ -14,6 +14,9 @@ select hasnt_function('public', 'create_reading_post', array['uuid[]', 'boolean'
 select has_function('public', 'edit_post', array['uuid', 'text', 'text'], 'edit_post takes id, title and body');
 select hasnt_function('public', 'edit_post', array['uuid', 'text', 'text', 'text', 'text'],
   'the old edit_post with scripture fields is gone');
+
+select ok((select convalidated from pg_constraint where conname = 'reading_shape'),
+  'every reading post, old ones included, meets the reflection rule');
 
 select tests.create_user('cal@test.local', 'cal');
 update public.profiles set created_at = now() - interval '10 days';

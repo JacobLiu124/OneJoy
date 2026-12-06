@@ -9,11 +9,15 @@ drop function public.create_reading_post(uuid[], boolean, text, text, text, text
 drop function public.edit_post(uuid, text, text, text, text);
 
 alter table public.posts drop constraint reading_shape;
+-- Nothing is deleted: a post that only had typed scripture keeps it as its text, so every reading post
+-- has a reflection and the rule below holds for all rows (moderating or updating old posts still works).
+update public.posts
+set body = left(concat_ws(E'\n', nullif(trim(verse_text), ''), nullif(trim(verse_ref), '')), 1000)
+where kind = 'reading' and nullif(trim(body), '') is null;
 alter table public.posts drop column verse_ref, drop column verse_text;
--- Old test posts with only scripture text stay as they are; new and edited posts need a reflection.
 alter table public.posts add constraint reading_shape check (kind <> 'reading' or
   (reading_date is not null and reference is not null and title is null
-   and nullif(trim(body), '') is not null)) not valid;
+   and nullif(trim(body), '') is not null));
 
 create view public.feed_posts as
 select

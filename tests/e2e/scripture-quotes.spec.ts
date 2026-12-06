@@ -37,4 +37,18 @@ test("a reflection quotes a passage with @; bad quotes are refused", async ({ pa
   await expect(card).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
+
+  // Editing shows quotes as typed; a bad quote is refused and what you typed stays.
+  await post.getByLabel("More actions").click();
+  await page.getByRole("button", { name: "Edit" }).click();
+  const edit = page.getByRole("dialog").filter({ hasText: "Edit post" }).getByRole("textbox");
+  await expect(edit).toHaveValue(`Struck by @John3:16 today ${run}`);
+  await edit.fill(`Now @john3:177 ${run}`);
+  await page
+    .getByRole("dialog")
+    .filter({ hasText: "Edit post" })
+    .getByRole("button", { name: "Save" })
+    .click();
+  await expect(page.getByText("We couldn't find John 3:177.")).toBeVisible();
+  await expect(edit).toHaveValue(`Now @john3:177 ${run}`);
 });

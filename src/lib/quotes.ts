@@ -157,15 +157,16 @@ const displayName = (code: string) => {
 };
 
 // A stored quote (`@JHN.3.16-18`) or a typed one (`@john3:16`, `@1 john 4:8`, `@Song of Songs 2:4`,
-// `@rom3:21-4:2`). Never after a letter or digit, so email addresses stay text.
+// `@rom3:21-4:2`; a dot works like a colon). Never after a letter or digit, so email addresses stay text.
 const STORED = String.raw`([1-3]?[A-Z]{2,3})\.(\d+)(?:\.(\d+)(?:-(\d+))?)?`;
-const TYPED = String.raw`([1-3] ?)?([A-Za-z]+(?: of [A-Za-z]+)?) ?(\d+)(?::(\d+)(?:-(\d+)(?::(\d+))?)?)?`;
+const TYPED = String.raw`([1-3] ?)?([A-Za-z]+(?: of [A-Za-z]+)?) ?(\d+)(?:[:.](\d+)(?:-(\d+)(?:[:.](\d+))?)?)?`;
 const QUOTE_RE = new RegExp(String.raw`(?<![\w@])@(?:${STORED}|${TYPED})`, "g");
 const STORED_RE = new RegExp(String.raw`(?<![\w@])@${STORED}`, "g");
 
-type Parsed = { quote: Quote } | { error: string };
+type Parsed = { quote: Quote } | { error: string } | null;
 
-function parseMatch(m: RegExpExecArray): Parsed {
+/** A match, or an error, or null when it isn't a quote after all (`@team 2`). */
+function parseMatch(m: RegExpExecArray, text: string): Parsed {
   const raw = m[0];
   const [, sCode, sCh, sV1, sV2, tNum, tBook, tCh, tV1, tV2, tV3] = m;
   let code: string | undefined;
@@ -178,7 +179,11 @@ function parseMatch(m: RegExpExecArray): Parsed {
     if (tV3 !== undefined) return { error: "Quote one chapter at a time." };
     [chapter, v1, v2] = [Number(tCh), tV1 ? Number(tV1) : undefined, tV2 ? Number(tV2) : undefined];
   }
-  if (!code) return { error: `We don't know the book in ${raw}.` };
+  // An unknown word with only a number is someone's words (`@team 2`); with a verse it's a bad quote.
+  if (!code) return v1 === undefined ? null : { error: `We don't know the book in ${raw}.` };
+  // Nothing unchecked may trail a quote: `@john3:16.99` would otherwise save `@JHN.3.16.99`.
+  const trailing = text.slice(m.index + raw.length).match(/^[:.-]\d[\d:.-]*/);
+  if (trailing) return { error: `We couldn't read ${raw}${trailing[0]}.` };
   const book = BOOKS[bookIndex(code)];
   if (chapter < 1 || chapter > book.chapters) {
     return { error: `${book.name} has ${book.chapters} chapter${book.chapters === 1 ? "" : "s"}.` };
@@ -195,7 +200,8 @@ export function findQuotes(text: string): { quotes: Quote[]; errors: string[] } 
   const quotes: Quote[] = [];
   const errors: string[] = [];
   for (const m of text.matchAll(QUOTE_RE)) {
-    const p = parseMatch(m);
+    const p = parseMatch(m, text);
+    if (!p) continue;
     if ("error" in p) errors.push(p.error);
     else quotes.push(p.quote);
   }
