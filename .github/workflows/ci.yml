@@ -60,7 +60,9 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_ENV,
               `NEXT_PUBLIC_SUPABASE_URL=${s.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${s.PUBLISHABLE_KEY}\n` +
               // The throwaway CI stack key, so e2e tests can set up past days directly.
-              `SUPABASE_SECRET_KEY=${s.SECRET_KEY}\n`);
+              `SUPABASE_SECRET_KEY=${s.SECRET_KEY}\n` +
+              // Check @ scripture quotes offline; there is no YouVersion key in CI.
+              `YOUVERSION_FAKE=1\n`);
           '
 
       - name: Install Playwright browser
