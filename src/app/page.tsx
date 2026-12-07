@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/components/landing/landing.css";
 import { Day } from "@/components/landing/Day";
 import { Faq } from "@/components/landing/Faq";
 import { Hero } from "@/components/landing/Hero";

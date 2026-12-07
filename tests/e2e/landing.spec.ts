@@ -16,3 +16,17 @@ test("hero and header", async ({ page }) => {
   await page.getByRole("button", { name: /Switch to (dark|light) mode/ }).click();
   await expect(html).toHaveAttribute("data-theme", before === "dark" ? "light" : "dark");
 });
+
+/** Scrolls a step's heading to the middle of the screen, where it becomes the active step. */
+async function toStep(page: import("@playwright/test").Page, title: string) {
+  await page.getByRole("heading", { name: title }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+}
+
+test("the day changes the window", async ({ page }) => {
+  await page.goto("/");
+  const clock = page.getByTestId("window-clock");
+  await toStep(page, "Tap Log Read.");
+  await expect(clock).toHaveText("6:58 AM");
+  await toStep(page, "Watch your Bible fill in.");
+  await expect(clock).toHaveText("9:40 PM");
+});
