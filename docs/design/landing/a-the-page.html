@@ -847,8 +847,11 @@
           for (const [k, idx] of order.entries()) {
             cells[idx].classList.add(k % 4 === 1 ? "done" : "on");
             ch += 6 + ((idx * 7) % 23);
-            document.getElementById("count").innerHTML =
-              `<b>${ch}</b> of 1,189 chapters · ${Math.floor((k + 2) / 4)} books finished`;
+            const b = document.createElement("b");
+            b.textContent = ch;
+            document
+              .getElementById("count")
+              .replaceChildren(b, ` of 1,189 chapters · ${Math.floor((k + 2) / 4)} books finished`);
             await wait(140);
           }
         },

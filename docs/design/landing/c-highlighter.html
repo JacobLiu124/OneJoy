@@ -593,16 +593,18 @@
 
     <script src="shared.js"></script>
     <script>
-      // Manifesto: split into words; *word* marks a highlighted keyword.
+      // Manifesto: split into words; *word* marks a highlighted keyword. Built with DOM nodes, not
+      // an HTML string, so the text is never read as markup.
       const m = document.getElementById("manifesto");
-      m.innerHTML = m.textContent
-        .trim()
-        .split(/\s+/)
-        .map((w) => {
-          const key = w.startsWith("*");
-          return `<span class="w${key ? " key" : ""}">${w.replace(/\*/g, "")}</span>`;
-        })
-        .join(" ");
+      const parts = m.textContent.trim().split(/\s+/);
+      m.replaceChildren();
+      parts.forEach((w, i) => {
+        const span = document.createElement("span");
+        span.className = w.startsWith("*") ? "w key" : "w";
+        span.textContent = w.replace(/\*/g, "");
+        if (i) m.append(" ");
+        m.append(span);
+      });
       const words = [...m.querySelectorAll(".w")];
 
       // Mosaic: 1,189 chapters.
