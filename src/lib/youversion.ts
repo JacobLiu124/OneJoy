@@ -6,6 +6,8 @@ const MAX_QUOTES = 5;
 const MAX_BODY = 1000;
 // Psalm 119 has the most verses of any chapter.
 const MAX_VERSE = 176;
+// Give up on a slow YouVersion so posting shows an error instead of hanging.
+const CHECK_TIMEOUT_MS = 5000;
 
 type Check = "ok" | "missing" | "failed";
 
@@ -14,6 +16,7 @@ async function checkWithYouVersion(id: string, key: string): Promise<Check> {
     const res = await fetch(`${API}/bibles/${NIV_VERSION_ID}/passages/${id}`, {
       headers: { "X-YVP-App-Key": key },
       cache: "no-store",
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
     if (res.ok) return "ok";
     return res.status === 404 ? "missing" : "failed";

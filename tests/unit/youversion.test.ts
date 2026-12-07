@@ -49,6 +49,25 @@ describe("prepareQuotedBody", () => {
     expect(await prepareQuotedBody("@john3:16")).toEqual({ error: CHECK_FAILED });
   });
 
+  test("a YouVersion that never answers times out as couldn't check", async () => {
+    // Hang until the request's signal aborts, like a stalled server.
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason))),
+    );
+    // Fake timers can't reach AbortSignal.timeout, so hand out a signal the test fires itself.
+    const clock = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(clock.signal);
+    try {
+      const result = prepareQuotedBody("@john3:16");
+      expect(timeout).toHaveBeenCalledWith(5000);
+      clock.abort(new DOMException("timed out", "TimeoutError"));
+      expect(await result).toEqual({ error: CHECK_FAILED });
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   test("not-found wins over a failed check", async () => {
     fetchMock.mockImplementation(async (url: string) => respond(url.endsWith("JHN.3.99") ? 404 : 500));
     expect(await prepareQuotedBody("@rom8:28 @john3:99")).toEqual({ error: "We couldn't find John 3:99." });
