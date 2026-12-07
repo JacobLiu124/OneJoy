@@ -80,12 +80,7 @@ export function PostCard({
         {(!removed || post.can_moderate) && (
           <div className={`mt-2 space-y-2 ${removed ? "opacity-60" : ""}`}>
             {post.title && <h3 className="font-bold">{post.title}</h3>}
-            {post.body &&
-              (post.kind === "reading" ? (
-                <QuotedText text={post.body} className="leading-relaxed whitespace-pre-wrap" />
-              ) : (
-                <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>
-              ))}
+            {post.body && <QuotedText text={post.body} className="leading-relaxed whitespace-pre-wrap" />}
           </div>
         )}
 

@@ -59,7 +59,7 @@ export async function createReadingPostAction(_: ActionResult, form: FormData): 
   const { body, readRef } = parsed.data;
   // Check @ quotes before anything is saved, so a bad one leaves today untouched.
   const prepared = await prepareQuotedBody(body);
-  if ("error" in prepared) return { error: prepared.error };
+  if ("error" in prepared) return prepared;
   return runAction(async (sb) => {
     // Sharing what you read also logs today and saves the reading.
     const saved = await saveReading(sb, readRef);
@@ -80,11 +80,13 @@ export async function createGeneralPostAction(_: ActionResult, form: FormData): 
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const groupId = String(form.get("groupId") ?? "");
+  const prepared = await prepareQuotedBody(parsed.data.body);
+  if ("error" in prepared) return prepared;
   return runAction((sb) =>
     sb.rpc("create_general_post", {
       group_id: groupId,
       title: parsed.data.title ?? "",
-      body: parsed.data.body,
+      body: prepared.body,
     }),
   );
 }
@@ -103,18 +105,20 @@ export async function editPostAction(_: ActionResult, form: FormData): Promise<A
       body: form.get("body") ?? "",
     });
     if (!parsed.success) return { error: firstIssue(parsed.error) };
+    const prepared = await prepareQuotedBody(parsed.data.body);
+    if ("error" in prepared) return prepared;
     return runAction((sb) =>
       sb.rpc("edit_post", {
         id,
         title: parsed.data.title ?? "",
-        body: parsed.data.body,
+        body: prepared.body,
       }),
     );
   }
   const parsed = readingEditSchema.safeParse({ body: form.get("body") ?? "" });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const prepared = await prepareQuotedBody(parsed.data.body);
-  if ("error" in prepared) return { error: prepared.error };
+  if ("error" in prepared) return prepared;
   return runAction((sb) => sb.rpc("edit_post", { id, title: "", body: prepared.body }));
 }
 

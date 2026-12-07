@@ -163,11 +163,17 @@ const TYPED = String.raw`([1-3] ?)?([A-Za-z]+(?: of [A-Za-z]+)?) ?(\d+)(?:[:.](\
 const QUOTE_RE = new RegExp(String.raw`(?<![\w@])@(?:${STORED}|${TYPED})`, "g");
 const STORED_RE = new RegExp(String.raw`(?<![\w@])@${STORED}`, "g");
 
-type Parsed = { quote: Quote } | { error: string } | null;
+/** Something wrong with one @ token: where it starts, and the line to show for it. */
+export type QuoteProblem = { start: number; message: string };
 
-/** A match, or an error, or null when it isn't a quote after all (`@team 2`). */
+type Parsed = { quote: Quote } | { problem: QuoteProblem } | null;
+
+/** A match, or a problem, or null when it isn't a quote after all (`@team 2`). */
 function parseMatch(m: RegExpExecArray, text: string): Parsed {
   const raw = m[0];
+  const bad = (reason: string, shown = raw): Parsed => ({
+    problem: { start: m.index, message: `${shown} — ${reason}` },
+  });
   const [, sCode, sCh, sV1, sV2, tNum, tBook, tCh, tV1, tV2, tV3] = m;
   let code: string | undefined;
   let chapter: number, v1: number | undefined, v2: number | undefined;
@@ -176,49 +182,57 @@ function parseMatch(m: RegExpExecArray, text: string): Parsed {
     [chapter, v1, v2] = [Number(sCh), sV1 ? Number(sV1) : undefined, sV2 ? Number(sV2) : undefined];
   } else {
     code = BOOK_BY_KEY.get(key((tNum ?? "") + tBook));
-    if (tV3 !== undefined) return { error: "Quote one chapter at a time." };
+    if (tV3 !== undefined) return bad("quote one chapter at a time.");
     [chapter, v1, v2] = [Number(tCh), tV1 ? Number(tV1) : undefined, tV2 ? Number(tV2) : undefined];
   }
   // An unknown word with only a number is someone's words (`@team 2`); with a verse it's a bad quote.
-  if (!code) return v1 === undefined ? null : { error: `We don't know the book in ${raw}.` };
+  if (!code) return v1 === undefined ? null : bad("we don't know that book.");
   // Nothing unchecked may trail a quote: `@john3:16.99` would otherwise save `@JHN.3.16.99`.
   const trailing = text.slice(m.index + raw.length).match(/^[:.-]\d[\d:.-]*/);
-  if (trailing) return { error: `We couldn't read ${raw}${trailing[0]}.` };
+  if (trailing) return bad("we couldn't read this quote.", raw + trailing[0]);
   const book = BOOKS[bookIndex(code)];
   if (chapter < 1 || chapter > book.chapters) {
-    return { error: `${book.name} has ${book.chapters} chapter${book.chapters === 1 ? "" : "s"}.` };
+    return bad(`${book.name} has ${book.chapters} chapter${book.chapters === 1 ? "" : "s"}.`);
   }
-  if (v1 !== undefined && v2 !== undefined && v2 < v1) return { error: "That range runs backwards." };
+  if (v1 !== undefined && v2 !== undefined && v2 < v1) return bad("that range runs backwards.");
   const id =
     [code, chapter, v1].filter((x) => x !== undefined).join(".") + (v2 !== undefined ? `-${v2}` : "");
-  if (v1 === 0) return { error: `We couldn't find ${quoteLabel(id)}.` };
+  if (v1 === 0) return bad(notInNiv(id));
   return { quote: { raw, id, start: m.index, end: m.index + raw.length } };
 }
 
-/** Every quote in the text, and an error for each @ token that looks like a quote but isn't one. */
-export function findQuotes(text: string): { quotes: Quote[]; errors: string[] } {
+/** The reason shown for a passage the NIV doesn't have. */
+export const notInNiv = (id: string) => `${quoteLabel(id)} isn't in the NIV.`;
+
+/** Every quote in the text, and a problem for each @ token that looks like a quote but isn't one. */
+export function findQuotes(text: string): { quotes: Quote[]; problems: QuoteProblem[] } {
   const quotes: Quote[] = [];
-  const errors: string[] = [];
+  const problems: QuoteProblem[] = [];
   for (const m of text.matchAll(QUOTE_RE)) {
     const p = parseMatch(m, text);
     if (!p) continue;
-    if ("error" in p) errors.push(p.error);
+    if ("problem" in p) problems.push(p.problem);
     else quotes.push(p.quote);
   }
-  return { quotes, errors };
+  return { quotes, problems };
 }
 
-/** Rewrites every quote as `@` + its USFM id. `ids` are distinct, in order. The first error wins. */
-export function normaliseQuotes(text: string): { text: string; ids: string[] } | { error: string } {
-  const { quotes, errors } = findQuotes(text);
-  if (errors.length) return { error: errors[0] };
+/** The text with every quote rewritten as `@` + its USFM id; anything else is left as typed. */
+export function tidyQuotes(text: string, quotes: Quote[]): string {
   let out = "";
   let at = 0;
   for (const q of quotes) {
     out += text.slice(at, q.start) + "@" + q.id;
     at = q.end;
   }
-  return { text: out + text.slice(at), ids: [...new Set(quotes.map((q) => q.id))] };
+  return out + text.slice(at);
+}
+
+/** Rewrites every quote as `@` + its USFM id. `ids` are distinct, in order. Otherwise every problem. */
+export function normaliseQuotes(text: string): { text: string; ids: string[] } | { errors: string[] } {
+  const { quotes, problems } = findQuotes(text);
+  if (problems.length) return { errors: problems.map((p) => p.message) };
+  return { text: tidyQuotes(text, quotes), ids: [...new Set(quotes.map((q) => q.id))] };
 }
 
 /** "JHN.3.16-18" → "John 3:16–18", "PSA.23" → "Psalm 23". */

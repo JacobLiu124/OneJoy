@@ -157,7 +157,7 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
             placeholder="Title (optional)"
           />
         )}
-        {target.type === "post" && target.kind === "reading" ? (
+        {target.type === "post" ? (
           <>
             <Textarea
               name="body"
@@ -172,7 +172,7 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
         ) : (
           <Textarea name="body" defaultValue={target.body ?? ""} maxLength={1000} />
         )}
-        <FormError message={state?.error} />
+        <FormError message={state?.error} items={state?.problems} />
         <Button disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
       </form>
     </Dialog>

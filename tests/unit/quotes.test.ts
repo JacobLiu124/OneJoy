@@ -51,22 +51,28 @@ describe("normaliseQuotes", () => {
   });
 
   test("nothing unchecked trails a quote", () => {
-    expect(n("@john3:16.99")).toEqual({ error: "We couldn't read @john3:16.99." });
-    expect(n("@john3:16-18-20")).toEqual({ error: "We couldn't read @john3:16-18-20." });
+    expect(n("@john3:16.99")).toEqual({ errors: ["@john3:16.99 — we couldn't read this quote."] });
+    expect(n("@john3:16-18-20")).toEqual({ errors: ["@john3:16-18-20 — we couldn't read this quote."] });
   });
 
   test("an unknown word with only a number stays text", () => {
     for (const t of ["@team 2", "@church 7pm", "thanks @mike 3 of us"])
       expect(n(t)).toEqual({ text: t, ids: [] });
-    expect(n("@jhon3:16")).toEqual({ error: "We don't know the book in @jhon3:16." });
+    expect(n("@jhon3:16")).toEqual({ errors: ["@jhon3:16 — we don't know that book."] });
   });
 
-  test("errors name the problem", () => {
-    expect(n("@xyz3:1")).toEqual({ error: "We don't know the book in @xyz3:1." });
-    expect(n("@john22")).toEqual({ error: "John has 21 chapters." });
-    expect(n("@ps151")).toEqual({ error: "Psalms has 150 chapters." });
-    expect(n("@rom3:21-4:2")).toEqual({ error: "Quote one chapter at a time." });
-    expect(n("@john3:18-16")).toEqual({ error: "That range runs backwards." });
+  test("each problem names the quote it's about", () => {
+    expect(n("@xyz3:1")).toEqual({ errors: ["@xyz3:1 — we don't know that book."] });
+    expect(n("@john22")).toEqual({ errors: ["@john22 — John has 21 chapters."] });
+    expect(n("@ps151")).toEqual({ errors: ["@ps151 — Psalms has 150 chapters."] });
+    expect(n("@rom3:21-4:2")).toEqual({ errors: ["@rom3:21-4:2 — quote one chapter at a time."] });
+    expect(n("@john3:18-16")).toEqual({ errors: ["@john3:18-16 — that range runs backwards."] });
+  });
+
+  test("every problem is listed, in order", () => {
+    expect(n("@john22 then @john3:16 and @xyz3:1")).toEqual({
+      errors: ["@john22 — John has 21 chapters.", "@xyz3:1 — we don't know that book."],
+    });
   });
 });
 
