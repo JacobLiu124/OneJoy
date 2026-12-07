@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { ERROR_CODES, friendlyError } from "@/lib/errors";
 
 test("every database error code has a friendly message", () => {
@@ -42,7 +42,27 @@ test("covers the codes the database raises", () => {
   );
 });
 
-test("unknown errors get a generic message", () => {
-  expect(friendlyError(new Error("boom"))).toBe("Something went wrong. Please try again.");
-  expect(friendlyError(null)).toBe("Something went wrong. Please try again.");
+test("unknown errors get a generic message and are logged", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const boom = new Error("boom");
+    expect(friendlyError(boom)).toBe("Something went wrong. Please try again.");
+    expect(friendlyError(null)).toBe("Something went wrong. Please try again.");
+    // Object built-ins aren't error codes.
+    expect(friendlyError({ message: "constructor" })).toBe("Something went wrong. Please try again.");
+    expect(log).toHaveBeenCalledWith("Unexpected action error:", boom);
+    expect(log).toHaveBeenCalledTimes(3);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+test("planned errors aren't logged", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    friendlyError({ message: "muted" });
+    expect(log).not.toHaveBeenCalled();
+  } finally {
+    log.mockRestore();
+  }
 });
