@@ -41,6 +41,10 @@ test("a reflection quotes a passage with @; bad quotes are refused", async ({ pa
   await quote.click();
   const card = post.getByRole("dialog", { name: "John 3:16" });
   await expect(card).toBeVisible();
+  await expect(card.getByRole("link", { name: /Read More/ })).toHaveAttribute(
+    "href",
+    "https://www.bible.com/bible/111/JHN.3.NIV",
+  );
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
 

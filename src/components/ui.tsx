@@ -75,7 +75,10 @@ export function FormError({ message, items }: { message?: string | null; items?:
     );
   }
   return (
-    <div role="alert" className="border-danger/40 bg-danger/5 text-danger rounded-lg border px-3 py-2 text-sm">
+    <div
+      role="alert"
+      className="border-danger/40 bg-danger/5 text-danger rounded-lg border px-3 py-2 text-sm"
+    >
       <p className="font-medium">{message}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
         {items.map((item, i) => (

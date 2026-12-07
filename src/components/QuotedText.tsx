@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
-import { splitQuoted } from "@/lib/quotes";
+import { LinkButton } from "@/components/ui";
+import { chapterLabel, chapterUrl, splitQuoted } from "@/lib/quotes";
 
 // YouVersion's package only loads once someone opens a quote.
 const PassageCard = dynamic(() => import("@/components/PassageCard"), {
@@ -80,6 +81,19 @@ export function QuotedText({ text, className }: { text: string; className?: stri
           className="border-line bg-surface absolute z-30 w-[min(24rem,100%)] overflow-hidden rounded-xl border shadow-lg"
         >
           <PassageCard key={open.id} id={open.id} />
+          <div className="border-line flex justify-end border-t p-2">
+            <LinkButton
+              href={chapterUrl(open.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="secondary"
+              className="min-h-9 px-4"
+            >
+              Read More
+              <span className="sr-only">: {chapterLabel(open.id)} on YouVersion (opens in a new tab)</span>
+              <span aria-hidden="true">↗</span>
+            </LinkButton>
+          </div>
         </div>
       )}
     </div>

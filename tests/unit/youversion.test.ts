@@ -81,7 +81,9 @@ describe("prepareQuotedBody", () => {
   });
 
   test("every bad quote is listed in the order it was typed", async () => {
-    fetchMock.mockImplementation(async (url: string) => respond(/JHN\.3\.99|ROM\.8\.99/.test(url) ? 404 : 200));
+    fetchMock.mockImplementation(async (url: string) =>
+      respond(/JHN\.3\.99|ROM\.8\.99/.test(url) ? 404 : 200),
+    );
     expect(await prepareQuotedBody("@rom8:99 @gen1 @john22 @john3:99 @xyz3:1")).toEqual({
       error: FIX,
       problems: [
@@ -108,7 +110,14 @@ describe("prepareQuotedBody", () => {
 
   test("up to 10 quotes per post", async () => {
     const books = ["gen", "exo", "lev", "num", "deu", "jos", "jdg", "rut", "1sa", "2sa", "1ki"];
-    expect(await prepareQuotedBody(books.slice(0, 10).map((b) => `@${b}1`).join(" "))).toHaveProperty("body");
+    expect(
+      await prepareQuotedBody(
+        books
+          .slice(0, 10)
+          .map((b) => `@${b}1`)
+          .join(" "),
+      ),
+    ).toHaveProperty("body");
     expect(fetchMock).toHaveBeenCalledTimes(10);
     fetchMock.mockClear();
     expect(await prepareQuotedBody(books.map((b) => `@${b}1`).join(" "))).toEqual({

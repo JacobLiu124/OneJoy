@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { normaliseQuotes, quoteLabel, splitQuoted, toEditable } from "@/lib/quotes";
+import { chapterLabel, chapterUrl, normaliseQuotes, quoteLabel, splitQuoted, toEditable } from "@/lib/quotes";
 
 const n = (t: string) => normaliseQuotes(t);
 
@@ -77,6 +77,13 @@ describe("normaliseQuotes", () => {
 });
 
 describe("display", () => {
+  test("Read More opens the whole chapter in the NIV on YouVersion", () => {
+    expect(chapterUrl("JHN.3.16-18")).toBe("https://www.bible.com/bible/111/JHN.3.NIV");
+    expect(chapterUrl("PSA.23")).toBe("https://www.bible.com/bible/111/PSA.23.NIV");
+    expect(chapterLabel("1JN.4.8")).toBe("1 John 4");
+    expect(chapterLabel("PSA.23.1")).toBe("Psalm 23");
+  });
+
   test("quoteLabel reads like a reference", () => {
     expect(quoteLabel("JHN.3.16-18")).toBe("John 3:16–18");
     expect(quoteLabel("PSA.23")).toBe("Psalm 23");

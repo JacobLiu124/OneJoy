@@ -241,6 +241,18 @@ export function quoteLabel(id: string): string {
   return `${displayName(code)} ${chapter}${verses ? `:${verses.replace("-", "–")}` : ""}`;
 }
 
+/** The whole chapter a quote sits in, in the NIV on YouVersion: "JHN.3.16" → ".../111/JHN.3.NIV". */
+export function chapterUrl(id: string): string {
+  const [code, chapter] = id.split(".");
+  return `https://www.bible.com/bible/${NIV_VERSION_ID}/${code}.${chapter}.NIV`;
+}
+
+/** "JHN.3.16" → "John 3". */
+export function chapterLabel(id: string): string {
+  const [code, chapter] = id.split(".");
+  return `${displayName(code)} ${chapter}`;
+}
+
 /** Stored quotes back into something easy to edit: "@JHN.3.16" → "@John3:16". */
 export function toEditable(text: string): string {
   return text.replace(STORED_RE, (raw, code: string, ch: string, v1?: string, v2?: string) => {

@@ -58,7 +58,9 @@ export async function prepareQuotedBody(body: string): Promise<PreparedBody> {
     if (!fake && !key) return { error: "Quotes aren't set up yet." };
     // Only ask YouVersion when the list could still have room for what it finds.
     if (problems.length < MAX_PROBLEMS) {
-      const results = await Promise.all(ids.map((id) => (fake ? checkFake(id) : checkWithYouVersion(id, key))));
+      const results = await Promise.all(
+        ids.map((id) => (fake ? checkFake(id) : checkWithYouVersion(id, key))),
+      );
       const missing = new Set(ids.filter((_, i) => results[i] === "missing"));
       // Name a missing passage once, where it was first typed.
       const named = new Set<string>();
