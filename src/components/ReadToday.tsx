@@ -125,8 +125,10 @@ export function ReadToday({
             <Star
               className={
                 checkedIn
-                  ? "fill-sun-600 dark:fill-sun-500 size-6"
-                  : "size-7 fill-white drop-shadow-[0_1px_0_rgba(20,33,61,0.3)] transition-transform duration-500 group-hover:rotate-45 group-active:rotate-90"
+                  ? // Dark navy on the soft yellow; in dark mode navy would vanish, so it stays yellow.
+                    "fill-primary-ink dark:fill-sun-500 size-6"
+                  : // Same ink as the label, so it stands out on the yellow (white washed out).
+                    "fill-primary-ink size-7 transition-transform duration-500 group-hover:rotate-45 group-active:rotate-90"
               }
             />
             {busy ? (checkedIn ? "Undoing…" : "Logging…") : checkedIn ? "Undo Today’s Read" : "Log Read"}
