@@ -30,3 +30,22 @@ test("the day changes the window", async ({ page }) => {
   await toStep(page, "Watch your Bible fill in.");
   await expect(clock).toHaveText("9:40 PM");
 });
+
+test("scenes replay each time their step comes back", async ({ page }) => {
+  await page.goto("/");
+  const window = page.getByTestId("window-clock").locator("../..");
+  await toStep(page, "Tap Log Read.");
+  await expect(window.getByText("Read today ✓")).toBeVisible({ timeout: 3000 });
+  await toStep(page, "Open your own Bible.");
+  await expect(page.getByTestId("window-clock")).toHaveText("6:40 AM");
+  await toStep(page, "Tap Log Read.");
+  await expect(window.getByText("Log Read", { exact: true })).toBeVisible();
+  await expect(window.getByText("Read today ✓")).toBeVisible({ timeout: 3000 });
+});
+
+test("Your Bible fills to exactly 66 books and 1,189 chapters", async ({ page }) => {
+  await page.goto("/");
+  await toStep(page, "Watch your Bible fill in.");
+  await expect(page.getByText("66 of 66 books")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText("of 1,189 chapters read")).toHaveText("1,189 of 1,189 chapters read");
+});
