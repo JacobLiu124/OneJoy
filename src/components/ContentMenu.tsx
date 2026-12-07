@@ -1,7 +1,7 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { type FormEvent, useActionState, useEffect, useState, useTransition } from "react";
 import {
   blockUserAction,
   deleteCommentAction,
@@ -13,6 +13,7 @@ import {
 import { moderateUserAction, removeCommentAction, removePostAction } from "@/app/(app)/moderation/actions";
 import { Dialog } from "@/components/Dialog";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
+import { toEditable } from "@/lib/quotes";
 
 export type MenuTarget = {
   type: "post" | "comment";
@@ -23,8 +24,6 @@ export type MenuTarget = {
   kind?: string;
   title?: string | null;
   body?: string | null;
-  verseRef?: string | null;
-  verseText?: string | null;
 };
 
 type Mode = null | "edit" | "report" | "moderate";
@@ -136,10 +135,18 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
     target.type === "post" ? editPostAction : editCommentAction,
     undefined,
   );
+  const [, startSubmit] = useTransition();
   useCloseOnOk(state, onClose);
+  // Submitted by hand rather than through the form's action, so a refused edit (a bad @ quote, say)
+  // keeps what was typed: React resets a form after its action runs.
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    startSubmit(() => action(data));
+  }
   return (
     <Dialog open onClose={onClose} title={`Edit ${target.type}`}>
-      <form action={action} className="space-y-3">
+      <form onSubmit={submit} className="space-y-3">
         <input type="hidden" name="id" value={target.id} />
         <input type="hidden" name="kind" value={target.kind ?? ""} />
         {target.kind === "general" && (
@@ -150,22 +157,20 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
             placeholder="Title (optional)"
           />
         )}
-        <Textarea name="body" defaultValue={target.body ?? ""} maxLength={1000} />
-        {target.type === "post" && target.kind === "reading" && (
+        {target.type === "post" && target.kind === "reading" ? (
           <>
-            <Input
-              name="verseRef"
-              defaultValue={target.verseRef ?? ""}
-              maxLength={60}
-              placeholder="Scripture (Psalm 23:4)"
+            <Textarea
+              name="body"
+              defaultValue={toEditable(target.body ?? "")}
+              maxLength={1000}
+              aria-describedby="edit-quote-hint"
             />
-            <Input
-              name="verseText"
-              defaultValue={target.verseText ?? ""}
-              maxLength={500}
-              placeholder="Scripture text"
-            />
+            <p id="edit-quote-hint" className="text-muted text-xs">
+              Quote a passage with @, like @john3:16.
+            </p>
           </>
+        ) : (
+          <Textarea name="body" defaultValue={target.body ?? ""} maxLength={1000} />
         )}
         <FormError message={state?.error} />
         <Button disabled={pending}>{pending ? "Saving…" : "Save"}</Button>

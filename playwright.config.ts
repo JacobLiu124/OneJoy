@@ -1,6 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
 // Runs against the local dev server + local Supabase (`npx supabase start`).
+// Scripture quotes are checked offline, without calling YouVersion (never honoured in production).
+process.env.YOUVERSION_FAKE ??= "1";
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,

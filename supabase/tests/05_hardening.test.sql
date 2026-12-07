@@ -64,7 +64,7 @@ reset role;
 update public.group_members set muted_until = null, banned = true where user_id = tests.uid('mem');
 update public.posts set removed_at = null where id = (select id from p);
 select tests.act_as(tests.uid('mem'));
-select throws_ok($$ select public.edit_post((select id from p), 'T', 'EDITED AFTER BAN', '', '') $$, 'P0001', 'banned',
+select throws_ok($$ select public.edit_post((select id from p), 'T', 'EDITED AFTER BAN') $$, 'P0001', 'banned',
   'banned member cannot edit posts');
 
 -- The shared demo account's password and email can't be changed.

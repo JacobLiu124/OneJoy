@@ -31,12 +31,17 @@ export type ErrorCode = keyof typeof MESSAGES;
 export const ERROR_CODES = Object.keys(MESSAGES) as ErrorCode[];
 const GENERIC = "Something went wrong. Please try again.";
 
-/** Maps a Supabase/Postgres error (raised as `raise exception '<code>'`) to friendly copy. */
+/**
+ * Maps a Supabase/Postgres error (raised as `raise exception '<code>'`) to friendly copy.
+ * Anything unplanned is logged for the server logs before the user sees the generic message.
+ */
 export function friendlyError(error: unknown): string {
   const message =
     typeof error === "object" && error !== null && "message" in error
       ? String((error as { message: unknown }).message)
       : "";
   const code = message.trim() as ErrorCode;
-  return MESSAGES[code] ?? GENERIC;
+  if (Object.hasOwn(MESSAGES, code)) return MESSAGES[code];
+  console.error("Unexpected action error:", error);
+  return GENERIC;
 }

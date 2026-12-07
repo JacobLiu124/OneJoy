@@ -27,21 +27,21 @@ export const signInSchema = z.object({
   password: z.string().min(1, "Enter your password."),
 });
 
-export const readingPostSchema = z
-  .object({
-    body: optionalText(1000),
-    verseRef: optionalText(60),
-    verseText: optionalText(500),
-    // What was read. There's no shared chapter, so every reading post says.
-    readRef: z
-      .string()
-      .trim()
-      .min(1, "Add what you read, like Psalm 23.")
-      .max(60, "Keep what you read to 60 characters, like John 5 or Psalm 23."),
-  })
-  .refine((v) => v.body || v.verseText, {
-    message: "Write a reflection or add a scripture that stood out.",
-  });
+// Scripture is quoted inside the reflection with @ (#2), so a reading post is its reflection.
+const reflection = z.string().trim().min(1, "Write a reflection first.").max(1000);
+
+export const readingPostSchema = z.object({
+  body: reflection,
+  // What was read. There's no shared chapter, so every reading post says.
+  readRef: z
+    .string()
+    .trim()
+    .min(1, "Add what you read, like Psalm 23.")
+    .max(60, "Keep what you read to 60 characters, like John 5 or Psalm 23."),
+});
+
+/** Editing a reading post changes only its reflection. */
+export const readingEditSchema = z.object({ body: reflection });
 
 /** What you read today, saved on your check-in. Blank clears it. */
 export const readingSchema = z

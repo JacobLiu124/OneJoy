@@ -2,6 +2,7 @@ import { BookOpen, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ContentMenu } from "@/components/ContentMenu";
+import { QuotedText } from "@/components/QuotedText";
 import { ReactionButton } from "@/components/ReactionButton";
 import { formatTime } from "@/lib/format";
 import type { FeedPost } from "@/lib/types";
@@ -33,7 +34,7 @@ export function PostCard({
         <header className="flex items-start justify-between gap-2">
           <p className="min-w-0 text-sm leading-tight">
             <span className="font-bold">{post.author_display_name}</span>{" "}
-            <span className="text-muted">@{post.author_username}</span>
+            <span className="text-muted wrap-anywhere">@{post.author_username}</span>
             <span className="text-muted block text-xs">
               {formatTime(post.created_at, timeZone)}
               {post.edited_at && ", edited"}
@@ -61,8 +62,6 @@ export function PostCard({
               kind: post.kind,
               title: post.title,
               body: post.body,
-              verseRef: post.verse_ref,
-              verseText: post.verse_text,
             }}
             isAuthor={post.author_id === viewerId}
             canModerate={Boolean(post.can_moderate)}
@@ -81,16 +80,12 @@ export function PostCard({
         {(!removed || post.can_moderate) && (
           <div className={`mt-2 space-y-2 ${removed ? "opacity-60" : ""}`}>
             {post.title && <h3 className="font-bold">{post.title}</h3>}
-            {post.verse_text && (
-              <blockquote>
-                <p className="font-scripture text-[1.0625rem] leading-relaxed">
-                  &ldquo;{post.verse_text}&rdquo;
-                </p>
-                {post.verse_ref && <p className="text-muted mt-1 text-sm">{post.verse_ref}</p>}
-              </blockquote>
-            )}
-            {!post.verse_text && post.verse_ref && <p className="text-muted text-sm">{post.verse_ref}</p>}
-            {post.body && <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>}
+            {post.body &&
+              (post.kind === "reading" ? (
+                <QuotedText text={post.body} className="leading-relaxed whitespace-pre-wrap" />
+              ) : (
+                <p className="leading-relaxed whitespace-pre-wrap">{post.body}</p>
+              ))}
           </div>
         )}
 

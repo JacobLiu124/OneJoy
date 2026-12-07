@@ -17,7 +17,8 @@ OneJoy is a companion for reading a **paper Bible**. Read whatever you're readin
 - **Log Read:** one tap counts the day; name what you read and it fills in **Your Bible** (all 66 books, chapter by chapter).
 - **Weekly streaks:** set a goal like "3 days a week". A week counts when you hit it, so missing a day doesn't break the habit.
 - **Groups:** public or private, tagged with a Protestant denomination, joined by invite link (private) or freely (public). Owners and admins manage members.
-- **Posts:** reading reflections (with a verse you type yourself), plus general posts like prayer requests in groups. Comments and 🙏 reactions.
+- **Posts:** reading reflections, plus general posts like prayer requests in groups. Comments and 🙏 reactions.
+- **Scripture quotes:** type `@john3:16` in a reflection to quote a passage. Quotes are checked with YouVersion before saving, open YouVersion's NIV card when tapped, and the verse text is never stored.
 - **Global thread:** what everyone shares each day (one reflection per person per day), with a browsable archive.
 - **Moderation:** visible rules, reporting, a moderation queue, remove / warn / mute (1 or 7 days) / ban, blocking, a newcomer "slow mode" and an action log.
 - **Read-only demo account** so visitors can look around without signing up.

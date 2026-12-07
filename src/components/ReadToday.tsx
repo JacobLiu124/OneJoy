@@ -285,7 +285,7 @@ function ReadingForm({
           <ShareTo groups={groups} defaults={[defaultDestination]} globalUsed={sharedGlobalToday} />
         </div>
         <div className="sm:col-span-2">
-          <Field label="Your reflection (optional)">
+          <Field label="Your reflection (optional)" hint="Quote a passage with @, like @john3:16.">
             <Textarea
               ref={bodyRef}
               name="body"
@@ -296,18 +296,6 @@ function ReadingForm({
             />
           </Field>
         </div>
-        <Field label="Scripture (optional)">
-          <Input
-            name="verseRef"
-            maxLength={60}
-            placeholder="JHN 5:8"
-            autoComplete="off"
-            className="font-mono text-sm"
-          />
-        </Field>
-        <Field label="Words of the verse (optional)">
-          <Input name="verseText" maxLength={500} placeholder="Type it from your Bible." autoComplete="off" />
-        </Field>
       </div>
       <FormError message={error} />
       <div className="flex flex-wrap items-center justify-between gap-3">

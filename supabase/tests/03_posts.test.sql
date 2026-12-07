@@ -29,13 +29,13 @@ update public.group_members set joined_at = now() - interval '10 days';
 
 -- reading post rules
 select tests.act_as(tests.uid('mem'));
-select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null) $$,
+select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi') $$,
   'P0001', 'no_reference', 'a reading post must say what was read');
-select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null, 'Psalm 23') $$,
+select throws_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', 'Psalm 23') $$,
   'P0001', 'not_checked_in', 'reading post requires check-in');
 select public.check_in();
 select is((select count(*)::int from public.create_reading_post(
-           array[(select priv from ids), (select pub from ids)], true, 'The Lord is my shepherd', 'Psalm 23:1', 'The Lord is my shepherd', 'Psalm 23')),
+           array[(select priv from ids), (select pub from ids)], true, 'The Lord is my shepherd', 'Psalm 23')),
   3, 'one reading post per destination');
 select is((select reference from public.feed_posts where group_id is null and author_id = auth.uid() limit 1), 'Psalm 23',
   'reading post tagged with what was read');

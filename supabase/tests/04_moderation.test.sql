@@ -84,9 +84,9 @@ select public.ban_user(null, tests.uid('mem'), 'abuse');
 reset role;
 select tests.act_as(tests.uid('mem'));
 select public.check_in();
-select throws_ok($$ select public.create_reading_post('{}', true, 'hi', null, null, 'John 1') $$, 'P0001', 'banned',
+select throws_ok($$ select public.create_reading_post('{}', true, 'hi', 'John 1') $$, 'P0001', 'banned',
   'globally banned user cannot post to the global thread');
-select lives_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', null, null, 'John 1') $$,
+select lives_ok($$ select public.create_reading_post(array[(select priv from ids)], false, 'hi', 'John 1') $$,
   'globally banned user can still post in their groups');
 
 -- site admin deletes a public group

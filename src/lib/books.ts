@@ -78,7 +78,7 @@ export function isValidChapter(book: string, chapter: number): boolean {
 }
 
 // Standard three-character book codes (as in USFM), in canon order, for thumb-index tabs.
-const TABS =
+export const USFM_CODES =
   "GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB PSA PRO ECC SNG ISA JER LAM EZK DAN HOS JOL AMO OBA JON MIC NAM HAB ZEP HAG ZEC MAL MAT MRK LUK JHN ACT ROM 1CO 2CO GAL EPH PHP COL 1TH 2TH 1TI 2TI TIT PHM HEB JAS 1PE 2PE 1JN 2JN 3JN JUD REV".split(
     " ",
   );
@@ -86,5 +86,5 @@ const TABS =
 /** "John" → "JHN", "1 John" → "1JN". Unknown names fall back to their first three letters. */
 export function bookTab(book: string): string {
   const i = BOOKS.findIndex((b) => b.name === book);
-  return i >= 0 ? TABS[i] : book.replace(/\s+/g, "").slice(0, 3).toUpperCase();
+  return i >= 0 ? USFM_CODES[i] : book.replace(/\s+/g, "").slice(0, 3).toUpperCase();
 }
