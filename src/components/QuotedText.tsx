@@ -2,8 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
-import { LinkButton } from "@/components/ui";
 import { chapterLabel, chapterUrl, splitQuoted } from "@/lib/quotes";
+
+// YouVersion's card colours (its --yv-card: gray-2 light, gray-45 dark), so the pop-up and the
+// Read More strip under the card read as one box. The card itself can't hold our button: it's sealed
+// in a Shadow DOM with no slot for one.
+const CARD = "bg-[#fcfafa] border-[#edebeb] dark:bg-[#232121] dark:border-[#353333]";
+const CARD_BUTTON =
+  "bg-[#edebeb] text-[#121212] hover:bg-[#dddbdb] dark:bg-[#353333] dark:text-[#fcfafa] dark:hover:bg-[#474545]";
 
 // YouVersion's package only loads once someone opens a quote.
 const PassageCard = dynamic(() => import("@/components/PassageCard"), {
@@ -78,21 +84,20 @@ export function QuotedText({ text, className }: { text: string; className?: stri
           role="dialog"
           aria-label={open.label}
           style={{ left: open.left, top: open.top }}
-          className="border-line bg-surface absolute z-30 w-[min(24rem,100%)] overflow-hidden rounded-xl border shadow-lg"
+          className={`${CARD} absolute z-30 w-[min(24rem,100%)] overflow-hidden rounded-2xl border shadow-lg`}
         >
           <PassageCard key={open.id} id={open.id} />
-          <div className="border-line flex justify-end border-t p-2">
-            <LinkButton
+          <div className="-mt-2 flex justify-end px-6 pb-5">
+            <a
               href={chapterUrl(open.id)}
               target="_blank"
               rel="noopener noreferrer"
-              variant="secondary"
-              className="min-h-9 px-4"
+              className={`${CARD_BUTTON} focus-visible:outline-accent inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold tracking-wide transition`}
             >
               Read More
               <span className="sr-only">: {chapterLabel(open.id)} on YouVersion (opens in a new tab)</span>
               <span aria-hidden="true">↗</span>
-            </LinkButton>
+            </a>
           </div>
         </div>
       )}
