@@ -3,7 +3,8 @@ import { refresh } from "next/cache";
 import { friendlyError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 
-export type ActionResult = { ok?: boolean; error?: string } | undefined;
+/** `problems` lists what to fix under the error, e.g. every bad @ quote. */
+export type ActionResult = { ok?: boolean; error?: string; problems?: string[] } | undefined;
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /** Runs a database call from a Server Action, maps errors to friendly copy and refreshes the page. */

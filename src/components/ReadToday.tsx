@@ -218,12 +218,14 @@ function ReadingForm({
 }) {
   const [saving, startSaving] = useTransition();
   const [error, setError] = useState<string>();
+  const [problems, setProblems] = useState<string[]>();
   const [hasReflection, setHasReflection] = useState(false);
 
   // Submitted from onSubmit and called directly, so an error doesn't wipe what was typed.
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(undefined);
+    setProblems(undefined);
     const form = e.currentTarget;
     const data = new FormData(form);
     const reading = String(data.get("readRef") ?? "").trim();
@@ -234,7 +236,10 @@ function ReadingForm({
         .filter(Boolean);
       startSaving(async () => {
         const result = await createReadingPostAction(undefined, data);
-        if (result?.error) return setError(result.error);
+        if (result?.error) {
+          setError(result.error);
+          return setProblems(result.problems);
+        }
         form.reset();
         setHasReflection(false);
         onDone(`Saved and shared to ${names.join(", ")}.`);
@@ -297,7 +302,7 @@ function ReadingForm({
           </Field>
         </div>
       </div>
-      <FormError message={error} />
+      <FormError message={error} items={problems} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           disabled={pending || readOnly}

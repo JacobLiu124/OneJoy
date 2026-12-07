@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 const { prepareQuotedBody } = await import("@/lib/youversion");
 
 const CHECK_FAILED = "We couldn't check your quote right now, try again in a moment.";
+const FIX = "These quotes need fixing:";
 let fetchMock: ReturnType<typeof vi.fn>;
 
 const respond = (status: number) => new Response(status === 200 ? "{}" : "x", { status });
@@ -36,7 +37,10 @@ describe("prepareQuotedBody", () => {
 
   test("a passage YouVersion can't find is named", async () => {
     fetchMock.mockImplementation(async () => respond(404));
-    expect(await prepareQuotedBody("@john3:99")).toEqual({ error: "We couldn't find John 3:99." });
+    expect(await prepareQuotedBody("@john3:99")).toEqual({
+      error: FIX,
+      problems: ["@john3:99 — John 3:99 isn't in the NIV."],
+    });
   });
 
   test.each([403, 429, 500])("YouVersion answering %i means we couldn't check", async (status) => {
@@ -70,7 +74,33 @@ describe("prepareQuotedBody", () => {
 
   test("not-found wins over a failed check", async () => {
     fetchMock.mockImplementation(async (url: string) => respond(url.endsWith("JHN.3.99") ? 404 : 500));
-    expect(await prepareQuotedBody("@rom8:28 @john3:99")).toEqual({ error: "We couldn't find John 3:99." });
+    expect(await prepareQuotedBody("@rom8:28 @john3:99")).toEqual({
+      error: FIX,
+      problems: ["@john3:99 — John 3:99 isn't in the NIV."],
+    });
+  });
+
+  test("every bad quote is listed in the order it was typed", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      respond(/JHN\.3\.99|ROM\.8\.99/.test(url) ? 404 : 200),
+    );
+    expect(await prepareQuotedBody("@rom8:99 @gen1 @john22 @john3:99 @xyz3:1")).toEqual({
+      error: FIX,
+      problems: [
+        "@rom8:99 — Romans 8:99 isn't in the NIV.",
+        "@john22 — John has 21 chapters.",
+        "@john3:99 — John 3:99 isn't in the NIV.",
+        "@xyz3:1 — we don't know that book.",
+      ],
+    });
+  });
+
+  test("the list stops at 10", async () => {
+    const twelve = Array.from({ length: 12 }, (_, i) => `@john${22 + i}`).join(" ");
+    const result = await prepareQuotedBody(twelve);
+    expect(result).toMatchObject({ error: FIX });
+    expect("problems" in result && result.problems).toHaveLength(10);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("the same passage twice is checked once", async () => {
@@ -78,20 +108,35 @@ describe("prepareQuotedBody", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test("at most 5 quotes per post", async () => {
-    const six = "@gen1 @exo1 @lev1 @num1 @deu1 @jos1";
-    expect(await prepareQuotedBody(six)).toEqual({ error: "Up to 5 quotes per post." });
+  test("up to 10 quotes per post", async () => {
+    const books = ["gen", "exo", "lev", "num", "deu", "jos", "jdg", "rut", "1sa", "2sa", "1ki"];
+    expect(
+      await prepareQuotedBody(
+        books
+          .slice(0, 10)
+          .map((b) => `@${b}1`)
+          .join(" "),
+      ),
+    ).toHaveProperty("body");
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    fetchMock.mockClear();
+    expect(await prepareQuotedBody(books.map((b) => `@${b}1`).join(" "))).toEqual({
+      error: "Up to 10 quotes per post.",
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("the tidied reflection must still fit in 1000 characters", async () => {
+  test("the tidied post must still fit in 1000 characters", async () => {
     const body = "a".repeat(991) + " @1co13:4";
     expect(body.length).toBe(1000);
-    expect(await prepareQuotedBody(body)).toEqual({ error: "Keep your reflection to 1000 characters." });
+    expect(await prepareQuotedBody(body)).toEqual({ error: "Keep your post to 1000 characters." });
   });
 
   test("a bad quote is reported before any check", async () => {
-    expect(await prepareQuotedBody("@john22")).toEqual({ error: "John has 21 chapters." });
+    expect(await prepareQuotedBody("@john22")).toEqual({
+      error: FIX,
+      problems: ["@john22 — John has 21 chapters."],
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -104,7 +149,10 @@ describe("prepareQuotedBody", () => {
     vi.stubEnv("NEXT_PUBLIC_YOUVERSION_APP_KEY", "");
     vi.stubEnv("YOUVERSION_FAKE", "1");
     expect(await prepareQuotedBody("@john3:16")).toEqual({ body: "@JHN.3.16" });
-    expect(await prepareQuotedBody("@john3:177")).toEqual({ error: "We couldn't find John 3:177." });
+    expect(await prepareQuotedBody("@john3:177")).toEqual({
+      error: FIX,
+      problems: ["@john3:177 — John 3:177 isn't in the NIV."],
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

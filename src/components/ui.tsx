@@ -64,12 +64,30 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export function FormError({ message }: { message?: string | null }) {
+/** An error line, with an optional bulleted list of what to fix under it (every bad @ quote, say). */
+export function FormError({ message, items }: { message?: string | null; items?: string[] }) {
   if (!message) return null;
+  if (!items?.length) {
+    return (
+      <p role="alert" className="text-danger text-sm font-medium">
+        {message}
+      </p>
+    );
+  }
   return (
-    <p role="alert" className="text-danger text-sm font-medium">
-      {message}
-    </p>
+    <div
+      role="alert"
+      className="border-danger/40 bg-danger/5 text-danger rounded-lg border px-3 py-2 text-sm"
+    >
+      <p className="font-medium">{message}</p>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5">
+        {items.map((item, i) => (
+          <li key={i} className="wrap-anywhere">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

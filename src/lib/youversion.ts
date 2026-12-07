@@ -1,15 +1,21 @@
 import "server-only";
-import { NIV_VERSION_ID, normaliseQuotes, quoteLabel } from "./quotes";
+import { NIV_VERSION_ID, findQuotes, notInNiv, tidyQuotes, type QuoteProblem } from "./quotes";
 
 const API = "https://api.youversion.com/v1";
-const MAX_QUOTES = 5;
+const MAX_QUOTES = 10;
+// However many quotes are wrong, the list under the box shows at most this many.
+const MAX_PROBLEMS = 10;
 const MAX_BODY = 1000;
 // Psalm 119 has the most verses of any chapter.
 const MAX_VERSE = 176;
 // Give up on a slow YouVersion so posting shows an error instead of hanging.
 const CHECK_TIMEOUT_MS = 5000;
 
+/** Heading for the list of quotes that stopped a post. */
+export const QUOTES_NEED_FIXING = "These quotes need fixing:";
+
 type Check = "ok" | "missing" | "failed";
+export type PreparedBody = { body: string } | { error: string; problems?: string[] };
 
 async function checkWithYouVersion(id: string, key: string): Promise<Check> {
   try {
@@ -34,26 +40,43 @@ function checkFake(id: string): Check {
 
 /**
  * Tidies the @ quotes in a post body and checks each passage exists in the NIV before it's saved.
- * Returns the body to save, or the error to show.
+ * Returns the body to save, or the error to show: for bad quotes, every one of them (up to 10) in
+ * the order they were typed.
  */
-export async function prepareQuotedBody(body: string): Promise<{ body: string } | { error: string }> {
-  const normalised = normaliseQuotes(body);
-  if ("error" in normalised) return normalised;
-  const { text, ids } = normalised;
+export async function prepareQuotedBody(body: string): Promise<PreparedBody> {
+  const { quotes, problems } = findQuotes(body);
   // Tidying makes quotes longer (`@jn3` → `@JHN.3`), so check the length that gets saved.
-  if (text.length > MAX_BODY) return { error: `Keep your reflection to ${MAX_BODY} characters.` };
-  if (ids.length === 0) return { body: text };
+  const text = tidyQuotes(body, quotes);
+  if (text.length > MAX_BODY) return { error: `Keep your post to ${MAX_BODY} characters.` };
+  const ids = [...new Set(quotes.map((q) => q.id))];
   if (ids.length > MAX_QUOTES) return { error: `Up to ${MAX_QUOTES} quotes per post.` };
 
-  const key = process.env.NEXT_PUBLIC_YOUVERSION_APP_KEY ?? "";
-  const fake = process.env.YOUVERSION_FAKE === "1" && process.env.VERCEL_ENV !== "production";
-  if (!fake && !key) return { error: "Quotes aren't set up yet." };
-
-  const results = await Promise.all(ids.map((id) => (fake ? checkFake(id) : checkWithYouVersion(id, key))));
-  const missing = ids.find((_, i) => results[i] === "missing");
-  if (missing) return { error: `We couldn't find ${quoteLabel(missing)}.` };
-  if (results.includes("failed")) {
-    return { error: "We couldn't check your quote right now, try again in a moment." };
+  let failed = false;
+  if (ids.length > 0) {
+    const key = process.env.NEXT_PUBLIC_YOUVERSION_APP_KEY ?? "";
+    const fake = process.env.YOUVERSION_FAKE === "1" && process.env.VERCEL_ENV !== "production";
+    if (!fake && !key) return { error: "Quotes aren't set up yet." };
+    // Only ask YouVersion when the list could still have room for what it finds.
+    if (problems.length < MAX_PROBLEMS) {
+      const results = await Promise.all(
+        ids.map((id) => (fake ? checkFake(id) : checkWithYouVersion(id, key))),
+      );
+      const missing = new Set(ids.filter((_, i) => results[i] === "missing"));
+      // Name a missing passage once, where it was first typed.
+      const named = new Set<string>();
+      for (const q of quotes) {
+        if (!missing.has(q.id) || named.has(q.id)) continue;
+        named.add(q.id);
+        problems.push({ start: q.start, message: `${q.raw} — ${notInNiv(q.id)}` } satisfies QuoteProblem);
+      }
+      failed = results.includes("failed");
+    }
   }
+
+  if (problems.length) {
+    const ordered = problems.sort((a, b) => a.start - b.start).slice(0, MAX_PROBLEMS);
+    return { error: QUOTES_NEED_FIXING, problems: ordered.map((p) => p.message) };
+  }
+  if (failed) return { error: "We couldn't check your quote right now, try again in a moment." };
   return { body: text };
 }
