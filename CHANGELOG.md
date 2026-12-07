@@ -10,6 +10,20 @@ All notable changes to OneJoy are documented here. The format follows
 
 - Engineering setup: CI on every pull request, Dependabot, issue and pull request templates, CODEOWNERS,
   contributing guide, security policy, architecture decision records, Prettier and EditorConfig.
+- Scripture quotes: type `@` and a passage (`@john3:16`, `@JHN3:16`) in a reflection. Each quote is
+  checked with YouVersion (NIV) before saving and opens YouVersion's card when tapped.
+- Security headers on every page (no framing by other sites, nosniff, referrer and permissions policies).
+
+### Changed
+
+- Reading reflections no longer have Scripture and Words of the verse boxes; migration 15 moves any
+  typed verse into the post text and drops those columns.
+
+### Fixed
+
+- `/auth/sign-out` only clears a session whose account is gone, so another site can't sign you out.
+- Unexpected errors behind "Something went wrong" are now logged on the server.
+- Long usernames wrap on phones instead of spilling out of the post.
 
 ## [0.1.0] - 2026-11-24
 
