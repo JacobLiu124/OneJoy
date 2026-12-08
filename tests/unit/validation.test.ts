@@ -6,12 +6,13 @@ import {
   readingEditSchema,
   readingPostSchema,
   readingSchema,
+  resetPasswordSchema,
   signUpSchema,
 } from "@/lib/validation";
 
 const goodSignUp = {
   email: "ann@example.com",
-  password: "longenough",
+  password: "long-enough",
   username: "ann_1",
   displayName: "Ann",
   ageConfirmed: "on",
@@ -33,7 +34,24 @@ describe("signUpSchema", () => {
     expect(r.error?.issues[0].message).toBe("You must be 16 or older and agree to the terms.");
   });
   test("requires an 8+ character password", () => {
-    expect(signUpSchema.safeParse({ ...goodSignUp, password: "short" }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...goodSignUp, password: "sh!rt" }).success).toBe(false);
+  });
+  test("requires a symbol in the password", () => {
+    const r = signUpSchema.safeParse({ ...goodSignUp, password: "longenough1" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("Include at least one symbol, like ! ? # or @.");
+  });
+  test("any non-letter, non-number counts as a symbol, but a space or an accented letter doesn't", () => {
+    for (const p of ["grace-and-peace", "grace_and_peace", "grace.and.peace", "grace&peace1"]) {
+      expect(signUpSchema.safeParse({ ...goodSignUp, password: p }).success).toBe(true);
+    }
+    for (const p of ["grace and peace", "élévation123"]) {
+      expect(signUpSchema.safeParse({ ...goodSignUp, password: p }).success).toBe(false);
+    }
+  });
+  test("reset uses the same rule", () => {
+    expect(resetPasswordSchema.safeParse({ password: "longenough1" }).success).toBe(false);
+    expect(resetPasswordSchema.safeParse({ password: "long-enough1" }).success).toBe(true);
   });
 });
 

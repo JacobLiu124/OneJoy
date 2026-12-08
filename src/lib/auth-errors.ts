@@ -21,6 +21,17 @@ export function signUpErrorMessage(error: AuthErrorLike): string {
   return "We couldn't create your account just now. Please try again.";
 }
 
+/** Friendly copy for a failed password reset. */
+export function resetErrorMessage(error: AuthErrorLike): string {
+  if (has(error, "same_password", /different from the old/i))
+    return "Choose a password different from your old one.";
+  if (has(error, "weak_password", /password should/i)) return "Choose a stronger password.";
+  if (has(error, "over_request_rate_limit", /request rate limit/i)) {
+    return "Too many attempts. Wait a minute and try again.";
+  }
+  return "We couldn't save your new password just now. Please try again.";
+}
+
 /** Friendly copy for a failed sign-in. Wrong email and wrong password stay indistinguishable. */
 export function signInErrorMessage(error: AuthErrorLike): string {
   if (has(error, "email_not_confirmed", /email not confirmed/i)) {

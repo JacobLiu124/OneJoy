@@ -39,7 +39,7 @@ export default function Privacy() {
         </ul>
         <p>
           Passwords are handled by our sign-in provider, Supabase Auth, which stores only a scrambled (hashed)
-          version.
+          version. We never store or send your password anywhere else.
         </p>
       </Section>
 
