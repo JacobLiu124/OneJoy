@@ -38,7 +38,8 @@ export default function Terms() {
         <p>
           What you write stays yours. By posting it, you let OneJoy store it and show it to the people
           it&apos;s meant for: your group, or everyone signed in if you post to a public group or the global
-          thread. That permission ends when you delete the post or your account.
+          thread. That permission ends when you delete the post or your account, except that a copy of a
+          reported post or comment is kept with the report so moderation can be reviewed.
         </p>
         <p>Please don&apos;t post anything that:</p>
         <ul className="list-disc space-y-1 pl-6">
@@ -55,9 +56,9 @@ export default function Terms() {
 
       <Section title="Moderation">
         <p>
-          You can report a post, comment or person. Group owners and moderators, and we, may remove content or
-          limit, suspend or close accounts that break these terms. We try to be fair, but we can&apos;t
-          promise to catch everything.
+          You can report a post or comment, and block people you don&apos;t want to hear from. Group owners
+          and moderators, and we, may remove content or limit, suspend or close accounts that break these
+          terms. We try to be fair, but we can&apos;t promise to catch everything.
         </p>
       </Section>
 

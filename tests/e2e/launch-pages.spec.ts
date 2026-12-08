@@ -100,3 +100,12 @@ test("the landing page points link previews at the share image", async ({ page }
     /twitter-image/,
   );
 });
+
+test("the legal pages say what moderation records keep after deletion", async ({ page }) => {
+  await page.goto("/privacy");
+  await expect(page.locator("main")).toContainText("usernames involved and a copy of the reported text");
+  await page.goto("/terms");
+  const terms = page.locator("main");
+  await expect(terms).toContainText("copy of a reported post or comment");
+  await expect(terms).not.toContainText("post, comment or person");
+});

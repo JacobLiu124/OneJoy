@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { e2eThrowEnabled } from "@/lib/site";
 
 // /auth/confirm is where the emailed confirmation link lands, before the person has a session.
 const PUBLIC_PATHS = [
@@ -18,7 +19,7 @@ const PUBLIC_PATHS = [
   "/opengraph-image",
   "/twitter-image",
   // A page that crashes on purpose, for the error-page e2e test only.
-  ...(process.env.E2E_THROW === "1" ? ["/e2e-throw"] : []),
+  ...(e2eThrowEnabled() ? ["/e2e-throw"] : []),
 ];
 const AUTH_PAGES = ["/", "/sign-in", "/sign-up", "/forgot-password"];
 
