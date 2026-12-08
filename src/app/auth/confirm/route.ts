@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
   // Supabase adds `error` when the link itself was bad (expired or already used). Otherwise the email
   // was confirmed but the code exchange failed, usually because the link was opened in a different
   // browser, so signing in by hand works.
+  if (type === "recovery") return NextResponse.redirect(new URL("/forgot-password?expired=1", request.url));
   const result = code && !params.get("error") ? "1" : "failed";
   return NextResponse.redirect(new URL(`/sign-in?confirmed=${result}`, request.url));
 }

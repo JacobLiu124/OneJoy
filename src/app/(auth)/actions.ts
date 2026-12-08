@@ -3,10 +3,17 @@
 import { redirect } from "next/navigation";
 import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
 import { leakedPasswordError } from "@/lib/pwned";
+import { EXPIRED_MESSAGE, isRecoverySession } from "@/lib/recovery";
 import { safeNext } from "@/lib/safe-next";
 import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
-import { firstIssue, forgotPasswordSchema, signInSchema, signUpSchema } from "@/lib/validation";
+import {
+  firstIssue,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+  signUpSchema,
+} from "@/lib/validation";
 
 export type AuthState = { error?: string; checkEmail?: string } | undefined;
 
@@ -64,6 +71,30 @@ export async function requestPasswordReset(_: AuthState, formData: FormData): Pr
   });
   if (error) console.error("reset request failed:", error.code ?? error.status, error.message);
   return { checkEmail: email };
+}
+
+/**
+ * Sets a new password, but only for a session that came from the reset link (checked again here, not
+ * just on the page). Then signs out every other device, in case someone else was in the account.
+ */
+export async function resetPassword(_: AuthState, formData: FormData): Promise<AuthState> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!isRecoverySession(data?.claims)) return { error: EXPIRED_MESSAGE };
+
+  const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const { password } = parsed.data;
+  const leaked = await leakedPasswordError(password);
+  if (leaked) return { error: leaked };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    console.error("password reset failed:", error.code ?? error.status, error.message);
+    return { error: signUpErrorMessage(error) };
+  }
+  await supabase.auth.signOut({ scope: "others" });
+  redirect("/today");
 }
 
 export async function signInDemo(): Promise<AuthState> {

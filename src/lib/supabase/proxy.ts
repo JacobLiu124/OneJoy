@@ -7,6 +7,8 @@ const PUBLIC_PATHS = [
   "/sign-in",
   "/sign-up",
   "/forgot-password",
+  // Signed out, it says the link expired; the page itself checks the session came from a reset link.
+  "/reset-password",
   "/privacy",
   "/terms",
   "/auth/confirm",

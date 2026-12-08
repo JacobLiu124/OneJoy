@@ -7,7 +7,7 @@ import { type FormEvent, startTransition, useActionState, useState, useSyncExter
 import { Button, Field, FormError, Input } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH, passwordStrength } from "@/lib/password";
 import { EXPIRED_MESSAGE, RESET_SENT_MESSAGE } from "@/lib/recovery";
-import { requestPasswordReset, signIn, signInDemo, signUp } from "./actions";
+import { requestPasswordReset, resetPassword, signIn, signInDemo, signUp } from "./actions";
 
 const noopSubscribe = () => () => {};
 
@@ -127,14 +127,14 @@ const METER = {
   strong: { bars: 3, colour: "bg-done", text: "text-muted" },
 } as const;
 
-function NewPasswordField() {
+function NewPasswordField({ label = "Password" }: { label?: string }) {
   const [password, setPassword] = useState("");
   const strength = passwordStrength(password);
   const meter = strength && METER[strength.level];
   return (
     <div className="space-y-1.5">
       <label htmlFor="new-password" className="block text-sm font-semibold">
-        Password
+        {label}
       </label>
       <Input
         id="new-password"
@@ -223,6 +223,19 @@ export function ForgotPasswordForm() {
           Sign in
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm() {
+  const [state, action, pending] = useActionState(resetPassword, undefined);
+  return (
+    <form onSubmit={submitKeepingValues(action)} className="space-y-4">
+      <NewPasswordField label="New password" />
+      <FormError message={state?.error} />
+      <Button className="w-full" disabled={pending}>
+        {pending ? "Saving…" : "Save new password"}
+      </Button>
     </form>
   );
 }
