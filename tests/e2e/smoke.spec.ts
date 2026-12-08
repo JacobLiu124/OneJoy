@@ -211,7 +211,7 @@ test("private group: hidden from outsiders until they use an invite", async ({ b
   const friend = await signUp(browser, "Fern");
   await friend.goto(groupUrl);
   await expect(friend.getByText(secret)).toHaveCount(0);
-  await expect(friend.getByText("This page could not be found.")).toBeVisible();
+  await expect(friend.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
 
   await friend.goto(invite!);
   await friend.getByRole("button", { name: "Join group" }).click();
