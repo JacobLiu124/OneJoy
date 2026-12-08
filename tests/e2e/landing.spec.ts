@@ -124,9 +124,17 @@ test("reduced motion: the hero holds still and the Psalm 23 highlight is drawn",
   const h1 = page.getByRole("heading", { level: 1 });
   expect(await h1.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
   await toStep(page, "Open your own Bible.");
+  // Reaching the step replays its scene, so for a moment the old copy is still fading out:
+  // every copy on screen must have the highlight drawn.
   await expect
-    .poll(() => page.locator(".lp-pen").evaluate((el) => getComputedStyle(el).backgroundSize))
-    .toBe("100% 80%");
+    .poll(() =>
+      page.locator(".lp-pen").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundSize)),
+    )
+    .toEqual(expect.arrayContaining(["100% 80%"]));
+  const sizes = await page
+    .locator(".lp-pen")
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundSize));
+  expect(sizes.every((s) => s === "100% 80%")).toBe(true);
 });
 
 test("a scene you leave stops at once", async ({ page }) => {
