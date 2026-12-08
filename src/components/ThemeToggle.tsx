@@ -33,8 +33,9 @@ function choose(t: Theme) {
 /** The theme actually showing, whatever was chosen. */
 const shown = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
-/** One round button that flips light and dark, for tight headers like the landing page's. */
-function IconToggle() {
+/** One button that flips light and dark: round for tight headers like the landing page's, or a
+ * full-width pill for the folded sidebar, matching the text-size buttons beside it. */
+function IconToggle({ rail = false }: { rail?: boolean }) {
   const now = useSyncExternalStore(subscribe, shown, () => "light" as const);
   const next = now === "dark" ? "light" : "dark";
   const Icon = now === "dark" ? Sun : Moon;
@@ -43,7 +44,12 @@ function IconToggle() {
       type="button"
       onClick={() => choose(next)}
       aria-label={`Switch to ${next} mode`}
-      className="border-line text-ink hover:bg-wash grid size-11 shrink-0 place-items-center rounded-full border transition"
+      title={`Switch to ${next} mode`}
+      className={
+        rail
+          ? "grid min-h-10 w-full place-items-center rounded-2xl bg-black/10 transition-colors hover:bg-black/15 dark:bg-white/5 dark:hover:bg-white/10"
+          : "border-line text-ink hover:bg-wash grid size-11 shrink-0 place-items-center rounded-full border transition"
+      }
     >
       <Icon size={18} aria-hidden />
     </button>
@@ -52,11 +58,12 @@ function IconToggle() {
 
 /**
  * Light / Dark / System. `rail` is the compact version that sits at the foot of the sidebar; `icon`
- * is a single light/dark button.
+ * is a single light/dark button, and `railIcon` is that button for the folded sidebar.
  */
-export function ThemeToggle({ variant = "default" }: { variant?: "default" | "rail" | "icon" }) {
+export function ThemeToggle({ variant = "default" }: { variant?: "default" | "rail" | "icon" | "railIcon" }) {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
   if (variant === "icon") return <IconToggle />;
+  if (variant === "railIcon") return <IconToggle rail />;
   if (variant === "rail") {
     return (
       <div

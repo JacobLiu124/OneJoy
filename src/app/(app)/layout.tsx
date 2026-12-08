@@ -46,8 +46,8 @@ async function Me() {
   if (!viewer) return null;
   const { profile } = viewer;
   return (
-    <Link href="/profile" className="flex min-w-0 items-center gap-2.5 text-sm">
-      <Avatar name={profile.display_name} seed={profile.username} size={34} />
+    <Link href="/profile" className="rail-collapsed:justify-center flex min-w-0 items-center gap-2.5 text-sm">
+      <Avatar name={profile.display_name} seed={profile.username} size={34} scales />
       <span className="rail-collapsed:sr-only min-w-0">
         <span className="block truncate font-semibold">{profile.display_name}</span>
         <span className="block truncate font-mono text-[0.6875rem] opacity-70">@{profile.username}</span>
@@ -79,10 +79,19 @@ async function Notices() {
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1">
-      {/* Desktop: the yellow thumb-index sidebar */}
+      {/* Holds the sidebar's place in the layout; the sidebar itself is fixed to the window. */}
+      <div
+        aria-hidden
+        data-fixed-size
+        className="rail-collapsed:w-[5.5rem] hidden w-60 shrink-0 transition-[width] duration-300 lg:block"
+      />
+      {/* Desktop: the yellow thumb-index sidebar. Fixed, not sticky, so it stays full height even when
+          something (a passage popup, say) hangs below the page and the window scrolls past the layout.
+          data-fixed-size keeps it one size at every text size (see globals.css). */}
       <aside
         id="app-sidebar"
-        className="bg-rail text-rail-ink dark:border-line rail-collapsed:w-[5.5rem] sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-7 overflow-x-hidden overflow-y-auto py-6 pl-4 transition-[width] duration-300 lg:flex dark:border-r"
+        data-fixed-size
+        className="bg-rail text-rail-ink dark:border-line rail-collapsed:w-[5.5rem] fixed inset-y-0 left-0 hidden w-60 flex-col gap-7 overflow-x-hidden overflow-y-auto py-6 pl-4 transition-[width] duration-300 lg:flex dark:border-r"
       >
         <Logo
           href="/today"
@@ -107,6 +116,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               Appearance
             </span>
             <ThemeToggle variant="rail" />
+          </div>
+          {/* Folded, one button flips light and dark in place of the three-way choice. */}
+          <div className="rail-collapsed:block hidden">
+            <ThemeToggle variant="railIcon" />
           </div>
           {/* Text size stays within reach when collapsed: wide screens with large text want both. */}
           <TextSizeRail />
