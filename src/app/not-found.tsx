@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { LinkButton } from "@/components/ui";
@@ -7,6 +8,8 @@ export const metadata = { title: "Page not found" };
 
 /** Signed in, the way back is Today; signed out, it's the landing page. Reads cookies, so it streams. */
 async function WayBack() {
+  // The session check compares token expiry with the clock, so it must run at request time.
+  await connection();
   const { data } = await (await createClient()).auth.getClaims();
   return data?.claims?.sub ? <Back href="/today" label="Go to Today" /> : <Back href="/" label="Go home" />;
 }
