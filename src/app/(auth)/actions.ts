@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
+import { after } from "next/server";
+import { resetErrorMessage, signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
 import { leakedPasswordError } from "@/lib/pwned";
 import { EXPIRED_MESSAGE, isRecoverySession } from "@/lib/recovery";
 import { safeNext } from "@/lib/safe-next";
@@ -66,10 +67,13 @@ export async function requestPasswordReset(_: AuthState, formData: FormData): Pr
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const email = parsed.data.email.toLowerCase();
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: new URL("/auth/confirm?next=/reset-password", siteUrl()).toString(),
+  // Sent after the reply, so a known account (which waits on the email) answers as fast as an unknown one.
+  after(async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL("/auth/confirm?next=/reset-password", siteUrl()).toString(),
+    });
+    if (error) console.error("reset request failed:", error.code ?? error.status, error.message);
   });
-  if (error) console.error("reset request failed:", error.code ?? error.status, error.message);
   return { checkEmail: email };
 }
 
@@ -80,7 +84,8 @@ export async function requestPasswordReset(_: AuthState, formData: FormData): Pr
 export async function resetPassword(_: AuthState, formData: FormData): Promise<AuthState> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!isRecoverySession(data?.claims)) return { error: EXPIRED_MESSAGE };
+  const { data: user } = data?.claims ? await supabase.auth.getUser() : { data: null };
+  if (!isRecoverySession(data?.claims, user?.user?.recovery_sent_at)) return { error: EXPIRED_MESSAGE };
 
   const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
@@ -91,7 +96,7 @@ export async function resetPassword(_: AuthState, formData: FormData): Promise<A
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {
     console.error("password reset failed:", error.code ?? error.status, error.message);
-    return { error: signUpErrorMessage(error) };
+    return { error: resetErrorMessage(error) };
   }
   await supabase.auth.signOut({ scope: "others" });
   redirect("/today");

@@ -144,3 +144,23 @@ test("reset refuses a leaked password", async ({ browser, page }) => {
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page.getByText("appeared in a data breach")).toBeVisible();
 });
+
+test("reopening a used reset link while signed in says it expired", async ({ browser, page }) => {
+  const { page: own, email } = await signUp(browser, "Zed");
+  await own.context().close();
+  await requestReset(page, email);
+  const link = await resetLink(email);
+  await page.goto(link);
+  await page.getByLabel("New password").fill("New-Pass-4567");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page).toHaveURL(/\/today$/);
+  await page.goto(link);
+  await expect(page.getByText(EXPIRED)).toBeVisible();
+});
+
+test("a signed-in person can ask for a reset link", async ({ browser }) => {
+  const { page } = await signUp(browser, "Ivy");
+  await page.goto("/forgot-password");
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+});

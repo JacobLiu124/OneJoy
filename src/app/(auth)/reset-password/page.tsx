@@ -12,8 +12,10 @@ export const metadata = { title: "Choose a new password" };
 async function ResetOrExpired() {
   // Both the session check and the 15-minute window read the clock, so this runs at request time.
   await connection();
-  const { data } = await (await createClient()).auth.getClaims();
-  if (isRecoverySession(data?.claims)) return <ResetPasswordForm />;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const { data: user } = data?.claims ? await supabase.auth.getUser() : { data: null };
+  if (isRecoverySession(data?.claims, user?.user?.recovery_sent_at)) return <ResetPasswordForm />;
   return (
     <div className="space-y-4">
       <p role="status">{EXPIRED_MESSAGE}</p>

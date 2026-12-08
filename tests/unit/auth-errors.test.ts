@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
+import { signInErrorMessage, signUpErrorMessage, resetErrorMessage } from "@/lib/auth-errors";
 
 describe("signUpErrorMessage", () => {
   test("email rate limit explains the likely cause instead of the raw error", () => {
@@ -44,5 +44,21 @@ describe("signInErrorMessage", () => {
     expect(signInErrorMessage({ code: "invalid_credentials", message: "Invalid login credentials" })).toBe(
       "Email or password is incorrect.",
     );
+  });
+});
+
+describe("resetErrorMessage", () => {
+  test("asks for a different password when it's the same as the old one", () => {
+    expect(resetErrorMessage({ code: "same_password" })).toBe(
+      "Choose a password different from your old one.",
+    );
+  });
+  test("never talks about creating an account", () => {
+    expect(resetErrorMessage({ message: "boom" })).toBe(
+      "We couldn't save your new password just now. Please try again.",
+    );
+  });
+  test("still explains a weak password", () => {
+    expect(resetErrorMessage({ code: "weak_password" })).toBe("Choose a stronger password.");
   });
 });
