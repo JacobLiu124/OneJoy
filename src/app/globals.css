@@ -25,6 +25,17 @@ html[data-text="130"] svg.lucide {
 html[data-text="150"] svg.lucide {
   zoom: 1.5;
 }
+/* The desktop sidebar (and the space it holds in the layout) keeps one size: only the page grows.
+   Everything in it is sized in rem, so zooming it back by the same step draws it exactly as at 100%. */
+html[data-text="115"] [data-fixed-size] {
+  zoom: 0.869565; /* 1 / 1.15 */
+}
+html[data-text="130"] [data-fixed-size] {
+  zoom: 0.769231; /* 1 / 1.3 */
+}
+html[data-text="150"] [data-fixed-size] {
+  zoom: 0.666667; /* 1 / 1.5 */
+}
 
 /*
  * OneJoy "Margin Notes" (docs/design/margin-notes-web.html).

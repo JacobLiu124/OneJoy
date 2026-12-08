@@ -17,22 +17,28 @@ function tintFor(key: string): string {
   return TINTS[h % TINTS.length];
 }
 
-/** Initials avatar. The tint is stable per person so friends are recognisable at a glance. */
+/**
+ * Initials avatar. The tint is stable per person so friends are recognisable at a glance. `size` is in
+ * pixels at normal text size; with `scales`, it grows and shrinks with the reader's text size.
+ */
 export function Avatar({
   name,
   seed,
   size = 36,
   ring = false,
+  scales = false,
 }: {
   name: string;
   seed: string;
   size?: number;
   ring?: boolean;
+  scales?: boolean;
 }) {
+  const px = (n: number) => (scales ? `${n / 16}rem` : n);
   return (
     <span
       aria-hidden
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.36) }}
+      style={{ width: px(size), height: px(size), fontSize: px(Math.round(size * 0.36)) }}
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${tintFor(seed)} ${ring ? "ring-bg ring-2" : ""}`}
     >
       {initials(name)}

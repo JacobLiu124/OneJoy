@@ -59,7 +59,7 @@ export function RailCollapse() {
       aria-controls="app-sidebar"
       onClick={() => setCollapsed(!collapsed)}
       title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-      className="hover:bg-rail-hover flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm transition-colors"
+      className="hover:bg-rail-hover rail-collapsed:justify-center flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm transition-colors"
     >
       <Icon size={18} aria-hidden />
       <span className="rail-collapsed:sr-only">{collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
@@ -67,7 +67,7 @@ export function RailCollapse() {
   );
 }
 
-/** A− A A+ in the sidebar: smaller, reset, larger. */
+/** A− A A+ in the sidebar: smaller, reset, larger. Folded, it stacks A− over A+ and drops the reset. */
 export function TextSizeRail() {
   const size = useSize();
   const btn =
@@ -91,7 +91,7 @@ export function TextSizeRail() {
         type="button"
         aria-label="Normal text size"
         onClick={() => setSize(100)}
-        className={`${btn} text-sm ${size === 100 ? "bg-tab shadow-sm" : ""}`}
+        className={`${btn} rail-collapsed:hidden text-sm ${size === 100 ? "bg-tab shadow-sm" : ""}`}
       >
         A
       </button>
