@@ -58,42 +58,19 @@ Vercel's production address automatically, which is the same thing unless you ad
 
 **Authentication** → **Emails** → **Templates**.
 
-**Confirm signup**
+Do this **after** the password-reset PR is merged and deployed: the emails show the OneJoy logo from
+`https://YOUR-SITE/email/onejoy-logo.png`, so the site has to be serving it first.
 
-- Subject: `Confirm your OneJoy account`
-- Message body:
+For each template, open the file in the repo, copy **everything** in it, and paste it over the whole
+message body in the dashboard.
 
-  ```html
-  <h2>Welcome to OneJoy</h2>
-  <p>Confirm your email to finish creating your account.</p>
-  <p>
-    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/today"
-      >Confirm my email</a
-    >
-  </p>
-  <p>If you didn't sign up for OneJoy, you can ignore this email.</p>
-  ```
+| Dashboard template | Subject                       | Paste the whole of                     |
+| ------------------ | ----------------------------- | -------------------------------------- |
+| **Confirm signup** | `Confirm your OneJoy account` | `supabase/templates/confirmation.html` |
+| **Reset password** | `Reset your OneJoy password`  | `supabase/templates/recovery.html`     |
 
-**Reset password**
-
-- Subject: `Reset your OneJoy password`
-- Message body:
-
-  ```html
-  <h2>Reset your OneJoy password</h2>
-  <p>Someone (hopefully you) asked to reset the password for this OneJoy account.</p>
-  <p>
-    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password"
-      >Choose a new password</a
-    >
-  </p>
-  <p>
-    The link works once, for one hour. If you didn't ask for this, you can ignore this email: your password
-    stays the same.
-  </p>
-  ```
-
-Click **Save** after each. These links work on any device, unlike the default ones.
+Click **Save** after each, then use step 6 to see one arrive. These links work
+on any device, unlike the default ones. They show your colours in light and dark mail apps.
 
 ## 5. Check sign-up confirmation is on
 
