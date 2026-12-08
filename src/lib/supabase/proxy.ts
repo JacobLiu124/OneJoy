@@ -14,6 +14,8 @@ const PUBLIC_PATHS = [
   "/sitemap.xml",
   "/opengraph-image",
   "/twitter-image",
+  // A page that crashes on purpose, for the error-page e2e test only.
+  ...(process.env.E2E_THROW === "1" ? ["/e2e-throw"] : []),
 ];
 const AUTH_PAGES = ["/", "/sign-in", "/sign-up"];
 
