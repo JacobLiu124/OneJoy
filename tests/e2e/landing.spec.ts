@@ -117,3 +117,46 @@ test("reduced motion shows every end state at once", async ({ page }) => {
   await page.getByRole("heading", { name: "The joy of the LORD is your strength." }).scrollIntoViewIfNeeded();
   await expect.poll(() => page.locator(".n-star").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
 });
+
+test("reduced motion: the hero holds still and the Psalm 23 highlight is drawn", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const h1 = page.getByRole("heading", { level: 1 });
+  expect(await h1.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  await toStep(page, "Open your own Bible.");
+  await expect
+    .poll(() => page.locator(".lp-pen").evaluate((el) => getComputedStyle(el).backgroundSize))
+    .toBe("100% 80%");
+});
+
+test("a scene you leave stops at once", async ({ page }) => {
+  await page.goto("/");
+  await toStep(page, "Watch your Bible fill in.");
+  await page.waitForTimeout(400);
+  await toStep(page, "Your group prays with you.");
+  const filled = () => page.locator(".lp-scene i.bg-done, .lp-scene i.bg-sun-500").count();
+  await page.waitForTimeout(60);
+  const a = await filled();
+  await page.waitForTimeout(350);
+  expect(await filled()).toBe(a);
+});
+
+test("Your Bible replays when you come back from below", async ({ page }) => {
+  await page.goto("/");
+  await toStep(page, "Watch your Bible fill in.");
+  await expect(page.getByText("66 of 66 books")).toBeVisible({ timeout: 8000 });
+  await page.getByRole("heading", { name: "Before you sign up" }).evaluate((el) => el.scrollIntoView());
+  await toStep(page, "Watch your Bible fill in.");
+  await expect(page.getByText("66 of 66 books")).toBeHidden({ timeout: 1500 });
+  await expect(page.getByText("66 of 66 books")).toBeVisible({ timeout: 8000 });
+});
+
+test("the hero shows before any script runs", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/");
+  await page.waitForTimeout(1500);
+  const h1 = page.getByRole("heading", { level: 1 });
+  expect(await h1.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  await context.close();
+});

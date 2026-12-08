@@ -11,7 +11,10 @@ import { SCENES } from "./scenes";
  * each time a step becomes active its scene starts over (a new `run` remounts it).
  */
 export function Day() {
-  const [{ active, run }, setState] = useState({ active: 0, run: 0 });
+  // `away`: the whole section is off screen, so whichever step comes into the middle next starts
+  // over, even if it's the one that was active when you left (e.g. coming back up from the FAQ).
+  const [{ active, run }, setState] = useState({ active: 0, run: 0, away: true });
+  const section = useRef<HTMLElement>(null);
   const steps = useRef<(HTMLDivElement | null)[]>([]);
   const reduced = useReducedMotion() ?? false;
 
@@ -23,18 +26,28 @@ export function Day() {
         for (const e of entries) {
           if (!e.isIntersecting) continue;
           const n = steps.current.indexOf(e.target as HTMLDivElement);
-          setState((now) => (now.active === n ? now : { active: n, run: now.run + 1 }));
+          setState((now) =>
+            now.active === n && !now.away ? now : { active: n, run: now.run + 1, away: false },
+          );
         }
       },
       { rootMargin: phone ? "-72% 0px -18% 0px" : "-45% 0px -45% 0px" },
     );
     steps.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
+    const leave = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) setState((now) => (now.away ? now : { ...now, away: true }));
+    });
+    if (section.current) leave.observe(section.current);
+    return () => {
+      io.disconnect();
+      leave.disconnect();
+    };
   }, []);
 
   const Scene = SCENES[active];
   return (
     <section
+      ref={section}
       aria-label="A day with OneJoy"
       className="mx-auto grid max-w-[76rem] gap-16 px-4 min-[861px]:grid-cols-[1fr_1.15fr] sm:px-8"
     >

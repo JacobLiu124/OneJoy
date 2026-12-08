@@ -2,6 +2,17 @@
    project's Turbopack CSS rule) that Tailwind utilities don't cover well: gradients, masks,
    keyframes and the drawn copies of app pieces inside the pinned window. */
 
+/* ---- The hero rises in ---- */
+.lp-rise {
+  animation: lp-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
 /* ---- The pinned window ---- */
 .lp-window {
   position: relative;
@@ -62,6 +73,11 @@
 }
 .lp-pen.on {
   background-size: 100% 80%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-pen {
+    background-size: 100% 80%;
+  }
 }
 
 /* Scene 1: Log Read, the big yellow button. */

@@ -1,7 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { AnimatePresence, motion, useIsPresent } from "motion/react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CHAPTERS, shuffled } from "@/lib/landing";
 
 /** Each scene starts fresh every time its step becomes active. `reduced` shows its end state. */
@@ -17,19 +17,28 @@ type Wait = (ms: number) => Promise<void>;
  * end state instead.
  */
 function useScript(reduced: boolean, script: (wait: Wait) => Promise<void>) {
+  const timers = useRef(new Set<number>());
+  // A scene that's leaving stays mounted while it fades out; stop its script the moment it starts.
+  const present = useIsPresent();
+  const stop = () => {
+    timers.current.forEach((t) => clearTimeout(t));
+    timers.current.clear();
+  };
+  useEffect(() => {
+    if (!present) stop();
+  }, [present]);
   useEffect(() => {
     if (reduced) return;
-    const timers = new Set<number>();
     const wait: Wait = (ms) =>
       new Promise((done) => {
         const t = window.setTimeout(() => {
-          timers.delete(t);
+          timers.current.delete(t);
           done();
         }, ms);
-        timers.add(t);
+        timers.current.add(t);
       });
     void script(wait);
-    return () => timers.forEach((t) => clearTimeout(t));
+    return stop;
     // The script runs once per mount; a new run of the step remounts the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -37,7 +46,7 @@ function useScript(reduced: boolean, script: (wait: Wait) => Promise<void>) {
 
 /** 6:40 AM: your own paper Bible, open at Psalm 23, and a highlighter across verse 4. */
 export function PaperScene({ reduced }: SceneProps) {
-  const [inked, setInked] = useState(reduced);
+  const [inked, setInked] = useState(false);
   useScript(reduced, async (wait) => {
     await wait(30);
     setInked(true);
