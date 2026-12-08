@@ -3,8 +3,7 @@
 These are the settings only you can change. Do steps 1–5 **before** the auth PR (forgot password)
 is merged, or reset emails won't arrive. Nothing here costs money.
 
-Throughout, `YOUR-SITE` means your production address, for example `bible-reading-companion.vercel.app`.
-Find it in Vercel → your project → **Domains**.
+Throughout, `YOUR-SITE` means your production address: `onejoybible.vercel.app`.
 
 ## 1. Set up the OneJoy Gmail account
 
