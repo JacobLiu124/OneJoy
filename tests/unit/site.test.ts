@@ -18,9 +18,7 @@ describe("siteUrl", () => {
   });
 });
 
-// The address goes on the terms and privacy pages. It stays empty until the owner gives it, and the
-// pages PR must not ship while it is.
-describe.skipIf(CONTACT_EMAIL === "")("CONTACT_EMAIL", () => {
+describe("CONTACT_EMAIL", () => {
   it("is the OneJoy Gmail address", () => {
     expect(CONTACT_EMAIL).toMatch(/^[^@\s]+@gmail\.com$/);
   });

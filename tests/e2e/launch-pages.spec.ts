@@ -68,3 +68,35 @@ test("the landing footer links to the terms", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("footer").getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
 });
+
+test("robots.txt is public and keeps crawlers out of the app", async ({ request }) => {
+  const res = await request.get("/robots.txt", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  expect(body).toContain("Disallow: /today");
+  expect(body).toContain("Disallow: /auth/");
+  expect(body).toContain("Sitemap:");
+});
+
+test("the sitemap lists the public pages", async ({ request }) => {
+  const res = await request.get("/sitemap.xml", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  const body = await res.text();
+  for (const path of ["/privacy", "/terms"]) expect(body).toContain(`${path}</loc>`);
+});
+
+test("the share image is a PNG anyone can fetch", async ({ request }) => {
+  const res = await request.get("/opengraph-image", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/png");
+});
+
+test("the landing page points link previews at the share image", async ({ page }) => {
+  await page.goto("/");
+  const og = await page.locator('meta[property="og:image"]').first().getAttribute("content");
+  expect(og).toMatch(/^https?:\/\/[^/]+\/opengraph-image/);
+  await expect(page.locator('meta[name="twitter:image"]').first()).toHaveAttribute(
+    "content",
+    /twitter-image/,
+  );
+});
