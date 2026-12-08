@@ -205,3 +205,131 @@
     height: 4.5rem;
   }
 }
+
+/* ---- The nativity in silhouette, with the OneJoy star as the star over Bethlehem ----
+   Dark mode: a night sky. Light mode: white paper with a navy ink drawing. */
+.lp-night {
+  --n-bg: linear-gradient(to bottom, var(--bg) 0%, #0b1124 14%, #111a36 62%, #0f1528 100%);
+  --n-ink: #eef0f8;
+  --n-sky: #fff;
+  --n-hill: #101932;
+  --n-ground-1: #05080f;
+  --n-ground-2: #111a36;
+  --n-palm: #0a1124;
+  --n-sil: #04070f;
+  color: var(--n-ink);
+  background: var(--n-bg);
+}
+[data-theme="light"] .lp-night {
+  --n-bg: var(--bg);
+  --n-ink: var(--ink);
+  --n-sky: #c5cbe0;
+  --n-hill: #eef0f6;
+  --n-ground-1: #e2e6f0;
+  --n-ground-2: #fff;
+  --n-palm: #d3d8e6;
+  --n-sil: #14213d;
+}
+.lp-night .n-hill {
+  fill: var(--n-hill);
+}
+.lp-night .n-g1 {
+  stop-color: var(--n-ground-1);
+}
+.lp-night .n-g2 {
+  stop-color: var(--n-ground-2);
+}
+.lp-night .n-palms {
+  stroke: var(--n-palm);
+}
+.lp-night .n-sil {
+  fill: var(--n-sil);
+}
+.lp-night .n-sil [stroke] {
+  stroke: var(--n-sil);
+}
+.lp-night .n-sky {
+  fill: var(--n-sky);
+}
+
+/* On arrival the star appears, its beam falls to the stable, and when the beam lands the manger
+   lights up. After that only a slow glint runs down the beam; everything else holds still.
+   Leaving the section resets it, so it plays again on the way back. */
+.lp-night .n-star,
+.lp-night .n-halo,
+.lp-night .n-beam,
+.lp-night .n-warm,
+.lp-night .n-babe {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.lp-night .n-star {
+  transform: scale(0.2);
+  opacity: 0;
+  transition:
+    transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 1.2s;
+}
+.lp-night .n-halo {
+  opacity: 0;
+  transition: opacity 1.6s 0.6s;
+}
+.lp-night .n-beam {
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  opacity: 0;
+  transition:
+    transform 1.4s cubic-bezier(0.5, 0, 0.2, 1) 0.9s,
+    opacity 0.6s 0.9s;
+}
+.lp-night .n-glint {
+  opacity: 0;
+  transition: opacity 0.8s 2.4s;
+}
+.lp-night .n-rays {
+  transform-origin: 600px 433px;
+  transform: scale(0.2);
+  opacity: 0;
+  transition:
+    transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s,
+    opacity 0.8s 2.2s;
+}
+.lp-night .n-warm,
+.lp-night .n-babe {
+  opacity: 0;
+  transition: opacity 0.8s 2.1s;
+}
+.lp-night.in .n-star,
+.lp-night.in .n-halo,
+.lp-night.in .n-glint,
+.lp-night.in .n-rays,
+.lp-night.in .n-warm,
+.lp-night.in .n-babe {
+  transform: none;
+  opacity: 1;
+}
+.lp-night.in .n-beam {
+  transform: none;
+  opacity: 0.55;
+}
+/* On white the pale glow washes out, so in light mode the baby's light is solid star yellow. */
+[data-theme="light"] .lp-night .n-babe {
+  fill: #fbe106;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-night .n-star,
+  .lp-night .n-halo,
+  .lp-night .n-rays,
+  .lp-night .n-warm,
+  .lp-night .n-babe {
+    transform: none;
+    opacity: 1;
+  }
+  .lp-night .n-beam {
+    transform: none;
+    opacity: 0.55;
+  }
+  .lp-night .n-glint {
+    display: none;
+  }
+}

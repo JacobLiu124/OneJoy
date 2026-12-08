@@ -49,3 +49,15 @@ test("Your Bible fills to exactly 66 books and 1,189 chapters", async ({ page })
   await expect(page.getByText("66 of 66 books")).toBeVisible({ timeout: 8000 });
   await expect(page.getByText("of 1,189 chapters read")).toHaveText("1,189 of 1,189 chapters read");
 });
+
+test("the night follows the theme", async ({ page }) => {
+  await page.goto("/");
+  const night = page.getByRole("region", { name: "The joy of the LORD is your strength." });
+  await night.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(page.getByText("NEHEMIAH 8:10")).toBeVisible();
+  const paint = () =>
+    night.evaluate((el) => getComputedStyle(el).backgroundImage + getComputedStyle(el).backgroundColor);
+  const before = await paint();
+  await page.getByRole("button", { name: /Switch to (dark|light) mode/ }).click();
+  await expect.poll(paint).not.toBe(before);
+});
