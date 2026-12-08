@@ -333,3 +333,122 @@
     display: none;
   }
 }
+
+/* ---- FAQ: a + that turns into a – ---- */
+.lp-faq summary {
+  list-style: none;
+}
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+.lp-faq summary::after {
+  content: "+";
+  font-family: var(--font-mono);
+  color: var(--muted);
+  transition: transform 0.3s;
+}
+.lp-faq details[open] summary::after {
+  content: "–";
+  transform: rotate(180deg);
+}
+
+/* ---- The scrollbar as a journey ----
+   The OneJoy star travels down the right edge as you read and comes to rest over a manger at the
+   end of the page. Desktop only; the native scrollbar is hidden while it shows (StarJourney). */
+.lp-journey {
+  --p: 0;
+  --scroll-thumb: #c3c9db;
+  position: fixed;
+  z-index: 90;
+  top: 5.5rem; /* below the header, clear of Sign in */
+  right: -6px; /* hug the edge: the trail sits about 20px in */
+  bottom: 1.5rem;
+  width: 52px;
+  pointer-events: none;
+}
+.lp-trail {
+  --at: calc(var(--p) * 100%);
+  position: absolute;
+  top: 26px; /* the star's centre at the start */
+  bottom: 40px; /* and at the end, just above the manger */
+  left: 25px;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--scroll-thumb) 0 3px, transparent 3px 9px);
+  /* the trail fades out around the star, so the star stands alone */
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(var(--at) - 48px),
+    transparent calc(var(--at) - 18px),
+    transparent calc(var(--at) + 18px),
+    #000 calc(var(--at) + 48px)
+  );
+}
+/* the way already travelled, in highlighter yellow */
+.lp-trail::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--p) * 100%);
+  border-radius: 4px;
+  background: var(--y-500);
+}
+.lp-jstar {
+  position: absolute;
+  top: calc(var(--p) * (100% - 66px));
+  left: 0;
+  width: 52px;
+  height: 52px;
+  fill: var(--y-500);
+  transform: rotate(calc(var(--p) * 360deg));
+  filter: drop-shadow(0 1px 2px var(--shadow)) drop-shadow(0 0 6px rgba(251, 225, 6, 0.7));
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  transition: filter 0.3s;
+}
+.lp-jstar:hover,
+.lp-journey[data-dragging="true"] .lp-jstar {
+  filter: drop-shadow(0 1px 2px var(--shadow)) drop-shadow(0 0 10px rgba(251, 225, 6, 1));
+}
+.lp-journey[data-dragging="true"] .lp-jstar {
+  cursor: grabbing;
+}
+.lp-jmanger {
+  position: absolute;
+  bottom: 0;
+  left: 9px;
+  width: 34px;
+  height: 30px;
+  color: var(--muted);
+  transition: color 0.6s;
+}
+.lp-jmanger .baby {
+  fill: var(--muted);
+  transition:
+    fill 0.6s,
+    filter 0.6s;
+}
+/* arrived: the star rests over the manger and the baby glows */
+.lp-journey[data-home="true"] .lp-jmanger {
+  color: var(--ink);
+}
+.lp-journey[data-home="true"] .lp-jmanger .baby {
+  fill: var(--y-500);
+  filter: drop-shadow(0 0 5px rgba(251, 225, 6, 0.95));
+}
+[data-theme="dark"] .lp-journey {
+  --scroll-thumb: #2f3a5e;
+}
+@media (min-width: 861px) {
+  html[data-star-scroll] {
+    scrollbar-width: none;
+  }
+  html[data-star-scroll]::-webkit-scrollbar {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .lp-journey {
+    display: none;
+  }
+}

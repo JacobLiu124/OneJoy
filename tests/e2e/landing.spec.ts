@@ -61,3 +61,30 @@ test("the night follows the theme", async ({ page }) => {
   await page.getByRole("button", { name: /Switch to (dark|light) mode/ }).click();
   await expect.poll(paint).not.toBe(before);
 });
+
+test("FAQ answers open and close", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Yes. No ads, no subscription, nothing to unlock.")).toBeVisible();
+  const answer = page.getByText("Only the groups you pick, or the global thread if you choose it.", {
+    exact: false,
+  });
+  await expect(answer).toBeHidden();
+  await page.getByText("Who sees what I post?").click();
+  await expect(answer).toBeVisible();
+  await page.getByText("Who sees what I post?").click();
+  await expect(answer).toBeHidden();
+});
+
+test("the star scroll indicator, on the landing page only", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const journey = page.locator("[data-journey]");
+  await expect(journey).toBeVisible();
+  const scrollbar = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth);
+  await expect.poll(scrollbar).toBe("none");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(journey).toHaveAttribute("data-home", "true");
+  await page.getByRole("link", { name: "Get started" }).last().click();
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await expect.poll(scrollbar).not.toBe("none");
+});
