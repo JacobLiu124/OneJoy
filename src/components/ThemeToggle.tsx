@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark" | "system";
@@ -29,9 +30,33 @@ function choose(t: Theme) {
   listeners.forEach((l) => l());
 }
 
-/** Light / Dark / System. `rail` is the compact version that sits at the foot of the sidebar. */
-export function ThemeToggle({ variant = "default" }: { variant?: "default" | "rail" }) {
+/** The theme actually showing, whatever was chosen. */
+const shown = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+/** One round button that flips light and dark, for tight headers like the landing page's. */
+function IconToggle() {
+  const now = useSyncExternalStore(subscribe, shown, () => "light" as const);
+  const next = now === "dark" ? "light" : "dark";
+  const Icon = now === "dark" ? Sun : Moon;
+  return (
+    <button
+      type="button"
+      onClick={() => choose(next)}
+      aria-label={`Switch to ${next} mode`}
+      className="border-line text-ink hover:bg-wash grid size-11 shrink-0 place-items-center rounded-full border transition"
+    >
+      <Icon size={18} aria-hidden />
+    </button>
+  );
+}
+
+/**
+ * Light / Dark / System. `rail` is the compact version that sits at the foot of the sidebar; `icon`
+ * is a single light/dark button.
+ */
+export function ThemeToggle({ variant = "default" }: { variant?: "default" | "rail" | "icon" }) {
   const theme = useSyncExternalStore(subscribe, read, () => "system" as Theme);
+  if (variant === "icon") return <IconToggle />;
   if (variant === "rail") {
     return (
       <div

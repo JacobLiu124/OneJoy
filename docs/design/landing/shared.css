@@ -26,6 +26,10 @@
   --display: "Gilda Display", Didot, Georgia, serif;
   --serif: "Literata", Georgia, serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* Three corner sizes, plus pills (999px) and circles (50%). */
+  --r-sm: 4px;
+  --r-md: 0.75rem;
+  --r-lg: 1.25rem;
   color-scheme: light;
 }
 [data-theme="dark"] {
@@ -110,7 +114,7 @@ a {
   gap: 0.5rem;
   min-height: 2.9rem;
   padding: 0 1.5rem;
-  border-radius: 0.8rem;
+  border-radius: var(--r-md);
   font: 600 0.95rem var(--serif);
   text-decoration: none;
   cursor: pointer;

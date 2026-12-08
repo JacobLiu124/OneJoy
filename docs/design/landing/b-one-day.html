@@ -3,7 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Concept B · One Day · OneJoy landing</title>
+    <title>OneJoy · A Bible-reading companion</title>
+    <meta
+      name="description"
+      content="Read your Bible whichever way you do. OneJoy records your streaks and reflections, and gathers your friends to talk about what you read."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="OneJoy · A Bible-reading companion" />
+    <meta
+      property="og:description"
+      content="Your Bible stays open. OneJoy keeps you company: streaks, reflections and friends to read with."
+    />
+    <meta name="theme-color" content="#fbe106" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon fill='%23fbe106' points='50,1 51.6,46.1 73.3,26.7 53.9,48.4 99,50 53.9,51.6 73.3,73.3 51.6,53.9 50,99 48.4,53.9 26.7,73.3 46.1,51.6 1,50 46.1,48.4 26.7,26.7 48.4,46.1'/%3E%3C/svg%3E"
+    />
     <link rel="stylesheet" href="shared.css" />
     <style>
       /* Concept B: one reading day told by scroll. The words scroll past on the left while one app
@@ -15,7 +31,7 @@
         align-items: center;
         max-width: 76rem;
         margin: 0 auto;
-        padding: 1.3rem 2rem;
+        padding: 1.25rem 2rem;
       }
       .logo {
         display: inline-flex;
@@ -46,13 +62,13 @@
         color: var(--muted);
       }
       .hero h1 {
-        margin: 1.4rem 0 0;
+        margin: 1.5rem 0 0;
         font: clamp(3rem, 7vw, 6.2rem) / 1 var(--display);
         letter-spacing: -0.015em;
       }
       .hero p {
         max-width: 36rem;
-        margin: 1.8rem auto 0;
+        margin: 1.75rem auto 0;
         font-size: 1.2rem;
         color: var(--muted);
       }
@@ -61,7 +77,7 @@
       }
       .hero-verse {
         max-width: 34rem;
-        margin: 1.4rem auto 0;
+        margin: 1.5rem auto 0;
         font: italic 400 1.02rem / 1.6 var(--serif);
         color: var(--muted);
       }
@@ -78,19 +94,13 @@
         flex-wrap: wrap;
         justify-content: center;
         gap: 0.75rem;
-        margin-top: 2.2rem;
+        margin-top: 2.25rem;
       }
       .scrollcue {
         margin-top: 4rem;
         font: 500 0.7rem var(--mono);
         letter-spacing: 0.16em;
         color: var(--muted);
-        animation: bob 2.4s ease-in-out infinite;
-      }
-      @keyframes bob {
-        50% {
-          transform: translateY(6px);
-        }
       }
 
       /* The day */
@@ -116,12 +126,6 @@
       .step.active {
         opacity: 1;
       }
-      /* The step's highlight sweeps in each time it becomes the active step. */
-      .step.active .mark {
-        background-size: 100% 78%;
-        color: #14213d;
-        transition-delay: 0.25s;
-      }
       .time {
         font: 600 0.85rem var(--mono);
         letter-spacing: 0.14em;
@@ -131,7 +135,7 @@
         color: var(--y-500);
       }
       .step h2 {
-        margin: 0.8rem 0 0;
+        margin: 0.75rem 0 0;
         font: clamp(2.2rem, 4vw, 3.4rem) / 1.04 var(--display);
       }
       .step p {
@@ -151,7 +155,7 @@
         position: relative;
         width: 100%;
         height: min(36rem, 72vh);
-        border-radius: 1.1rem;
+        border-radius: var(--r-lg);
         border: 1px solid var(--line);
         background: var(--surface);
         color: var(--ink);
@@ -165,8 +169,8 @@
       .chrome {
         display: flex;
         align-items: center;
-        gap: 0.4rem;
-        height: 2.4rem;
+        gap: 0.5rem;
+        height: 2.5rem;
         padding: 0 1rem;
         border-bottom: 1px solid var(--line);
         background: var(--surface-2);
@@ -184,7 +188,7 @@
       }
       .scene {
         position: absolute;
-        inset: 2.4rem 0 0;
+        inset: 2.5rem 0 0;
         padding: 2rem;
         opacity: 0;
         transform: translateY(1rem) scale(0.985);
@@ -203,14 +207,14 @@
         height: 100%;
         display: grid;
         grid-template-columns: 1fr 1fr;
-        border-radius: 0.5rem;
+        border-radius: var(--r-md);
         background: #fbf8ef;
         color: #2b2b2b;
         transition: background 0.6s;
         box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
       }
       .paper div {
-        padding: 2rem 1.6rem;
+        padding: 2rem 1.5rem;
         font: italic 0.95rem/1.9 var(--serif);
       }
       .paper div + div {
@@ -218,7 +222,7 @@
         background: linear-gradient(to right, rgba(0, 0, 0, 0.06), transparent 10%);
       }
       .paper h4 {
-        margin: 0 0 0.6rem;
+        margin: 0 0 0.5rem;
         font: 600 0.65rem var(--mono);
         letter-spacing: 0.16em;
         color: #8a7f5a;
@@ -241,9 +245,9 @@
       .companion {
         position: absolute;
         left: 50%;
-        bottom: 1.2rem;
+        bottom: 1.25rem;
         transform: translateX(-50%);
-        padding: 0.35rem 0.8rem;
+        padding: 0.25rem 0.75rem;
         border-radius: 999px;
         background: var(--ink);
         color: var(--bg);
@@ -259,7 +263,7 @@
         color: var(--muted);
       }
       .today-h {
-        margin: 0.4rem 0 1.4rem;
+        margin: 0.5rem 0 1.5rem;
         font: 2.4rem var(--display);
       }
       .log {
@@ -268,7 +272,7 @@
         display: grid;
         place-items: center;
         height: 6rem;
-        border-radius: 1.2rem;
+        border-radius: var(--r-lg);
         background: linear-gradient(to bottom, var(--y-300), var(--y-500));
         box-shadow: 0 4px 0 var(--y-600);
         font: 600 1.4rem var(--serif);
@@ -295,9 +299,9 @@
       }
       .readbox {
         margin-top: 1rem;
-        padding: 0.9rem 1rem;
+        padding: 1rem 1rem;
         border: 1px solid var(--line);
-        border-radius: 0.8rem;
+        border-radius: var(--r-md);
         font-size: 0.95rem;
         opacity: 0;
         transform: translateY(-0.5rem);
@@ -316,13 +320,13 @@
       }
       .wk {
         display: flex;
-        gap: 0.6rem;
-        margin-top: 1.4rem;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
       }
       .wk div {
         display: grid;
         justify-items: center;
-        gap: 0.3rem;
+        gap: 0.25rem;
         font: 500 0.6rem var(--mono);
         color: var(--muted);
       }
@@ -343,13 +347,13 @@
 
       /* Scene 3: the group */
       .post {
-        padding: 1.1rem 0;
+        padding: 1rem 0;
         border-bottom: 1px solid var(--line);
       }
       .who {
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.5rem;
         font-size: 0.9rem;
       }
       .who b {
@@ -376,12 +380,12 @@
         color: var(--accent);
       }
       .post p {
-        margin: 0.6rem 0 0.5rem 2.6rem;
+        margin: 0.5rem 0 0.5rem 2.5rem;
       }
       .acts {
         display: flex;
-        gap: 1.2rem;
-        margin-left: 2.6rem;
+        gap: 1.25rem;
+        margin-left: 2.5rem;
         font: 500 0.72rem var(--mono);
         color: var(--muted);
       }
@@ -404,11 +408,11 @@
       .grid {
         display: grid;
         grid-template-columns: repeat(11, 1fr);
-        gap: 5px;
+        gap: 4px;
       }
       .grid i {
         aspect-ratio: 1.6;
-        border-radius: 3px;
+        border-radius: var(--r-sm);
         background: var(--surface-2);
         border: 1px solid var(--line);
         transition:
@@ -424,7 +428,7 @@
         border-color: var(--done);
       }
       .ctr {
-        margin-top: 1.2rem;
+        margin-top: 1.25rem;
         font: 500 0.85rem var(--mono);
         color: var(--muted);
       }
@@ -488,12 +492,6 @@
       }
       .tw {
         fill: var(--n-sky);
-        animation: twinkle 3s ease-in-out infinite;
-      }
-      @keyframes twinkle {
-        50% {
-          opacity: 0.25;
-        }
       }
       .bigstar {
         transform-box: fill-box;
@@ -516,17 +514,9 @@
       }
       .night.in .halo {
         opacity: 1;
-        animation: pulse 4s 2s ease-in-out infinite;
-      }
-      @keyframes pulse {
-        50% {
-          transform: scale(1.12);
-          opacity: 0.75;
-        }
       }
       /* On arrival the star appears, its beam falls to the stable, and when the beam lands the
-         manger lights up. Then the beam breathes, a glint runs down it, and the manger's light
-         pulses back, slowly. */
+         manger lights up. After that only a slow glint runs down the beam; everything else holds still. */
       .beam {
         transform-box: fill-box;
         transform-origin: 50% 0;
@@ -539,12 +529,6 @@
       .night.in .beam {
         transform: none;
         opacity: 0.55;
-        animation: breathe 4s 2.6s ease-in-out infinite;
-      }
-      @keyframes breathe {
-        50% {
-          opacity: 0.32;
-        }
       }
       .glint {
         opacity: 0;
@@ -564,13 +548,6 @@
       .night.in .rays {
         transform: none;
         opacity: 1;
-        animation: glow-rays 4s 3.4s ease-in-out infinite;
-      }
-      @keyframes glow-rays {
-        50% {
-          transform: rotate(4deg) scale(1.12);
-          opacity: 0.7;
-        }
       }
       .warm,
       .babe {
@@ -579,31 +556,13 @@
         opacity: 0;
         transition: opacity 0.8s 2.1s;
       }
-      .night.in .warm {
-        opacity: 1;
-        animation: glow-warm 4s 3s ease-in-out infinite;
-      }
+      .night.in .warm,
       .night.in .babe {
         opacity: 1;
-        animation: glow-babe 4s 3s ease-in-out infinite;
-      }
-      @keyframes glow-warm {
-        50% {
-          transform: scale(1.35);
-          opacity: 0.65;
-        }
       }
       /* On white the pale glow washes out, so in light mode the baby's light is solid star yellow. */
       [data-theme="light"] .babe {
         fill: #fbe106;
-      }
-      [data-theme="light"] .night.in .babe {
-        animation: none;
-      }
-      @keyframes glow-babe {
-        50% {
-          opacity: 0.8;
-        }
       }
       @media (prefers-reduced-motion: reduce) {
         .beam,
@@ -628,16 +587,11 @@
         transition-delay: 1.8s;
       }
       .night .eyebrow {
-        margin-top: 1.4rem;
+        margin-top: 1.5rem;
         color: var(--y-500);
       }
       [data-theme="light"] .night .eyebrow {
         color: var(--muted);
-      }
-      .night .btn-secondary {
-        background: transparent;
-        color: var(--n-ink);
-        border-color: var(--n-line);
       }
       .faq {
         max-width: 46rem;
@@ -648,13 +602,13 @@
         text-align: center;
       }
       .faq-h {
-        margin: 0.8rem 0 2.6rem;
+        margin: 0.75rem 0 2.5rem;
         text-align: center;
         font: clamp(2.2rem, 4.4vw, 3.4rem) / 1.05 var(--display);
       }
       .faq details {
         border-top: 1px solid var(--line);
-        padding: 1.1rem 0;
+        padding: 1rem 0;
       }
       .faq summary {
         cursor: pointer;
@@ -672,7 +626,7 @@
         content: "–";
       }
       .faq p {
-        margin: 0.6rem 0 0;
+        margin: 0.5rem 0 0;
         color: var(--muted);
         overflow: hidden;
       }
@@ -685,7 +639,7 @@
       footer {
         max-width: 76rem;
         margin: 0 auto;
-        padding: 1.6rem 2rem 5rem;
+        padding: 1.5rem 2rem 5rem;
         border-top: 1px solid var(--line);
         display: flex;
         justify-content: space-between;
@@ -693,6 +647,9 @@
         gap: 1rem;
         font: 500 0.72rem var(--mono);
         color: var(--muted);
+      }
+      footer a {
+        color: inherit;
       }
 
       @media (max-width: 860px) {
@@ -716,6 +673,35 @@
           justify-content: flex-end;
           padding-bottom: 4rem;
         }
+        /* A phone-sized window: one page of the Bible, and a smaller week row that fits. */
+        .scene {
+          padding: 1.25rem;
+        }
+        .paper {
+          grid-template-columns: 1fr;
+        }
+        .paper div + div {
+          display: none;
+        }
+        .paper div {
+          padding: 1.25rem;
+          font-size: 0.875rem;
+          line-height: 1.75;
+        }
+        .today-h {
+          margin-bottom: 1rem;
+          font-size: 2rem;
+        }
+        .log {
+          height: 4.5rem;
+        }
+        .wk {
+          gap: 0.25rem;
+        }
+        .wk i {
+          width: 1.5rem;
+          height: 1.5rem;
+        }
       }
 
       /* The scrollbar as a journey: the OneJoy star travels down the right edge as you read, and
@@ -732,8 +718,8 @@
         position: fixed;
         z-index: 90;
         right: -6px; /* hug the edge: the trail sits about 20px in, the star's outer tip just off screen */
-        top: 5.6rem; /* starts below the header, clear of Sign in */
-        bottom: 4.6rem; /* clear of the concept bar */
+        top: 5.5rem; /* starts below the header, clear of Sign in */
+        bottom: 4.5rem; /* clear of the concept bar */
         width: 52px;
         pointer-events: none;
       }
@@ -768,7 +754,7 @@
         inset: 0 0 auto;
         height: calc(var(--p) * 100%);
         background: var(--y-500);
-        border-radius: 2px;
+        border-radius: var(--r-sm);
       }
       .j-star {
         position: absolute;
@@ -815,7 +801,7 @@
       }
       /* keep the footer's text clear of the manger */
       footer {
-        padding-right: 3.4rem;
+        padding-right: 3.5rem;
       }
       @media (max-width: 860px) {
         .journey {
@@ -829,7 +815,7 @@
   </head>
   <body>
     <div class="top">
-      <a class="logo" href="#"
+      <a class="logo" href="http://localhost:3000/"
         ><svg viewBox="0 0 100 100" class="star">
           <polygon
             points="50,1 51.6,46.1 73.3,26.7 53.9,48.4 99,50 53.9,51.6 73.3,73.3 51.6,53.9 50,99 48.4,53.9 26.7,73.3 46.1,51.6 1,50 46.1,48.4 26.7,26.7 48.4,46.1"
@@ -843,8 +829,8 @@
       <div class="eyebrow">A BIBLE-READING COMPANION</div>
       <h1 data-in>Your Bible stays open. <span class="mark">We'll keep you company.</span></h1>
       <p>
-        Read your Bible whichever way you do. OneJoy records your streaks, reflections and gathers your
-        friends to talk and discuss about it.
+        Read your Bible whichever way you do. OneJoy records your streaks and reflections, and gathers your
+        friends to talk about what you read.
       </p>
       <blockquote class="hero-verse">
         <em
@@ -854,8 +840,7 @@
         <cite>COLOSSIANS 3:16 · ESV</cite>
       </blockquote>
       <div class="ctas">
-        <a class="btn btn-primary" href="http://localhost:3000/sign-up">Get started</a
-        ><a class="btn btn-secondary" href="#">Try the demo</a>
+        <a class="btn btn-primary" href="http://localhost:3000/sign-up">Get started</a>
       </div>
       <div class="scrollcue">SCROLL THROUGH A DAY ↓</div>
     </section>
@@ -864,7 +849,7 @@
       <div class="steps">
         <div class="step" data-step="0" data-clock="6:40 AM">
           <div class="time">6:40 AM</div>
-          <h2>Open your <span class="mark">own Bible.</span></h2>
+          <h2>Open your own Bible.</h2>
           <p>
             Paper, leather, the one with your notes in the margins. OneJoy isn't a Bible and never tries to be
             one.
@@ -872,24 +857,24 @@
         </div>
         <div class="step" data-step="1" data-clock="6:58 AM">
           <div class="time">6:58 AM</div>
-          <h2>Tap <span class="mark">Log Read.</span></h2>
+          <h2>Tap Log Read.</h2>
           <p>One big button. Say what you read if you like, and today counts toward your weekly goal.</p>
         </div>
         <div class="step" data-step="2" data-clock="7:02 AM">
           <div class="time">7:02 AM</div>
-          <h2>Say what <span class="mark">stood out.</span></h2>
+          <h2>Say what stood out.</h2>
           <p>Write a reflection and quote with @. OneJoy checks the verse is real and links it to the NIV.</p>
         </div>
         <div class="step" data-step="3" data-clock="12:30 PM">
           <div class="time">12:30 PM</div>
-          <h2>Your group <span class="mark">prays</span> with you.</h2>
+          <h2>Your group prays with you.</h2>
           <p>
             Share to your church, small group or friends, public or private. Pray for each other by lunchtime.
           </p>
         </div>
         <div class="step" data-step="4" data-clock="9:40 PM">
           <div class="time">9:40 PM</div>
-          <h2>Watch your Bible <span class="mark">fill in.</span></h2>
+          <h2>Watch your Bible fill in.</h2>
           <p>
             Every chapter you log is marked, book by book, Genesis to Revelation. So you don't have to guess
             what you've read, or what you still have left to read.
@@ -1132,14 +1117,13 @@
       <h2>The <span class="mark">joy</span> of the LORD is your strength.</h2>
       <div class="eyebrow">NEHEMIAH 8:10</div>
       <div class="ctas">
-        <a class="btn btn-primary" href="http://localhost:3000/sign-up">Get started</a
-        ><a class="btn btn-secondary" href="#">Try the demo</a>
+        <a class="btn btn-primary" href="http://localhost:3000/sign-up">Get started</a>
       </div>
     </section>
 
     <section class="faq" data-in>
       <div class="eyebrow">FAQ</div>
-      <h2 class="faq-h">Frequently asked <span class="mark">questions</span></h2>
+      <h2 class="faq-h">Before you sign up</h2>
       <details open>
         <summary>Is it free?</summary>
         <p>Yes. No ads, no subscription, nothing to unlock.</p>
@@ -1160,7 +1144,9 @@
 
     <footer>
       <span>ONEJOY · A BIBLE-READING COMPANION</span
-      ><span>Scripture from the NIV via YouVersion · Privacy</span>
+      ><span
+        >Scripture from the NIV via YouVersion · <a href="http://localhost:3000/privacy">Privacy</a></span
+      >
     </footer>
 
     <div class="journey" id="journey" aria-hidden="true">
@@ -1338,7 +1324,10 @@
             if (play[n]) play[n](alive(run));
           }
         },
-        { rootMargin: "-45% 0px -45% 0px" },
+        // On phones the window is pinned over the top half, so the words are read lower down.
+        {
+          rootMargin: matchMedia("(max-width: 860px)").matches ? "-72% 0px -18% 0px" : "-45% 0px -45% 0px",
+        },
       );
       steps.forEach((s) => io.observe(s));
       // The star scroll indicator: follows the page, and can be dragged to scroll.
