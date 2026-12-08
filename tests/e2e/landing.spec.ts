@@ -172,6 +172,7 @@ test("the hero shows before any script runs", async ({ browser }) => {
 test("the hero keeps to the heading, the verse and the buttons", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Read your Bible whichever way you do.")).toHaveCount(0);
+  await expect(page.getByText("A BIBLE-READING COMPANION", { exact: true })).toHaveCount(0);
   await expect(page.getByText("COLOSSIANS 3:16 · ESV")).toBeVisible();
 });
 
