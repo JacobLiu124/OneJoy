@@ -22,6 +22,10 @@ export const signUpSchema = z.object({
   timezone: z.string().min(1).default("UTC"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email."),
+});
+
 export const signInSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
   password: z.string().min(1, "Enter your password."),

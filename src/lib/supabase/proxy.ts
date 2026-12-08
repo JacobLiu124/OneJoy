@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   "/",
   "/sign-in",
   "/sign-up",
+  "/forgot-password",
   "/privacy",
   "/terms",
   "/auth/confirm",
@@ -17,7 +18,7 @@ const PUBLIC_PATHS = [
   // A page that crashes on purpose, for the error-page e2e test only.
   ...(process.env.E2E_THROW === "1" ? ["/e2e-throw"] : []),
 ];
-const AUTH_PAGES = ["/", "/sign-in", "/sign-up"];
+const AUTH_PAGES = ["/", "/sign-in", "/sign-up", "/forgot-password"];
 
 /** Refreshes the Supabase session cookie and does optimistic auth redirects. */
 export async function updateSession(request: NextRequest) {

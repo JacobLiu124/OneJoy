@@ -6,7 +6,7 @@ import { leakedPasswordError } from "@/lib/pwned";
 import { safeNext } from "@/lib/safe-next";
 import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
-import { firstIssue, signInSchema, signUpSchema } from "@/lib/validation";
+import { firstIssue, forgotPasswordSchema, signInSchema, signUpSchema } from "@/lib/validation";
 
 export type AuthState = { error?: string; checkEmail?: string } | undefined;
 
@@ -48,6 +48,22 @@ export async function signIn(_: AuthState, formData: FormData): Promise<AuthStat
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: signInErrorMessage(error) };
   redirect(safeNext(formData.get("next")));
+}
+
+/**
+ * Emails a reset link. Always gives the same answer, so the page can't be used to find out who has an
+ * account; Supabase's errors (rate limits, the demo account) only go to the server logs.
+ */
+export async function requestPasswordReset(_: AuthState, formData: FormData): Promise<AuthState> {
+  const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  const email = parsed.data.email.toLowerCase();
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: new URL("/auth/confirm?next=/reset-password", siteUrl()).toString(),
+  });
+  if (error) console.error("reset request failed:", error.code ?? error.status, error.message);
+  return { checkEmail: email };
 }
 
 export async function signInDemo(): Promise<AuthState> {

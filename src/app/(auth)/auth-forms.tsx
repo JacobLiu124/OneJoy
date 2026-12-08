@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { type FormEvent, startTransition, useActionState, useState, useSyncExternalStore } from "react";
 import { Button, Field, FormError, Input } from "@/components/ui";
 import { MIN_PASSWORD_LENGTH, passwordStrength } from "@/lib/password";
-import { signIn, signInDemo, signUp } from "./actions";
+import { EXPIRED_MESSAGE, RESET_SENT_MESSAGE } from "@/lib/recovery";
+import { requestPasswordReset, signIn, signInDemo, signUp } from "./actions";
 
 const noopSubscribe = () => () => {};
 
@@ -51,6 +52,11 @@ export function SignInForm() {
       <Field label="Password">
         <Input name="password" type="password" autoComplete="current-password" required />
       </Field>
+      <p className="-mt-2 text-right text-sm">
+        <Link className="text-accent underline" href="/forgot-password">
+          Forgot password?
+        </Link>
+      </p>
       <FormError message={state?.error} />
       <Button className="w-full" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
@@ -179,6 +185,45 @@ function CheckEmail({ email }: { email: string }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action, pending] = useActionState(requestPasswordReset, undefined);
+  // Set when a reset link was expired or already used.
+  const notice = useSearchParams().get("expired") ? EXPIRED_MESSAGE : undefined;
+  if (state?.checkEmail) {
+    return (
+      <div className="space-y-4">
+        <MailCheck size={32} className="text-accent" aria-hidden />
+        <p role="status">{RESET_SENT_MESSAGE}</p>
+        <p className="text-muted text-sm">
+          It can take a few minutes, so check your spam folder too.{" "}
+          <Link className="text-accent underline" href="/sign-in">
+            Back to sign in
+          </Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submitKeepingValues(action)} className="space-y-4">
+      {notice && <p className="bg-accent-soft rounded-2xl p-4 text-sm">{notice}</p>}
+      <p className="text-muted text-sm">Enter the email you signed up with and we&apos;ll send you a link.</p>
+      <Field label="Email">
+        <Input name="email" type="email" autoComplete="email" required />
+      </Field>
+      <FormError message={state?.error} />
+      <Button className="w-full" disabled={pending}>
+        {pending ? "Sending…" : "Send reset link"}
+      </Button>
+      <p className="text-muted text-center text-sm">
+        Remembered it?{" "}
+        <Link className="text-accent underline" href="/sign-in">
+          Sign in
+        </Link>
+      </p>
+    </form>
   );
 }
 
