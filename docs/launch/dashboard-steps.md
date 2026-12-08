@@ -27,15 +27,15 @@ Supabase dashboard → project **Social Bible App** → **Authentication** → *
 1. Turn on **Enable Custom SMTP**.
 2. Fill in:
 
-   | Field | Value |
-   | --- | --- |
-   | Sender email | `onejoybible@gmail.com` |
-   | Sender name | `OneJoy` |
-   | Host | `smtp.gmail.com` |
-   | Port | `465` |
-   | Username | `onejoybible@gmail.com` |
-   | Password | the app password from step 1 |
-   | Minimum interval between emails | `60` seconds (the default) |
+   | Field                           | Value                        |
+   | ------------------------------- | ---------------------------- |
+   | Sender email                    | `onejoybible@gmail.com`      |
+   | Sender name                     | `OneJoy`                     |
+   | Host                            | `smtp.gmail.com`             |
+   | Port                            | `465`                        |
+   | Username                        | `onejoybible@gmail.com`      |
+   | Password                        | the app password from step 1 |
+   | Minimum interval between emails | `60` seconds (the default)   |
 
 3. Click **Save**.
 4. **Authentication** → **Rate Limits**: set **Rate limit for sending emails** to `100` per hour, then
@@ -66,7 +66,11 @@ Vercel's production address automatically, which is the same thing unless you ad
   ```html
   <h2>Welcome to OneJoy</h2>
   <p>Confirm your email to finish creating your account.</p>
-  <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/today">Confirm my email</a></p>
+  <p>
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/today"
+      >Confirm my email</a
+    >
+  </p>
   <p>If you didn't sign up for OneJoy, you can ignore this email.</p>
   ```
 
@@ -78,8 +82,15 @@ Vercel's production address automatically, which is the same thing unless you ad
   ```html
   <h2>Reset your OneJoy password</h2>
   <p>Someone (hopefully you) asked to reset the password for this OneJoy account.</p>
-  <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Choose a new password</a></p>
-  <p>The link works once, for one hour. If you didn't ask for this, you can ignore this email: your password stays the same.</p>
+  <p>
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password"
+      >Choose a new password</a
+    >
+  </p>
+  <p>
+    The link works once, for one hour. If you didn't ask for this, you can ignore this email: your password
+    stays the same.
+  </p>
   ```
 
 Click **Save** after each. These links work on any device, unlike the default ones.
@@ -91,7 +102,7 @@ Click **Save** after each. These links work on any device, unlike the default on
 ## 6. Test it (after the auth PR is live)
 
 - [ ] Sign up with a real email you own and receive the confirmation email from OneJoy.
-- [ ] Open the link on a *different* device than the one you signed up on. You land on Today.
+- [ ] Open the link on a _different_ device than the one you signed up on. You land on Today.
 - [ ] Sign out, then **Sign in → Forgot password?**, enter that email, and receive the reset email.
 - [ ] Open the reset link, choose a new password and land on Today.
 - [ ] Sign in elsewhere with the old password. It's refused.

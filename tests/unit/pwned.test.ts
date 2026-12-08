@@ -5,6 +5,7 @@ import { isPwned, LEAKED_PASSWORD_MESSAGE, leakedPasswordError } from "@/lib/pwn
 const SUFFIX = "1E4C9B93F3F0682250B6CF8331B7EE68FD8";
 
 function stub(body: string, status = 200) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- typed so tests can read mock.calls
   return vi.fn(async (_url: string | URL | Request, _init?: RequestInit) => new Response(body, { status }));
 }
 

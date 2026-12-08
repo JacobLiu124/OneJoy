@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Card } from "@/components/ui";
 import { EXPIRED_MESSAGE, isRecoverySession } from "@/lib/recovery";
@@ -9,6 +10,8 @@ export const metadata = { title: "Choose a new password" };
 
 /** Only a session that came from the reset link gets the form; anyone else is sent for a new link. */
 async function ResetOrExpired() {
+  // Both the session check and the 15-minute window read the clock, so this runs at request time.
+  await connection();
   const { data } = await (await createClient()).auth.getClaims();
   if (isRecoverySession(data?.claims)) return <ResetPasswordForm />;
   return (
