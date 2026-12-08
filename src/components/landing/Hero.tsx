@@ -11,12 +11,9 @@ const delay = (s: number) => ({ animationDelay: `${s}s` });
 export function Hero({ demo }: { demo: boolean }) {
   return (
     <section className="mx-auto max-w-[64rem] px-4 pt-16 pb-16 text-center sm:px-8 sm:pt-24">
-      <p className="lp-rise text-muted font-mono text-xs font-medium tracking-[0.16em]">
-        A BIBLE-READING COMPANION
-      </p>
       <h1
         style={delay(0.1)}
-        className="lp-rise font-display mt-6 text-[clamp(3rem,7vw,6.2rem)] leading-none tracking-[-0.015em]"
+        className="lp-rise font-display text-[clamp(3rem,7vw,6.2rem)] leading-none tracking-[-0.015em]"
       >
         Your Bible stays open. <Sweep delay={0.6}>We&apos;ll keep you company.</Sweep>
       </h1>
