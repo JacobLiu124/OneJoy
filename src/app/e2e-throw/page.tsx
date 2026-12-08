@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
+import { e2eThrowEnabled } from "@/lib/site";
 
-/** Crashes on purpose so e2e can check the error page. A 404 anywhere E2E_THROW isn't "1". */
+/** Crashes on purpose so e2e can check the error page. A 404 unless e2eThrowEnabled(). */
 export default function E2EThrow() {
-  if (process.env.E2E_THROW !== "1") notFound();
+  if (!e2eThrowEnabled()) notFound();
   throw new Error("e2e-boom");
 }

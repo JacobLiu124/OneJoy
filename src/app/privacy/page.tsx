@@ -31,7 +31,7 @@ export default function Privacy() {
           <li>Your email, name, username and timezone, and your denomination if you choose to add it.</li>
           <li>Your weekly goal, the days you log your reading and what you say you read.</li>
           <li>What you post and comment, your reactions, groups you join and people you block.</li>
-          <li>Reports you make, and moderation records about rule-breaking.</li>
+          <li>Reports you make or that are made about your posts, and moderation records.</li>
           <li>
             Technical logs our hosting and database providers keep for security and to fix problems, such as
             your IP address, browser and the time of a request.
@@ -106,8 +106,9 @@ export default function Privacy() {
       <Section title="How long we keep it">
         <p>
           Until you delete your account. Deleting your account (in Settings) removes your profile, check-ins,
-          posts and comments. Moderation records about rule-breaking are kept without your account attached.
-          Providers&apos; technical logs are kept for a limited time under their own policies.
+          posts and comments. Reports and moderation records are kept so moderation decisions can be reviewed:
+          they keep the usernames involved and a copy of the reported text, even after the post or account is
+          deleted. Providers&apos; technical logs are kept for a limited time under their own policies.
         </p>
       </Section>
 
