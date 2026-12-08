@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DENOMINATION_VALUES } from "./denominations";
+import { MIN_PASSWORD_LENGTH, SYMBOL, SYMBOL_MESSAGE } from "./password";
 
 const optionalText = (max: number) =>
   z
@@ -11,7 +12,10 @@ const optionalText = (max: number) =>
 
 export const signUpSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
-  password: z.string().min(8, "Use at least 8 characters."),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)
+    .regex(SYMBOL, SYMBOL_MESSAGE),
   username: z
     .string()
     .trim()
@@ -20,6 +24,14 @@ export const signUpSchema = z.object({
   displayName: z.string().trim().min(1, "Enter your name.").max(40),
   ageConfirmed: z.literal("on", { message: "You must be 16 or older and agree to the terms." }),
   timezone: z.string().min(1).default("UTC"),
+});
+
+export const resetPasswordSchema = z.object({
+  password: signUpSchema.shape.password,
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email."),
 });
 
 export const signInSchema = z.object({

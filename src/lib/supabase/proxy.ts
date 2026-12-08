@@ -7,6 +7,9 @@ const PUBLIC_PATHS = [
   "/",
   "/sign-in",
   "/sign-up",
+  "/forgot-password",
+  // Signed out, it says the link expired; the page itself checks the session came from a reset link.
+  "/reset-password",
   "/privacy",
   "/terms",
   "/auth/confirm",
@@ -18,6 +21,7 @@ const PUBLIC_PATHS = [
   // A page that crashes on purpose, for the error-page e2e test only.
   ...(e2eThrowEnabled() ? ["/e2e-throw"] : []),
 ];
+// /forgot-password stays reachable signed in: someone who thinks their account was used can reset it.
 const AUTH_PAGES = ["/", "/sign-in", "/sign-up"];
 
 /** Refreshes the Supabase session cookie and does optimistic auth redirects. */

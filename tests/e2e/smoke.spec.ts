@@ -136,11 +136,13 @@ test("sign-up: password meter goes red, yellow, green", async ({ page }) => {
   await page.goto("/sign-up");
   const password = page.getByLabel("Password");
   const meter = page.locator("#password-strength");
-  await expect(meter).toHaveText("At least 8 characters.");
+  await expect(meter).toHaveText("At least 8 characters, including a symbol.");
 
   await password.fill("abc12");
   await expect(meter).toContainText("Too short");
   await password.fill("abc12345xyz");
+  await expect(meter).toContainText("Add a symbol");
+  await password.fill("sunrise-day");
   await expect(meter).toContainText("Okay");
   await password.fill("abc12345xyz!Q");
   await expect(meter).toContainText("Strong");
