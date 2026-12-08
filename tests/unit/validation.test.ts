@@ -27,8 +27,10 @@ describe("signUpSchema", () => {
   test("rejects a too-short username", () => {
     expect(signUpSchema.safeParse({ ...goodSignUp, username: "ab" }).success).toBe(false);
   });
-  test("requires the 13+ checkbox", () => {
-    expect(signUpSchema.safeParse({ ...goodSignUp, ageConfirmed: undefined }).success).toBe(false);
+  test("requires the 16+ and terms checkbox", () => {
+    const r = signUpSchema.safeParse({ ...goodSignUp, ageConfirmed: undefined });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("You must be 16 or older and agree to the terms.");
   });
   test("requires an 8+ character password", () => {
     expect(signUpSchema.safeParse({ ...goodSignUp, password: "short" }).success).toBe(false);

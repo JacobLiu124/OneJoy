@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/site";
 import { Gilda_Display, IBM_Plex_Mono, Literata } from "next/font/google";
 import "./globals.css";
 import { displayScript } from "@/lib/display";
@@ -14,6 +15,8 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  // Makes share-image and canonical URLs absolute, on OneJoy's own address.
+  metadataBase: new URL(siteUrl()),
   title: { default: "OneJoy — read the Bible together", template: "%s · OneJoy" },
   description:
     "A daily Bible reading companion: read in your own Bible, log what you read, and talk about it with friends.",

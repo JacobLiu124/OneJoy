@@ -3,6 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Runs against the local dev server + local Supabase (`npx supabase start`).
 // Scripture quotes are checked offline, without calling YouVersion (never honoured in production).
 process.env.YOUVERSION_FAKE ??= "1";
+// Turns on /e2e-throw, a page that crashes on purpose so the error page can be tested.
+process.env.E2E_THROW ??= "1";
 
 export default defineConfig({
   testDir: "tests/e2e",
