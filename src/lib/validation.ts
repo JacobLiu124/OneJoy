@@ -18,7 +18,7 @@ export const signUpSchema = z.object({
     .toLowerCase()
     .regex(/^[a-z0-9_]{3,24}$/, "3–24 letters, numbers or underscores."),
   displayName: z.string().trim().min(1, "Enter your name.").max(40),
-  ageConfirmed: z.literal("on", { message: "You must be 13 or older." }),
+  ageConfirmed: z.literal("on", { message: "You must be 16 or older and agree to the terms." }),
   timezone: z.string().min(1).default("UTC"),
 });
 

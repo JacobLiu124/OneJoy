@@ -1,8 +1,23 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { e2eThrowEnabled } from "@/lib/site";
 
 // /auth/confirm is where the emailed confirmation link lands, before the person has a session.
-const PUBLIC_PATHS = ["/", "/sign-in", "/sign-up", "/privacy", "/auth/confirm"];
+const PUBLIC_PATHS = [
+  "/",
+  "/sign-in",
+  "/sign-up",
+  "/privacy",
+  "/terms",
+  "/auth/confirm",
+  // Crawlers and link previews fetch these signed out.
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+  "/twitter-image",
+  // A page that crashes on purpose, for the error-page e2e test only.
+  ...(e2eThrowEnabled() ? ["/e2e-throw"] : []),
+];
 const AUTH_PAGES = ["/", "/sign-in", "/sign-up"];
 
 /** Refreshes the Supabase session cookie and does optimistic auth redirects. */
