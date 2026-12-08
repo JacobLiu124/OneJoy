@@ -47,9 +47,9 @@ async function fillSignUp(page: Page, name: string, password: string) {
   await page.getByRole("button", { name: "Create account" }).click();
 }
 
-test("sign-up refuses a leaked password", async ({ page }) => {
-  await fillSignUp(page, "Lea", "Pwned-Test-123");
-  await expect(page.getByText("appeared in a data breach")).toBeVisible();
+test("sign-up refuses a password with no symbol", async ({ page }) => {
+  await fillSignUp(page, "Lea", "NoSymbolHere123");
+  await expect(page.getByText("Include at least one symbol, like ! ? # or @.")).toBeVisible();
   await expect(page).toHaveURL(/\/sign-up/);
 });
 
@@ -135,14 +135,14 @@ test("resetting signs out your other devices", async ({ browser, page }) => {
   expect(error).not.toBeNull();
 });
 
-test("reset refuses a leaked password", async ({ browser, page }) => {
+test("reset refuses a password with no symbol", async ({ browser, page }) => {
   const { page: own, email } = await signUp(browser, "Pip");
   await own.context().close();
   await requestReset(page, email);
   await page.goto(await resetLink(email));
-  await page.getByLabel("New password").fill("Pwned-Test-123");
+  await page.getByLabel("New password").fill("NoSymbolHere123");
   await page.getByRole("button", { name: "Save new password" }).click();
-  await expect(page.getByText("appeared in a data breach")).toBeVisible();
+  await expect(page.getByText("Include at least one symbol, like ! ? # or @.")).toBeVisible();
 });
 
 test("reopening a used reset link while signed in says it expired", async ({ browser, page }) => {

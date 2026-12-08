@@ -3,7 +3,6 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { resetErrorMessage, signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
-import { leakedPasswordError } from "@/lib/pwned";
 import { EXPIRED_MESSAGE, isRecoverySession } from "@/lib/recovery";
 import { safeNext } from "@/lib/safe-next";
 import { siteUrl } from "@/lib/site";
@@ -22,9 +21,6 @@ export async function signUp(_: AuthState, formData: FormData): Promise<AuthStat
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { email, password, username, displayName, timezone } = parsed.data;
-
-  const leaked = await leakedPasswordError(password);
-  if (leaked) return { error: leaked };
 
   const supabase = await createClient();
   const { data: available } = await supabase.rpc("username_available", { name: username });
@@ -90,8 +86,6 @@ export async function resetPassword(_: AuthState, formData: FormData): Promise<A
   const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { password } = parsed.data;
-  const leaked = await leakedPasswordError(password);
-  if (leaked) return { error: leaked };
 
   const { error } = await supabase.auth.updateUser({ password });
   if (error) {

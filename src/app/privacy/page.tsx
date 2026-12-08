@@ -39,9 +39,7 @@ export default function Privacy() {
         </ul>
         <p>
           Passwords are handled by our sign-in provider, Supabase Auth, which stores only a scrambled (hashed)
-          version. When you choose a password on OneJoy, our server checks it against HaveIBeenPwned&apos;s
-          list of leaked passwords. Only the first five characters of a scrambled (hashed) copy are sent,
-          never the password itself.
+          version. We never store or send your password anywhere else.
         </p>
       </Section>
 

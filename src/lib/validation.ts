@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DENOMINATION_VALUES } from "./denominations";
+import { MIN_PASSWORD_LENGTH, SYMBOL, SYMBOL_MESSAGE } from "./password";
 
 const optionalText = (max: number) =>
   z
@@ -11,7 +12,10 @@ const optionalText = (max: number) =>
 
 export const signUpSchema = z.object({
   email: z.string().trim().email("Enter a valid email."),
-  password: z.string().min(8, "Use at least 8 characters."),
+  password: z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)
+    .regex(SYMBOL, SYMBOL_MESSAGE),
   username: z
     .string()
     .trim()

@@ -162,7 +162,7 @@ function NewPasswordField({ label = "Password" }: { label?: string }) {
             {strength.label}
           </>
         ) : (
-          `At least ${MIN_PASSWORD_LENGTH} characters.`
+          `At least ${MIN_PASSWORD_LENGTH} characters, including a symbol.`
         )}
       </p>
     </div>
