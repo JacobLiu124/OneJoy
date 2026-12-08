@@ -90,7 +90,11 @@ export function SignUpForm() {
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="ageConfirmed" className="mt-1 accent-[var(--accent)]" required />
         <span>
-          I&apos;m 13 or older and I&apos;ve read the{" "}
+          I&apos;m 16 or older and I agree to the{" "}
+          <Link className="text-accent underline" href="/terms">
+            terms
+          </Link>{" "}
+          and{" "}
           <Link className="text-accent underline" href="/privacy">
             privacy note
           </Link>

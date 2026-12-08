@@ -29,3 +29,42 @@ test("a crash shows the error page without details", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("e2e-boom");
 });
+
+test("terms name NSW law, 16+ and the contact", async ({ page }) => {
+  await page.goto("/terms");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms of use");
+  const body = page.locator("main");
+  await expect(body).toContainText("New South Wales");
+  await expect(body).toContainText("16 or older");
+  await expect(body.getByRole("link", { name: /@gmail\.com$/ }).first()).toBeVisible();
+});
+
+test("privacy lists who handles data", async ({ page }) => {
+  await page.goto("/privacy");
+  const body = page.locator("main");
+  for (const text of [
+    "Tokyo",
+    "Supabase",
+    "Vercel",
+    "Gmail",
+    "YouVersion",
+    "installation ID",
+    "16 or older",
+  ]) {
+    await expect(body).toContainText(text);
+  }
+  await expect(body.getByRole("link", { name: /@gmail\.com$/ }).first()).toBeVisible();
+});
+
+test("sign-up asks for 16+ and agreement to the terms and privacy note", async ({ page }) => {
+  await page.goto("/sign-up");
+  const label = page.locator("label").filter({ has: page.getByRole("checkbox") });
+  await expect(label).toContainText("I'm 16 or older and I agree to the terms and privacy note");
+  await expect(label.getByRole("link", { name: "terms" })).toHaveAttribute("href", "/terms");
+  await expect(label.getByRole("link", { name: "privacy note" })).toHaveAttribute("href", "/privacy");
+});
+
+test("the landing footer links to the terms", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("footer").getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+});

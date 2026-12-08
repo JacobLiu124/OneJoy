@@ -1,34 +1,135 @@
-import { BackLink } from "@/components/BackLink";
+import Link from "next/link";
+import { ContactLink, LegalPage, Section } from "@/components/LegalPage";
 
 export const metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-12 leading-relaxed">
-      <BackLink href="/">Back</BackLink>
-      <h1 className="mt-4 text-3xl font-bold">Privacy note</h1>
-      <div className="text-muted mt-6 space-y-4">
-        <p>OneJoy is a small, free project. You must be 13 or older to use it.</p>
+    <LegalPage title="Privacy note" updated="8 December 2026">
+      <p>
+        OneJoy is a small, free project. This note says what we keep about you, why, who helps us run it, and
+        what you can ask us to do. It goes with our{" "}
+        <Link className="text-accent underline" href="/terms">
+          terms of use
+        </Link>
+        .
+      </p>
+
+      <Section title="Who is responsible">
         <p>
-          <strong className="text-ink">What we store:</strong> your email, name, username, timezone, optional
-          denomination, weekly goal, the days you checked in, and what you post.
+          OneJoy is run by an individual based in New South Wales, Australia. For anything about your data,
+          email <ContactLink />.
+        </p>
+      </Section>
+
+      <Section title="Who can use it">
+        <p>You must be 16 or older to use OneJoy.</p>
+      </Section>
+
+      <Section title="What we keep">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Your email, name, username and timezone, and your denomination if you choose to add it.</li>
+          <li>Your weekly goal, the days you log your reading and what you say you read.</li>
+          <li>What you post and comment, your reactions, groups you join and people you block.</li>
+          <li>Reports you make, and moderation records about rule-breaking.</li>
+          <li>
+            Technical logs our hosting and database providers keep for security and to fix problems, such as
+            your IP address, browser and the time of a request.
+          </li>
+        </ul>
+        <p>
+          Passwords are handled by our sign-in provider, Supabase Auth, which stores only a scrambled (hashed)
+          version.
+        </p>
+      </Section>
+
+      <Section title="Why we keep it">
+        <p>
+          To run your account and the features you use, to keep OneJoy safe and to deal with reports. Under
+          the EU and UK GDPR, our reasons are providing the service you asked for (contract) and keeping it
+          secure (legitimate interests).
+        </p>
+      </Section>
+
+      <Section title="Who can see what">
+        <p>
+          Posts in private groups are visible only to members of that group. Posts in public groups and the
+          global thread are visible to anyone signed in. Nothing is visible to people who aren&apos;t signed
+          in.
+        </p>
+      </Section>
+
+      <Section title="Who helps us run OneJoy">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>
+            <strong className="text-ink">Supabase</strong> runs our database and sign-in. Your data is stored
+            in Tokyo, Japan.
+          </li>
+          <li>
+            <strong className="text-ink">Vercel</strong> hosts the website.
+          </li>
+          <li>
+            <strong className="text-ink">Google</strong> (Gmail) sends our account emails, such as sign-up
+            confirmation and password reset.
+          </li>
+          <li>
+            <strong className="text-ink">YouVersion</strong> provides the Bible text. When we check a verse,
+            our server sends YouVersion only the verse reference. When you open a passage card, your browser
+            loads it from YouVersion directly, so YouVersion sees your IP address and stores an installation
+            ID in your browser. See{" "}
+            <a
+              className="text-accent underline"
+              href="https://www.youversion.com/privacy-policy"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              YouVersion&apos;s privacy policy
+            </a>
+            .
+          </li>
+        </ul>
+        <p>
+          These services may store or process data outside your country. We don&apos;t sell your data, show
+          ads or share it with anyone else, unless the law requires us to.
+        </p>
+      </Section>
+
+      <Section title="Cookies and storage in your browser">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>A sign-in cookie that keeps you signed in. OneJoy can&apos;t work without it.</li>
+          <li>Your light or dark theme, text size and sidebar choice, saved on your device.</li>
+          <li>YouVersion&apos;s installation ID, described above, when you open a passage card.</li>
+        </ul>
+        <p>OneJoy has no analytics, advertising or tracking cookies.</p>
+      </Section>
+
+      <Section title="How long we keep it">
+        <p>
+          Until you delete your account. Deleting your account (in Settings) removes your profile, check-ins,
+          posts and comments. Moderation records about rule-breaking are kept without your account attached.
+          Providers&apos; technical logs are kept for a limited time under their own policies.
+        </p>
+      </Section>
+
+      <Section title="Your rights">
+        <p>
+          You can ask to see, correct or get a copy of your data, object to how we use it, or have it deleted.
+          Most of this you can do yourself in Settings; for the rest, email <ContactLink />. We&apos;ll reply
+          within a month.
         </p>
         <p>
-          <strong className="text-ink">Passwords</strong> are handled by our sign-in provider (Supabase Auth)
-          and are never stored by OneJoy itself.
+          If you&apos;re unhappy with how we handle your data, you can complain to your local regulator: the
+          Office of the Australian Information Commissioner (OAIC) in Australia, or your national data
+          protection authority in the EU or UK.
         </p>
+      </Section>
+
+      <Section title="Changes">
         <p>
-          <strong className="text-ink">Who can see what:</strong> posts in private groups are visible only to
-          members of that group. Posts in public groups and the global thread are visible to anyone signed in.
-          Nothing is visible to people who aren&apos;t signed in.
+          If we change this note, we&apos;ll update the date at the top, and tell you in the app for big
+          changes.
         </p>
-        <p>
-          <strong className="text-ink">Deleting your account</strong> (in Settings) removes your profile,
-          check-ins, posts and comments. Moderation records about rule-breaking are kept without your account
-          attached.
-        </p>
-        <p>We don&apos;t sell data, show ads or use tracking cookies.</p>
-      </div>
-    </main>
+      </Section>
+    </LegalPage>
   );
 }

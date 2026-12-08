@@ -13,4 +13,4 @@ export function siteUrl(env: Env = process.env): string {
 }
 
 /** Where privacy and legal requests go. Shown on the terms and privacy pages. */
-export const CONTACT_EMAIL = "";
+export const CONTACT_EMAIL = "onejoybible@gmail.com";

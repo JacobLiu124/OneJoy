@@ -9,6 +9,10 @@ export function LandingFooter() {
         Scripture from the NIV via YouVersion ·{" "}
         <Link href="/privacy" className="underline">
           Privacy
+        </Link>{" "}
+        ·{" "}
+        <Link href="/terms" className="underline">
+          Terms
         </Link>
       </span>
     </footer>
