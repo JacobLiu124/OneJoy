@@ -1,35 +1,30 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { signInErrorMessage, signUpErrorMessage } from "@/lib/auth-errors";
+import { leakedPasswordError } from "@/lib/pwned";
 import { safeNext } from "@/lib/safe-next";
+import { siteUrl } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { firstIssue, signInSchema, signUpSchema } from "@/lib/validation";
 
 export type AuthState = { error?: string; checkEmail?: string } | undefined;
-
-/** The site's own origin, so the confirmation email links back to whichever deploy you signed up on. */
-async function siteOrigin(): Promise<string> {
-  const h = await headers();
-  const origin = h.get("origin");
-  if (origin) return origin;
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "https";
-  return `${proto}://${host}`;
-}
 
 export async function signUp(_: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const { email, password, username, displayName, timezone } = parsed.data;
 
+  const leaked = await leakedPasswordError(password);
+  if (leaked) return { error: leaked };
+
   const supabase = await createClient();
   const { data: available } = await supabase.rpc("username_available", { name: username });
   if (available === false) return { error: "That username is taken." };
 
   const next = safeNext(formData.get("next"));
-  const confirm = new URL("/auth/confirm", await siteOrigin());
+  // OneJoy's own address, never one taken from request headers, which a caller can forge.
+  const confirm = new URL("/auth/confirm", siteUrl());
   confirm.searchParams.set("next", next);
   const { data, error } = await supabase.auth.signUp({
     email,
