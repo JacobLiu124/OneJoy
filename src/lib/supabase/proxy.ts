@@ -2,7 +2,19 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /auth/confirm is where the emailed confirmation link lands, before the person has a session.
-const PUBLIC_PATHS = ["/", "/sign-in", "/sign-up", "/privacy", "/auth/confirm"];
+const PUBLIC_PATHS = [
+  "/",
+  "/sign-in",
+  "/sign-up",
+  "/privacy",
+  "/terms",
+  "/auth/confirm",
+  // Crawlers and link previews fetch these signed out.
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+  "/twitter-image",
+];
 const AUTH_PAGES = ["/", "/sign-in", "/sign-up"];
 
 /** Refreshes the Supabase session cookie and does optimistic auth redirects. */
