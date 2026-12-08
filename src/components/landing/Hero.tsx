@@ -21,11 +21,7 @@ export function Hero({ demo }: { demo: boolean }) {
         Your Bible stays open. <Sweep delay={0.6}>We&apos;ll keep you company.</Sweep>
       </h1>
       <div style={delay(0.25)} className="lp-rise">
-        <p className="text-muted mx-auto mt-7 max-w-xl text-lg sm:text-xl">
-          Read your Bible whichever way you do. OneJoy records your streaks and reflections, and gathers your
-          friends to talk about what you read.
-        </p>
-        <blockquote className="text-muted font-scripture mx-auto mt-6 max-w-[34rem] text-[1.02rem] leading-relaxed italic">
+        <blockquote className="text-muted font-scripture mx-auto mt-8 max-w-[34rem] text-[1.02rem] leading-relaxed italic">
           <p>
             &ldquo;Let the word of Christ dwell in you richly, teaching and admonishing one another in all
             wisdom, singing psalms and hymns and spiritual songs, with thankfulness in your hearts to

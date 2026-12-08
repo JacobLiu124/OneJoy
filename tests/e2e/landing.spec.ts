@@ -160,3 +160,24 @@ test("the hero shows before any script runs", async ({ browser }) => {
   expect(await h1.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await context.close();
 });
+
+test("the hero keeps to the heading, the verse and the buttons", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Read your Bible whichever way you do.")).toHaveCount(0);
+  await expect(page.getByText("COLOSSIANS 3:16 · ESV")).toBeVisible();
+});
+
+test("the nativity's hills run edge to edge on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1200 });
+  await page.goto("/");
+  await page.locator(".lp-night").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  for (const part of [".n-hill", ".n-ground"]) {
+    const box = await page.locator(part).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    });
+    expect(box.left).toBeLessThanOrEqual(0);
+    expect(box.right).toBeGreaterThanOrEqual(2560);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

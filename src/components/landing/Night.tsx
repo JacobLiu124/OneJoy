@@ -14,7 +14,7 @@ export function Night() {
     <section
       ref={ref}
       aria-labelledby="joy"
-      className={`lp-night pt-24 pb-36 text-center transition-colors duration-500 ${inView ? "in" : ""}`}
+      className={`lp-night overflow-x-clip pt-24 pb-36 text-center transition-colors duration-500 ${inView ? "in" : ""}`}
     >
       <NativitySvg />
       <h2

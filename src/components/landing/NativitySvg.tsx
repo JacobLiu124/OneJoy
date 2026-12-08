@@ -6,10 +6,17 @@
 const STAR =
   "50,1 51.6,46.1 73.3,26.7 53.9,48.4 99,50 53.9,51.6 73.3,73.3 51.6,53.9 50,99 48.4,53.9 26.7,73.3 46.1,51.6 1,50 46.1,48.4 26.7,26.7 48.4,46.1";
 
+/**
+ * The scene is drawn in a 1200-wide box, but the sky, hills and ground run 3,000 units past each
+ * side (the svg is overflow-visible and .lp-night clips), so on any screen width the landscape
+ * reaches both edges while the stable stays centred.
+ */
+const BLEED = 3000;
+
 /** A sky full of small stars, kept clear around the big one. */
-const SKY = Array.from({ length: 90 }, (_, k) => ({
+const SKY = Array.from({ length: 540 }, (_, k) => ({
   k,
-  x: (k * 137.5) % 1200,
+  x: ((k * 137.5) % (1200 + 2 * BLEED)) - BLEED,
   y: ((k * 71) % 330) + 4,
 })).filter(({ x, y }) => !(Math.abs(x - 600) < 90 && y < 200));
 
@@ -82,15 +89,29 @@ export function NativitySvg() {
         ))}
       </g>
       {/* hills */}
-      <path d="M0 400 Q 180 330 380 372 T 760 360 T 1200 380 V520 H0Z" className="n-hill" />
+      <path
+        d="M-3000 392 C -2000 380 -1000 410 0 400 Q 180 330 380 372 T 760 360 T 1200 380 C 2200 372 3200 400 4200 386 V520 H-3000Z"
+        className="n-hill"
+      />
       {/* foreground: its top sits just above the feet (y 473), so everyone stands in it */}
-      <path d="M0 462 Q 300 452 600 466 Q 900 452 1200 458 V520 H0Z" fill="url(#n-ground)" />
+      <path
+        d="M-3000 460 C -2000 456 -1000 464 0 462 Q 300 452 600 466 Q 900 452 1200 458 C 2200 452 3200 462 4200 458 V520 H-3000Z"
+        className="n-ground"
+        fill="url(#n-ground)"
+      />
       {/* distant palms */}
       <g className="n-palms" fill="none" strokeWidth="5" strokeLinecap="round">
-        <path d="M175 380 Q 170 330 182 292" />
-        <path d="M182 292 q -30 -6 -46 12 M182 292 q 28 -10 46 6 M182 292 q -12 -24 -34 -26 M182 292 q 14 -24 36 -22" />
-        <path d="M1030 390 Q 1036 340 1024 304" />
-        <path d="M1024 304 q -30 -6 -46 12 M1024 304 q 28 -10 46 6 M1024 304 q -12 -24 -34 -26 M1024 304 q 14 -24 36 -22" />
+        <g id="n-palm-l">
+          <path d="M175 380 Q 170 330 182 292" />
+          <path d="M182 292 q -30 -6 -46 12 M182 292 q 28 -10 46 6 M182 292 q -12 -24 -34 -26 M182 292 q 14 -24 36 -22" />
+        </g>
+        <g id="n-palm-r">
+          <path d="M1030 390 Q 1036 340 1024 304" />
+          <path d="M1024 304 q -30 -6 -46 12 M1024 304 q 28 -10 46 6 M1024 304 q -12 -24 -34 -26 M1024 304 q 14 -24 36 -22" />
+        </g>
+        {/* more palms further out, seen only on wide screens */}
+        <use href="#n-palm-l" transform="translate(-560 16)" />
+        <use href="#n-palm-r" transform="translate(600 8)" />
       </g>
       {/* the star's light falling on the stable */}
       <polygon className="n-beam" points="600,110 540,440 660,440" fill="url(#n-beam)" />
