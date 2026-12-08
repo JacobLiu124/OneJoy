@@ -124,9 +124,17 @@ test("reduced motion: the hero holds still and the Psalm 23 highlight is drawn",
   const h1 = page.getByRole("heading", { level: 1 });
   expect(await h1.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
   await toStep(page, "Open your own Bible.");
+  // Reaching the step replays its scene, so for a moment the old copy is still fading out:
+  // every copy on screen must have the highlight drawn.
   await expect
-    .poll(() => page.locator(".lp-pen").evaluate((el) => getComputedStyle(el).backgroundSize))
-    .toBe("100% 80%");
+    .poll(() =>
+      page.locator(".lp-pen").evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundSize)),
+    )
+    .toEqual(expect.arrayContaining(["100% 80%"]));
+  const sizes = await page
+    .locator(".lp-pen")
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundSize));
+  expect(sizes.every((s) => s === "100% 80%")).toBe(true);
 });
 
 test("a scene you leave stops at once", async ({ page }) => {
@@ -159,4 +167,25 @@ test("the hero shows before any script runs", async ({ browser }) => {
   const h1 = page.getByRole("heading", { level: 1 });
   expect(await h1.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   await context.close();
+});
+
+test("the hero keeps to the heading, the verse and the buttons", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Read your Bible whichever way you do.")).toHaveCount(0);
+  await expect(page.getByText("COLOSSIANS 3:16 · ESV")).toBeVisible();
+});
+
+test("the nativity's hills run edge to edge on a wide screen", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1200 });
+  await page.goto("/");
+  await page.locator(".lp-night").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  for (const part of [".n-hill", ".n-ground"]) {
+    const box = await page.locator(part).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    });
+    expect(box.left).toBeLessThanOrEqual(0);
+    expect(box.right).toBeGreaterThanOrEqual(2560);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
