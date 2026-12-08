@@ -76,7 +76,10 @@ test("a group post quotes a passage with @; bad quotes are listed", async ({ pag
   await page.goto("/groups/new");
   await page.getByLabel("Name").fill(`Quote Group ${run}`);
   await page.getByRole("button", { name: "Create group" }).click();
-  await expect(page.getByRole("heading", { name: `Quote Group ${run}` })).toBeVisible();
+  // The first visit to a group page compiles it on the dev server, which can take over 5s in CI.
+  await expect(page.getByRole("heading", { name: `Quote Group ${run}` })).toBeVisible({
+    timeout: 20_000,
+  });
 
   await expect(page.getByText("Quote a passage with @, like @john3:16.")).toBeVisible();
   const body = page.getByPlaceholder(/Share a prayer request/);
