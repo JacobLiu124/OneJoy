@@ -88,3 +88,32 @@ test("the star scroll indicator, on the landing page only", async ({ page }) => 
   await expect(page).toHaveURL(/\/sign-up$/);
   await expect.poll(scrollbar).not.toBe("none");
 });
+
+test("phone: header on one row, no star indicator, no sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const middle = async (l: import("@playwright/test").Locator) => {
+    const b = (await l.boundingBox())!;
+    return b.y + b.height / 2;
+  };
+  const logo = await middle(header.getByRole("link", { name: "OneJoy" }));
+  const toggle = await middle(header.getByRole("button", { name: /Switch to (dark|light) mode/ }));
+  const signIn = await middle(header.getByRole("link", { name: "Sign in" }));
+  expect(Math.abs(toggle - signIn)).toBeLessThan(8);
+  expect(Math.abs(logo - signIn)).toBeLessThan(8);
+  await expect(page.locator("[data-journey]")).toBeHidden();
+  for (const title of ["Tap Log Read.", "Watch your Bible fill in."]) {
+    await toStep(page, title);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});
+
+test("reduced motion shows every end state at once", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await toStep(page, "Tap Log Read.");
+  await expect(page.getByText("Read today ✓")).toBeVisible({ timeout: 1000 });
+  await page.getByRole("heading", { name: "The joy of the LORD is your strength." }).scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator(".n-star").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+});
