@@ -145,9 +145,14 @@ test("a scene you leave stops at once", async ({ page }) => {
   const counts = await page.evaluate(async () => {
     const old = document.querySelector(".lp-scene")!;
     const filled = () => old.querySelectorAll("i.bg-done, i.bg-sun-500").length;
+    const clock = document.querySelector("[data-testid=window-clock]")!;
+    const was = clock.textContent;
     [...document.querySelectorAll("h2")]
       .find((h) => h.textContent === "Your group prays with you.")!
       .scrollIntoView({ block: "center" });
+    // The page notices the scroll a frame or two later; the scene is left once the clock changes.
+    while (clock.textContent === was) await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
     const seen: number[] = [];
     while (old.isConnected) {
       seen.push(filled());
