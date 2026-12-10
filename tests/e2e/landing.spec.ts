@@ -141,12 +141,27 @@ test("a scene you leave stops at once", async ({ page }) => {
   await page.goto("/");
   await toStep(page, "Watch your Bible fill in.");
   await page.waitForTimeout(400);
-  await toStep(page, "Your group prays with you.");
-  const filled = () => page.locator(".lp-scene i.bg-done, .lp-scene i.bg-sun-500").count();
-  await page.waitForTimeout(60);
-  const a = await filled();
-  await page.waitForTimeout(350);
-  expect(await filled()).toBe(a);
+  // Watch the Bible scene you just left, frame by frame, until it has faded out: it never fills more.
+  const counts = await page.evaluate(async () => {
+    const old = document.querySelector(".lp-scene")!;
+    const filled = () => old.querySelectorAll("i.bg-done, i.bg-sun-500").length;
+    const clock = document.querySelector("[data-testid=window-clock]")!;
+    const was = clock.textContent;
+    [...document.querySelectorAll("h2")]
+      .find((h) => h.textContent === "Your group prays with you.")!
+      .scrollIntoView({ block: "center" });
+    // The page notices the scroll a frame or two later; the scene is left once the clock changes.
+    while (clock.textContent === was) await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    const seen: number[] = [];
+    while (old.isConnected) {
+      seen.push(filled());
+      await new Promise(requestAnimationFrame);
+    }
+    return seen;
+  });
+  expect(counts.length).toBeGreaterThan(1);
+  expect(new Set(counts).size).toBe(1);
 });
 
 test("Your Bible replays when you come back from below", async ({ page }) => {
@@ -189,4 +204,69 @@ test("the nativity's hills run edge to edge on a wide screen", async ({ page }) 
     expect(box.right).toBeGreaterThanOrEqual(2560);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("phone: each step's words sit above its own window, and nothing covers them", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const day = page.getByRole("region", { name: "A day with OneJoy" });
+  await expect(day.locator("[data-step]")).toHaveCount(5);
+  const report = await day.evaluate(async (sec) => {
+    const problems: string[] = [];
+    for (const step of sec.querySelectorAll("[data-step]")) {
+      const body = step.querySelector("h2 + p")!.getBoundingClientRect();
+      const win = step.querySelector(".lp-window")!;
+      if (win.getBoundingClientRect().top < body.bottom) problems.push("window above its words");
+      if (getComputedStyle(win.parentElement!).position === "sticky") problems.push("window pinned");
+    }
+    // Scroll through: wherever a heading is on screen, it's the thing you see there.
+    const start = sec.getBoundingClientRect().top + scrollY;
+    for (let y = start; y < start + (sec as HTMLElement).offsetHeight; y += 150) {
+      scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 50));
+      for (const h of sec.querySelectorAll("h2")) {
+        const r = h.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) continue;
+        const hit = document.elementFromPoint(r.left + 8, r.top + r.height / 2);
+        if (!h.contains(hit)) problems.push(`"${h.textContent}" covered at ${Math.round(y - start)}`);
+      }
+    }
+    return problems;
+  });
+  expect(report).toEqual([]);
+});
+
+test("phone: a step's scene plays when its window comes into view", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const day = page.getByRole("region", { name: "A day with OneJoy" });
+  const windows = day.locator("[data-step] .lp-window");
+  await windows.nth(3).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(day.locator("[data-playing]")).toHaveCount(1);
+  await expect(day.locator("[data-step]").nth(3).locator("[data-playing]")).toHaveCount(1);
+  // Windows that aren't playing show their finished scene, never an empty window.
+  await expect(windows.nth(4).locator(".lp-scene")).toHaveCount(1);
+});
+
+test("a new scene replaces the old one without the two overlapping", async ({ page }) => {
+  await page.goto("/");
+  await toStep(page, "Open your own Bible.");
+  const most = await page.evaluate(async () => {
+    const sec = document.querySelector('section[aria-label="A day with OneJoy"]') as HTMLElement;
+    const clock = sec.querySelector("[data-testid=window-clock]")!;
+    let most = 0;
+    // Scroll down gently until the next step takes over, then watch the change settle.
+    while (clock.textContent === "6:40 AM") {
+      scrollBy(0, 12);
+      most = Math.max(most, sec.querySelectorAll(".lp-scene").length);
+      await new Promise(requestAnimationFrame);
+    }
+    const end = performance.now() + 1500;
+    while (performance.now() < end) {
+      most = Math.max(most, sec.querySelectorAll(".lp-scene").length);
+      await new Promise(requestAnimationFrame);
+    }
+    return most;
+  });
+  expect(most).toBe(1);
 });
