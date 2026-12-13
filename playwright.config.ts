@@ -14,6 +14,11 @@ export default defineConfig({
     channel: process.env.CI ? undefined : "chrome",
     trace: "retain-on-failure",
   },
+  // Turning debates off would break every other test, so that one waits for the rest to finish.
+  projects: [
+    { name: "main", testIgnore: /debates-off/ },
+    { name: "debates-off", testMatch: /debates-off/, dependencies: ["main"] },
+  ],
   webServer: {
     command: "npm run dev",
     url: "http://localhost:3000",

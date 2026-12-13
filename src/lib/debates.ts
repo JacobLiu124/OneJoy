@@ -21,6 +21,13 @@ export const turnName = (turnNo: number): string =>
     ? "Closing statements"
     : `${SIDE_LABEL[sideToMove(turnNo)]}, round ${roundOf(turnNo)}`;
 
+/** "Round 2 of 3. The negative team is answering." */
+export function progressText({ phase, turn_no }: { phase: string; turn_no: number | null }): string {
+  if (phase === "closing" || !turn_no) return "Both teams are writing closing statements.";
+  const doing = turn_no === 1 ? "writing" : "answering";
+  return `Round ${roundOf(turn_no)} of 3. The ${sideToMove(turn_no)} team is ${doing}.`;
+}
+
 export function timeLeft(deadline: string, now: Date): string {
   const ms = Date.parse(deadline) - now.getTime();
   if (ms <= 0) return "Time's up";

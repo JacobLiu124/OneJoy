@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { outcomeText, roundOf, sideToMove, timeLeft, turnName, turnShare, zonedToUtc } from "@/lib/debates";
+import {
+  outcomeText,
+  progressText,
+  roundOf,
+  sideToMove,
+  timeLeft,
+  turnName,
+  turnShare,
+  zonedToUtc,
+} from "@/lib/debates";
 
 describe("turns", () => {
   test("two turns a round, affirmative first", () => {
@@ -53,6 +62,16 @@ describe("a start time typed in someone's own timezone", () => {
     expect(zonedToUtc("", "UTC")).toBeNull();
     expect(zonedToUtc("soon", "UTC")).toBeNull();
   });
+});
+
+test("where a debate has got to", () => {
+  expect(progressText({ phase: "running", turn_no: 4 })).toBe(
+    "Round 2 of 3. The negative team is answering.",
+  );
+  expect(progressText({ phase: "running", turn_no: 1 })).toBe(
+    "Round 1 of 3. The affirmative team is writing.",
+  );
+  expect(progressText({ phase: "closing", turn_no: 7 })).toBe("Both teams are writing closing statements.");
 });
 
 test("how a debate ended", () => {

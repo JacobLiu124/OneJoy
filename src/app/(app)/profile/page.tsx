@@ -1,4 +1,4 @@
-import { PenLine } from "lucide-react";
+import { PenLine, Settings } from "lucide-react";
 import { Suspense } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ProfileStats } from "@/components/ProfileStats";
@@ -80,11 +80,17 @@ async function Profile() {
             <p className="text-muted mt-3">No bio yet.</p>
           )}
         </div>
-        {/* On a phone the button shrinks to its pencil so the name keeps the room. */}
-        <LinkButton href="/profile/edit" variant="secondary" className="max-sm:size-11 max-sm:px-0">
-          <PenLine size={16} aria-hidden />
-          <span className="max-sm:sr-only">Edit Profile</span>
-        </LinkButton>
+        {/* On a phone the buttons shrink to their icons so the name keeps the room. */}
+        <div className="flex gap-2">
+          <LinkButton href="/profile/edit" variant="secondary" className="max-sm:size-11 max-sm:px-0">
+            <PenLine size={16} aria-hidden />
+            <span className="max-sm:sr-only">Edit Profile</span>
+          </LinkButton>
+          <LinkButton href="/settings" variant="secondary" className="max-sm:size-11 max-sm:px-0">
+            <Settings size={16} aria-hidden />
+            <span className="max-sm:sr-only">Settings</span>
+          </LinkButton>
+        </div>
       </header>
 
       <ProfileStats streak={streak} readThisWeek={readThisWeek} shelf={shelf} />

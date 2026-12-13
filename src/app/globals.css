@@ -193,6 +193,22 @@ body {
   color: inherit;
 }
 
+/* The two sides of a debate. Always with the word on it: affirmative is highlighted, negative is inked. */
+.side-affirmative {
+  background-image: linear-gradient(
+    100deg,
+    var(--y-100) 0%,
+    var(--y-500) 18%,
+    var(--y-500) 92%,
+    var(--y-300) 100%
+  );
+  color: var(--mark-ink);
+}
+.side-negative {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 /* On a phone Log Read is docked above the bottom bar: leave room so it never covers the last post. */
 @media (max-width: 639px) {
   main:has(.log-read-dock) {
