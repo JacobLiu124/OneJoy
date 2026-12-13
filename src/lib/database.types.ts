@@ -111,14 +111,14 @@ isOneToOne: false
                   ]
                 },"comments": {
                   Row: {
-                    "author_id": string,"body": string,"created_at": string,"edited_at": string | null,"id": string,"post_id": string,"removed_at": string | null,"removed_by": string | null
+                    "author_id": string | null,"body": string,"created_at": string,"edited_at": string | null,"former_author_id": string | null,"id": string,"post_id": string,"removed_at": string | null,"removed_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body": string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"post_id": string,"removed_at"?: string | null,"removed_by"?: string | null
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"edited_at"?: string | null,"former_author_id"?: string | null,"id"?: string,"post_id": string,"removed_at"?: string | null,"removed_by"?: string | null
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string,"created_at"?: string,"edited_at"?: string | null,"id"?: string,"post_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"edited_at"?: string | null,"former_author_id"?: string | null,"id"?: string,"post_id"?: string,"removed_at"?: string | null,"removed_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -168,6 +168,26 @@ isOneToOne: false
     },{
       foreignKeyName: "denomination_requests_user_id_fkey"
       columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"former_blocks": {
+                  Row: {
+                    "blocker_id": string,"former_author_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocker_id": string,"former_author_id": string
+                  }
+                  Update: {
+                    "blocker_id"?: string,"former_author_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "former_blocks_blocker_id_fkey"
+      columns: ["blocker_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -359,14 +379,14 @@ isOneToOne: false
                   ]
                 },"posts": {
                   Row: {
-                    "author_id": string,"body": string | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"id": string,"kind": string,"reading_date": string | null,"reference": string | null,"removed_at": string | null,"removed_by": string | null,"title": string | null
+                    "author_id": string | null,"body": string | null,"created_at": string,"edited_at": string | null,"former_author_id": string | null,"group_id": string | null,"id": string,"kind": string,"reading_date": string | null,"reference": string | null,"removed_at": string | null,"removed_by": string | null,"title": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "author_id": string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind": string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
+                    "author_id"?: string | null,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"former_author_id"?: string | null,"group_id"?: string | null,"id"?: string,"kind": string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
                   }
                   Update: {
-                    "author_id"?: string,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
+                    "author_id"?: string | null,"body"?: string | null,"created_at"?: string,"edited_at"?: string | null,"former_author_id"?: string | null,"group_id"?: string | null,"id"?: string,"kind"?: string,"reading_date"?: string | null,"reference"?: string | null,"removed_at"?: string | null,"removed_by"?: string | null,"title"?: string | null
                   }
                   Relationships: [
                     {
@@ -516,7 +536,7 @@ isOneToOne: false
           Views: {
             "feed_comments": {
                   Row: {
-                    "author_display_name": string,"author_id": string,"author_username": string,"body": string | null,"can_moderate": boolean | null,"created_at": string,"edited_at": string | null,"id": string,"post_id": string,"removed": boolean | null
+                    "author_display_name": string | null,"author_id": string | null,"author_username": string | null,"body": string | null,"can_moderate": boolean | null,"created_at": string,"edited_at": string | null,"id": string,"post_id": string,"removed": boolean | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -542,7 +562,7 @@ isOneToOne: false
                   ]
                 },"feed_posts": {
                   Row: {
-                    "author_display_name": string,"author_id": string,"author_username": string,"body": string | null,"can_moderate": boolean | null,"comment_count": number | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"group_name": string | null,"group_slug": string | null,"id": string,"kind": string,"reacted_by_me": boolean | null,"reaction_count": number | null,"reading_date": string | null,"reference": string | null,"removed": boolean | null,"title": string | null
+                    "author_display_name": string | null,"author_id": string | null,"author_username": string | null,"body": string | null,"can_moderate": boolean | null,"comment_count": number | null,"created_at": string,"edited_at": string | null,"group_id": string | null,"group_name": string | null,"group_slug": string | null,"id": string,"kind": string,"reacted_by_me": boolean | null,"reaction_count": number | null,"reading_date": string | null,"reference": string | null,"removed": boolean | null,"title": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -568,10 +588,11 @@ isOneToOne: false
                            },
 "add_comment":
 { Args: { "body": string,"post_id": string }; Returns: {
-              "author_id": string,
+              "author_id": string | null,
 "body": string,
 "created_at": string,
 "edited_at": string | null,
+"former_author_id": string | null,
 "id": string,
 "post_id": string,
 "removed_at": string | null,
@@ -624,10 +645,11 @@ isOneToOne: false
                            },
 "create_general_post":
 { Args: { "body": string,"group_id": string,"title": string }; Returns: {
-              "author_id": string,
+              "author_id": string | null,
 "body": string | null,
 "created_at": string,
 "edited_at": string | null,
+"former_author_id": string | null,
 "group_id": string | null,
 "id": string,
 "kind": string,
@@ -666,10 +688,11 @@ isOneToOne: false
                            },
 "create_reading_post":
 { Args: { "body": string,"group_ids": (string)[],"read_ref"?: string,"to_global": boolean }; Returns: {
-              "author_id": string,
+              "author_id": string | null,
 "body": string | null,
 "created_at": string,
 "edited_at": string | null,
+"former_author_id": string | null,
 "group_id": string | null,
 "id": string,
 "kind": string,
