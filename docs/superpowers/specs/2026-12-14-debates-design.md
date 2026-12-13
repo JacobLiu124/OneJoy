@@ -84,24 +84,27 @@ The owner sets:
   listed.
 - The statement and settings can't be changed afterwards **(call)**. The owner can cancel until the debate
   starts, and a cancelled debate disappears from the list.
-- A person can be in at most three unfinished debates at once **(call)**.
+- A person can be in at most three unfinished debates at once.
 
 ### Joining
 
-- The owner captains their own side. The first person on the other side captains that side.
-- **Called out:** their name shows publicly as called out, and they must accept to be in. If they decline,
-  the spot simply shows as open. Nobody can call out someone who has blocked
-  them. The owner can withdraw a call-out at any time **(call)**.
-- **Public debates with the opposing captain spot open:** anyone can ask for the opposing captain spot with a
-  sentence or two on why they'll argue that side. The owner accepts or declines. The debate shows how many
-  people the owner declined. People can ask even while a called-out person hasn't answered, so silence
-  can't hold up a debate. Whoever is in first, by accepting or being accepted, gets the spot **(call)**.
-- **Public teammates:** anyone can ask to join a side, and that side's captain accepts or declines. Captains
-  can also call out teammates for open spots.
+- The owner captains their own side. The other side's captain spot can be **reserved** by calling someone out.
+- **Called out:** their name shows publicly as called out, and they must accept to be in. If they decline, the
+  spot simply shows as open. Nobody can call out someone who has blocked them. The owner can withdraw a
+  call-out at any time **(call)**.
+- **Joining a public debate:** anyone can ask to join either side with a sentence on why, and joins as a
+  **member**. That side's captain accepts or declines them. While the other side has no captain, the owner
+  does this **(call)**, so whoever ends up as captain has been checked. The debate shows how many people the
+  owner declined for the other side.
+- **Who captains the other side:** the called-out person, if they accept before the start. Otherwise one of
+  that side's members is picked at random at the start time.
+- A called-out person who hasn't answered doesn't hold a seat **(call)**. If the owner accepts someone into
+  the last seat, the call-out is withdrawn, and the owner is told so first.
+- Captains can also call out teammates for open seats.
 - **Private:** the owner invites people by username to either side. Invited people are trusted, so there is
-  no approval step. There is no shareable link **(call)**, because a link can be passed to anyone.
+  no approval step. There is no shareable link, because a link can be passed to anyone.
 - Sides don't have to be the same size. People can leave freely before the start.
-- Joining closes when the debate starts.
+- Nobody can join once the debate has started.
 - **At the start time,** if either side is empty the debate closes with "Nobody took the other side."
 
 ### Rounds and the clock
@@ -182,18 +185,21 @@ formal debate, so only behaviour counts.
   as long as the ban lasts. A muted person can't start, join or comment, but can finish debates they're in.
 - **Hidden private debates are closed to site admins** unless someone in the debate reports it. The report
   opens that one debate to them until the report is resolved.
-- An admin can't moderate a debate they're in **(call)**.
+- **Deleting for good:** after a report, an admin can permanently delete a comment, a point, a closing
+  statement or a whole closed debate. As the privacy page already says, the copy of the reported text stays
+  with the report so the decision can be reviewed.
+- An admin can't moderate a debate they're in.
 
-### When people leave **(call)**
+### When people leave
 
-- People can leave a running debate. They can't rejoin or comment on it, and it stops counting towards their
+- People can leave a running debate at any time. They can't rejoin or comment on it, and it stops counting towards their
   three.
 - If a captain leaves, is put on probation or deletes their account, the longest-standing teammate becomes
   captain. If the owner does so before the start, the debate is cancelled.
 - If a side has nobody left during a debate, its turn runs out as normal and the other side wins. If
   both sides are empty, the debate closes with no winner.
-- If someone deletes their account, their sent points stay, because they belong to the team, and show
-  "former member". Their comments are deleted.
+- If someone deletes their account, they're removed from their teams. Their sent points stay, because they
+  belong to the team, and show "former member".
 
 ### Blocking **(call)**
 
@@ -242,7 +248,10 @@ Round 1
 ```
 
 - On a phone the bottom bar already has five tabs. Debates takes Settings' place there, and Settings moves
-  to a button on the Profile page **(call)**. Desktop shows both.
+  to a button on the Profile page. Desktop shows both.
+- The layout must suit a 500-word point: comfortable line length, the sides easy to tell apart, and long
+  points easy to get past. Every page is checked at 320, 375, 768, 1024, 1280 and 1920 px wide, in light and
+  dark, and at 100% and 150% text.
 - The demo account can read public debates and nothing else.
 - The look of the Debates pages and the Inbox is Jacob's to approve from mockups before they're built.
 
