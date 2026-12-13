@@ -38,6 +38,19 @@ const MESSAGES = {
   invalid_start: "Pick a start between 1 and 7 days from now.",
   hidden_needs_private: "Only invite-only debates can be hidden.",
   too_many_debates: "That's three unfinished debates already, which is the most at one time.",
+  cannot_invite: "We couldn't invite that person. Check the username, or choose someone else.",
+  captain_reserved: "That captain spot is already taken or waiting for an answer.",
+  side_full: "That side is full.",
+  reason_required: "Say in a sentence why you'd like to join.",
+  reason_too_long: "Keep it to 300 characters.",
+  already_in: "You're already in this debate.",
+  already_asked: "That's already waiting for an answer.",
+  cannot_join: "You can't join that side.",
+  invite_only: "This debate is for invited people only.",
+  request_gone: "That request is no longer open.",
+  they_cannot_join: "They can't join debates right now.",
+  they_have_too_many: "They're already in three unfinished debates.",
+  would_drop_call_out: "That's the last seat, and someone you invited hasn't answered yet.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;
