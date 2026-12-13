@@ -38,10 +38,10 @@
 
 | File                                                                 | Holds                                                      |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `supabase/migrations/20261215000019_debates_core.sql`                | switch, tables, read rules, views, creating and cancelling |
-| `supabase/migrations/20261215000020_debates_teams.sql`               | joining, invites, captains, leaving                        |
-| `supabase/migrations/20261215000021_debates_rounds.sql`              | clock, drafts, points, closing                             |
-| `supabase/migrations/20261215000022_debates_comments_inbox.sql`      | comments, inbox, cleanup                                   |
+| `supabase/migrations/20261215000020_debates_core.sql`                | switch, tables, read rules, views, creating and cancelling |
+| `supabase/migrations/20261215000021_debates_teams.sql`               | joining, invites, captains, leaving                        |
+| `supabase/migrations/20261215000022_debates_rounds.sql`              | clock, drafts, points, closing                             |
+| `supabase/migrations/20261215000023_debates_comments_inbox.sql`      | comments, inbox, cleanup                                   |
 | `supabase/seed.sql`                                                  | turns the switch on, locally and in CI only                |
 | `src/lib/debates.ts`, `src/lib/words.ts`                             | pure wording, turn order and word counts                   |
 | `src/lib/debate-queries.ts`, `src/app/(app)/debates/actions.ts`      | reads and Server Actions                                   |
@@ -61,7 +61,7 @@
 
 ### Task 2: The switch, the tables and creating a debate
 
-**Files:** Create `20261215000019_debates_core.sql`, `supabase/seed.sql`, `supabase/tests/16_debates_core.test.sql`; modify `src/lib/errors.ts`
+**Files:** Create `20261215000020_debates_core.sql`, `supabase/seed.sql`, `supabase/tests/16_debates_core.test.sql`; modify `src/lib/errors.ts`
 
 **Interfaces (produces):**
 
@@ -104,7 +104,7 @@
 
 ### Task 3: Teams
 
-**Files:** Create `20261215000020_debates_teams.sql`, `supabase/tests/17_debates_teams.test.sql`; modify `src/lib/errors.ts`
+**Files:** Create `20261215000021_debates_teams.sql`, `supabase/tests/17_debates_teams.test.sql`; modify `src/lib/errors.ts`
 
 **Interfaces (produces):**
 
@@ -142,7 +142,7 @@
 
 ### Task 4: The clock
 
-**Files:** Create `20261215000021_debates_rounds.sql`, `supabase/tests/18_debates_clock.test.sql`
+**Files:** Create `20261215000022_debates_rounds.sql`, `supabase/tests/18_debates_clock.test.sql`
 
 **Interfaces (produces):**
 
@@ -168,7 +168,7 @@
 
 ### Task 5: Drafts, points and closing statements
 
-**Files:** Extend `20261215000021_debates_rounds.sql`; create `supabase/tests/19_debates_points.test.sql`; modify `src/lib/errors.ts`
+**Files:** Extend `20261215000022_debates_rounds.sql`; create `supabase/tests/19_debates_points.test.sql`; modify `src/lib/errors.ts`
 
 **Interfaces (produces):**
 
@@ -200,7 +200,7 @@
 
 ### Task 6: Readers' comments and the Inbox data
 
-**Files:** Create `20261215000022_debates_comments_inbox.sql`, `supabase/tests/20_debates_inbox.test.sql`; modify `src/lib/errors.ts`, `src/lib/database.types.ts` (regenerate)
+**Files:** Create `20261215000023_debates_comments_inbox.sql`, `supabase/tests/20_debates_inbox.test.sql`; modify `src/lib/errors.ts`, `src/lib/database.types.ts` (regenerate)
 
 **Interfaces (produces):**
 
@@ -324,7 +324,9 @@ With `fetch` failing, `prepareQuotedBody("@john3:16", { whenUnchecked: "allow" }
 
 **Rules:** The Inbox goes between the Log Read section and "Your week". "Needs you" comes first, soonest deadline on top; Updates follow. With nothing in it, it's one quiet line. Opening Updates marks them read. With debates on, the banner shows only warnings, because info notices are in Updates. With debates off, the banner works as today and there's no Inbox.
 
-- [ ] **Step 1:** Write failing browser tests: an invited person sees it under Needs you with a count on the Today tab; accepting removes it; "Your turn" appears and goes once sent; an info notice shows in Updates and not as a banner; a warning still shows as the banner.
+`InboxIcon` sits at the top right of Today, level with the date, as drawn in the mockup: 48px, a quiet outline when `unread` is 0; lit yellow with the count when it isn't. The letter drop and three glows are CSS only and play once per page load; the global reduced-motion rule turns them off. It's a link to `#inbox`, named "Inbox, 2 new" or "Inbox, nothing new", and moves focus to the Inbox. With debates off it isn't there.
+
+- [ ] **Step 1:** Write failing browser tests: an invited person sees it under Needs you with a count on the Today tab; accepting removes it; "Your turn" appears and goes once sent; an info notice shows in Updates and not as a banner; a warning still shows as the banner. The icon is named "Inbox, 1 new" and lit while something waits, then "Inbox, nothing new" and not lit; clicking it focuses the Inbox.
 - [ ] **Step 2:** Run `npx playwright test inbox`. Expected: FAIL.
 - [ ] **Step 3:** Implement. Counts are announced to screen readers, as in "Today, 2 waiting".
 - [ ] **Step 4:** Run again. Expected: pass.

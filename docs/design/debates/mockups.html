@@ -1095,6 +1095,111 @@
         border-color: var(--ink);
         box-shadow: inset 0 0 0 1px var(--ink);
       }
+
+      /* the inbox icon: a quiet outline, or lit with a letter dropping in */
+      .inbox {
+        scroll-margin-top: 80px;
+        outline: 0;
+      }
+      .tray {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 20px;
+        transition:
+          transform 0.15s,
+          border-color 0.2s;
+      }
+      .tray:hover {
+        border-color: var(--y600);
+        color: var(--ink);
+      }
+      .tray:active {
+        transform: scale(0.94);
+      }
+      .tray .letter {
+        opacity: 0;
+      }
+      .tray.lit {
+        border-color: transparent;
+        color: #14213d;
+        background: linear-gradient(var(--y300), var(--y500));
+        animation: tray-glow 1.8s ease-in-out 0.7s 3 both;
+        box-shadow:
+          0 0 0 5px rgba(251, 225, 6, 0.28),
+          0 4px 18px rgba(251, 225, 6, 0.5);
+      }
+      .tray.lit .box {
+        d: path("M6 8.5H4.2L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-2.2-3.5H18");
+      }
+      .tray.lit .letter {
+        opacity: 1;
+        animation: tray-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+      }
+      .tray .n {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        border-radius: 10px;
+        background: #14213d;
+        color: #fff;
+        font:
+          600 11.5px/20px Literata,
+          serif;
+        box-shadow: 0 0 0 2px var(--bg);
+        animation: tray-pop 0.3s ease-out 0.6s both;
+      }
+      [data-theme="dark"] .tray .n {
+        background: #fff;
+        color: #14213d;
+      }
+      @keyframes tray-drop {
+        0% {
+          transform: translateY(-14px);
+          opacity: 0;
+        }
+        100% {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      @keyframes tray-pop {
+        0% {
+          transform: scale(0);
+        }
+        100% {
+          transform: none;
+        }
+      }
+      @keyframes tray-glow {
+        0%,
+        100% {
+          box-shadow:
+            0 0 0 5px rgba(251, 225, 6, 0.28),
+            0 4px 18px rgba(251, 225, 6, 0.5);
+        }
+        50% {
+          box-shadow:
+            0 0 0 11px rgba(251, 225, 6, 0.1),
+            0 4px 30px rgba(251, 225, 6, 0.8);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .tray,
+        .tray * {
+          animation: none !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -1142,6 +1247,7 @@
         size: q.get("size") || "desktop",
         theme: q.get("theme") || "light",
         draft: q.get("draft") || "writing",
+        inbox: q.get("inbox") || "new",
       };
       if (q.has("shot")) document.documentElement.classList.add("shot");
       const i = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -1169,7 +1275,7 @@
         ["", "Profile", "PRF", "user-round"],
         ["", "Settings", "SET", "settings"],
       ];
-      function shell(body, here = "Debates", n = 3) {
+      function shell(body, here = "Debates", n = 5) {
         const badge = (l) =>
           l === "Today" && n ? `<span class="count num" title="${n} waiting">${n}</span>` : "";
         const go = (l) => (l === "Today" ? "inbox" : l === "Debates" ? "list" : "");
@@ -1343,14 +1449,19 @@ Sam asks where the New Testament treats the children of believers as outsiders. 
       }
 
       /* ---------- today with the inbox ---------- */
+      const bell = (n) =>
+        `<button class="tray ${n ? "lit" : ""}" data-jump aria-label="Inbox, ${n ? `${n} new` : "nothing new"}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g class="letter"><rect x="7" y="2.5" width="10" height="7" rx="1.2"/><path d="m7.4 3.4 4.6 3.4 4.6-3.4"/></g><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path class="box" d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>${n ? `<span class="n num">${n}</span>` : ""}</button>`;
       function inbox() {
         const it = (ic, t, due, act) =>
           `<li class="ib"><span class="ico">${i(ic)}</span><div><strong>${t}</strong><p class="due num">${due}</p></div><div class="act">${act}</div></li>`;
         const up = (r, t, w) =>
           `<li><span class="dot ${r ? "read" : ""}">${r ? "" : `<span style="position:absolute;clip-path:inset(50%)">New</span>`}</span><span>${t}</span><time>${w}</time></li>`;
         return shell(
-          `<div class="narrow"><section><p class="muted mono" style="font-size:12px;text-transform:uppercase;letter-spacing:.03em">Friday 18 December</p><h1 class="today-h"><span class="mark">John 4</span></h1><p class="muted" style="font-size:18px;margin-bottom:24px;max-width:54ch">Logged for today. Share what stood out, or come back tomorrow.</p><button class="btn">${i("pen-line")}Write a reflection</button></section>
-  <section class="inbox"><h2>Needs you</h2><ul>
+          `<div class="narrow"><section><div class="row between"><p class="muted mono" style="font-size:12px;text-transform:uppercase;letter-spacing:.03em">Friday 18 December</p>${bell(S.inbox === "new" ? 5 : 0)}</div><h1 class="today-h"><span class="mark">John 4</span></h1><p class="muted" style="font-size:18px;margin-bottom:24px;max-width:54ch">Logged for today. Share what stood out, or come back tomorrow.</p><button class="btn">${i("pen-line")}Write a reflection</button></section>
+  ${
+    S.inbox === "quiet"
+      ? `<section class="inbox" tabindex="-1"><h2>Inbox</h2><p class="muted" style="margin-top:8px">Nothing needs you right now.</p></section>`
+      : `<section class="inbox" tabindex="-1"><h2>Needs you</h2><ul>
   ${it("pen-line", "It&rsquo;s your team&rsquo;s turn in &ldquo;Infants should be baptised&rdquo;", "7h 20m left", `<a class="btn go" href="#" data-go="turn">Write your answer</a>`)}
   ${it("megaphone", "Peter called you out to captain the negative in &ldquo;The gift of tongues is still given today&rdquo;", "Starts Sat 19 Dec, 9 am", `<button class="btn">Accept</button><button class="btn quiet">No thanks</button>`)}
   ${it("user-round", "Joel wants to join your side in &ldquo;Jonah is a parable&rdquo;", "&ldquo;I studied Jonah last year and I&rsquo;d love to help.&rdquo;", `<button class="btn">Accept</button><button class="btn quiet">Decline</button>`)}</ul>
@@ -1358,9 +1469,11 @@ Sam asks where the New Testament treats the children of believers as outsiders. 
   ${up(0, "Sam sent the affirmative&rsquo;s second point in <b>Infants should be baptised</b>", "4h ago")}
   ${up(0, "<b>Elders should serve for life</b> has started", "9h ago")}
   ${up(1, "Both sides finished in <b>Baptism should be by full immersion</b>", "Wed")}
-  ${up(1, "&ldquo;Free Methodist&rdquo; was approved and now shows on your profile", "Tue")}</ul></section>
+  ${up(1, "&ldquo;Free Methodist&rdquo; was approved and now shows on your profile", "Tue")}</ul></section>`
+  }
   <section class="wk"><h2 style="color:var(--ink)">Your week</h2><p>Unchanged, and so is the Global thread below it.</p></section></div>`,
           "Today",
+          S.inbox === "new" ? 5 : 0,
         );
       }
 
@@ -1402,9 +1515,27 @@ Sam asks where the New Testament treats the children of believers as outsiders. 
               )
               .join(""),
           );
+        if (S.screen === "inbox")
+          document.getElementById("screens").insertAdjacentHTML(
+            "beforeend",
+            [
+              ["new", "Something new"],
+              ["quiet", "Nothing new"],
+            ]
+              .map(
+                ([k, l]) =>
+                  `<button data-set="inbox" data-v="${k}" aria-pressed="${S.inbox === k}" style="font-weight:400">${l}</button>`,
+              )
+              .join(""),
+          );
         if (top) scrollTo(0, 0);
       }
       document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-jump]")) {
+          const el = document.querySelector(".inbox");
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return el.focus({ preventScroll: true });
+        }
         const t = e.target.closest("[data-set],[data-go],[data-more],[data-draft],.opts button,a[href='#']");
         if (!t) return;
         if (t.matches("a")) e.preventDefault();

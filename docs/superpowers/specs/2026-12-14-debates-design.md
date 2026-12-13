@@ -1,6 +1,6 @@
 # Debates and the Inbox
 
-Date: 2026-12-14. Issue: #3. Status: waiting for Jacob's approval.
+Date: 2026-12-14. Issue: #3. Status: approved by Jacob, mockups included.
 
 Items marked **(call)** are the builder's choices, not Jacob's. Everything else in "How it works" was
 decided by Jacob.
@@ -216,6 +216,10 @@ are everywhere else. Someone you blocked can't ask to join a side you captain.
 ### The Inbox
 
 - It lives on the Today page, with a count of unread items there and on the Today tab.
+- **An inbox icon sits at the top right of Today** (Jacob, after seeing the mockups). When something is
+  waiting it lights up yellow with the count, a letter drops into the tray, and it glows three times, then
+  stays lit **(call)**. With nothing waiting it's a quiet outline. Tapping it goes to the Inbox on the page
+  **(call)**. It doesn't move for people whose device asks for less motion.
 - **Needs you** comes first: your side's turn, a draft to approve, a call-out or invite, a request to join,
   a removal vote. An item leaves once it's done or no longer applies, including when a teammate did it.
 - **Updates** come below: a debate started, a new point, a result, a rollback, a decision on your request.
