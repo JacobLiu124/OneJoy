@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "bible_books": {
+            "app_switches": {
+                  Row: {
+                    "is_on": boolean,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "is_on"?: boolean,"name": string
+                  }
+                  Update: {
+                    "is_on"?: boolean,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bible_books": {
                   Row: {
                     "chapters": number,"name": string,"position": number,"section": string,"testament": string
                   }
@@ -142,6 +156,268 @@ isOneToOne: false
     },{
       foreignKeyName: "comments_removed_by_fkey"
       columns: ["removed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_comments": {
+                  Row: {
+                    "author_id": string | null,"body": string | null,"created_at": string,"debate_id": string,"deleted_at": string | null,"former_author_id": string | null,"id": string,"point_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body"?: string | null,"created_at"?: string,"debate_id": string,"deleted_at"?: string | null,"former_author_id"?: string | null,"id"?: string,"point_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string | null,"created_at"?: string,"debate_id"?: string,"deleted_at"?: string | null,"former_author_id"?: string | null,"id"?: string,"point_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_point_id_fkey"
+      columns: ["point_id"]
+isOneToOne: false
+      referencedRelation: "debate_points"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_point_id_fkey"
+      columns: ["point_id"]
+isOneToOne: false
+      referencedRelation: "debate_points_view"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_draft_versions": {
+                  Row: {
+                    "body": string,"debate_id": string,"id": string,"saved_at": string,"saved_by": string | null,"side": string,"turn_no": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"debate_id": string,"id"?: string,"saved_at"?: string,"saved_by"?: string | null,"side": string,"turn_no": number
+                  }
+                  Update: {
+                    "body"?: string,"debate_id"?: string,"id"?: string,"saved_at"?: string,"saved_by"?: string | null,"side"?: string,"turn_no"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_draft_versions_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_draft_versions_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_draft_versions_saved_by_fkey"
+      columns: ["saved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_drafts": {
+                  Row: {
+                    "body": string,"debate_id": string,"locked_by": string | null,"locked_until": string | null,"ready_by": string | null,"side": string,"turn_no": number,"updated_at": string,"updated_by": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"debate_id": string,"locked_by"?: string | null,"locked_until"?: string | null,"ready_by"?: string | null,"side": string,"turn_no": number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Update: {
+                    "body"?: string,"debate_id"?: string,"locked_by"?: string | null,"locked_until"?: string | null,"ready_by"?: string | null,"side"?: string,"turn_no"?: number,"updated_at"?: string,"updated_by"?: string | null,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_drafts_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_locked_by_fkey"
+      columns: ["locked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_ready_by_fkey"
+      columns: ["ready_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_members": {
+                  Row: {
+                    "debate_id": string,"joined_at": string,"left_at": string | null,"role": string,"side": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "debate_id": string,"joined_at"?: string,"left_at"?: string | null,"role"?: string,"side": string,"user_id": string
+                  }
+                  Update: {
+                    "debate_id"?: string,"joined_at"?: string,"left_at"?: string | null,"role"?: string,"side"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_points": {
+                  Row: {
+                    "approved_by": string | null,"author_id": string | null,"body": string,"debate_id": string,"id": string,"removed_at": string | null,"sent_at": string,"side": string,"turn_no": number,"was_approved": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_by"?: string | null,"author_id"?: string | null,"body": string,"debate_id": string,"id"?: string,"removed_at"?: string | null,"sent_at"?: string,"side": string,"turn_no": number,"was_approved"?: boolean
+                  }
+                  Update: {
+                    "approved_by"?: string | null,"author_id"?: string | null,"body"?: string,"debate_id"?: string,"id"?: string,"removed_at"?: string | null,"sent_at"?: string,"side"?: string,"turn_no"?: number,"was_approved"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_points_approved_by_fkey"
+      columns: ["approved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_points_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_points_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_points_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_requests": {
+                  Row: {
+                    "as_captain": boolean,"created_at": string,"debate_id": string,"id": string,"kind": string,"reason": string | null,"side": string,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "as_captain"?: boolean,"created_at"?: string,"debate_id": string,"id"?: string,"kind": string,"reason"?: string | null,"side": string,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "as_captain"?: boolean,"created_at"?: string,"debate_id"?: string,"id"?: string,"kind"?: string,"reason"?: string | null,"side"?: string,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_requests_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_requests_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_testers": {
+                  Row: {
+                    "user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "user_id": string
+                  }
+                  Update: {
+                    "user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_testers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debates": {
+                  Row: {
+                    "background": string | null,"closed_at": string | null,"created_at": string,"deadline": string | null,"declined_count": number,"id": string,"is_hidden": boolean,"is_private": boolean,"is_test": boolean,"outcome": string | null,"owner_id": string | null,"owner_side": string,"phase": string,"starts_at": string,"statement": string,"team_size": number,"turn_hours": number,"turn_no": number | null,"assert_not_started": undefined | null
+                  }
+                  ComputedFields: "assert_not_started"
+                  Insert: {
+                    "background"?: string | null,"closed_at"?: string | null,"created_at"?: string,"deadline"?: string | null,"declined_count"?: number,"id"?: string,"is_hidden"?: boolean,"is_private"?: boolean,"is_test"?: boolean,"outcome"?: string | null,"owner_id"?: string | null,"owner_side": string,"phase"?: string,"starts_at": string,"statement": string,"team_size": number,"turn_hours": number,"turn_no"?: number | null
+                  }
+                  Update: {
+                    "background"?: string | null,"closed_at"?: string | null,"created_at"?: string,"deadline"?: string | null,"declined_count"?: number,"id"?: string,"is_hidden"?: boolean,"is_private"?: boolean,"is_test"?: boolean,"outcome"?: string | null,"owner_id"?: string | null,"owner_side"?: string,"phase"?: string,"starts_at"?: string,"statement"?: string,"team_size"?: number,"turn_hours"?: number,"turn_no"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "debates_owner_id_fkey"
+      columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -320,6 +596,38 @@ isOneToOne: false
                     {
       foreignKeyName: "groups_owner_id_fkey"
       columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"inbox_items": {
+                  Row: {
+                    "created_at": string,"data": NonNullable<Json>,"debate_id": string | null,"id": string,"kind": string,"read_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"debate_id"?: string | null,"id"?: string,"kind": string,"read_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"data"?: NonNullable<Json>,"debate_id"?: string | null,"id"?: string,"kind"?: string,"read_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inbox_items_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "inbox_items_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -534,7 +842,125 @@ isOneToOne: false
                 }
           }
           Views: {
-            "feed_comments": {
+            "debate_comments_view": {
+                  Row: {
+                    "author_id": string | null,"author_name": string | null,"author_username": string | null,"body": string | null,"created_at": string,"debate_id": string,"deleted": boolean | null,"id": string,"round": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_list": {
+                  Row: {
+                    "affirmative_count": number | null,"background": string | null,"closed_at": string | null,"created_at": string,"deadline": string | null,"declined_count": number,"i_left": boolean | null,"id": string,"is_hidden": boolean,"is_private": boolean,"my_role": string | null,"my_side": string | null,"negative_count": number | null,"outcome": string | null,"owner_id": string | null,"owner_name": string | null,"owner_side": string,"owner_username": string | null,"phase": string,"starts_at": string,"statement": string,"team_size": number,"turn_hours": number,"turn_no": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debates_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_open_requests": {
+                  Row: {
+                    "as_captain": boolean,"created_at": string,"debate_id": string,"display_name": string,"i_answer_for_side": boolean | null,"id": string,"is_mine": boolean | null,"kind": string,"reason": string | null,"side": string,"user_id": string,"username": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_requests_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_requests_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_people": {
+                  Row: {
+                    "debate_id": string,"display_name": string,"joined_at": string,"role": string,"side": string,"user_id": string,"username": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"debate_points_view": {
+                  Row: {
+                    "approved_name": string | null,"author_id": string | null,"author_name": string | null,"author_username": string | null,"body": string,"debate_id": string,"id": string,"round": number | null,"sent_at": string,"side": string,"turn_no": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_points_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_points_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_points_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"feed_comments": {
                   Row: {
                     "author_display_name": string | null,"author_id": string | null,"author_username": string | null,"body": string | null,"can_moderate": boolean | null,"created_at": string,"edited_at": string | null,"id": string,"post_id": string,"removed": boolean | null
                   }
@@ -580,6 +1006,80 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"my_draft": {
+                  Row: {
+                    "body": string,"debate_id": string,"locked_by": string | null,"locked_name": string | null,"locked_until": string | null,"ready_by": string | null,"ready_name": string | null,"side": string,"turn_no": number,"updated_at": string,"updated_by": string | null,"updated_name": string | null,"version": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_drafts_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_ready_by_fkey"
+      columns: ["ready_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_drafts_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_user_id_fkey"
+      columns: ["locked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_draft_versions": {
+                  Row: {
+                    "body": string,"debate_id": string,"id": string,"saved_at": string,"saved_name": string | null,"turn_no": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_draft_versions_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_draft_versions_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_tasks": {
+                  Row: {
+                    "as_captain": boolean | null,"debate_id": string | null,"due_at": string | null,"kind": string | null,"name": string | null,"reason": string | null,"request_id": string | null,"side": string | null,"statement": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"my_updates": {
+                  Row: {
+                    "created_at": string | null,"data": Json | null,"debate_id": string | null,"id": string | null,"kind": string | null,"message": string | null,"read_at": string | null,"statement": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Functions: {
@@ -604,11 +1104,23 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"add_debate_comment":
+{ Args: { "body": string,"debate_id": string }; Returns: undefined
+                           },
+"advance_debate":
+{ Args: { "did": string }; Returns: undefined
+                           },
 "am_demo":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "am_site_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"answer_request":
+{ Args: { "accept": boolean,"drop_call_out"?: boolean,"request_id": string }; Returns: undefined
+                           },
+"assert_can_debate":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "assert_can_moderate":
 { Args: { "actor": string,"gid": string,"target": string }; Returns: undefined
@@ -616,8 +1128,26 @@ isOneToOne: false
 "assert_can_participate":
 { Args: { "gid": string,"kind": string,"uid": string }; Returns: undefined
                            },
+"assert_can_take_part":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "assert_can_write":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"assert_has_room":
+{ Args: { "uid": string }; Returns: undefined
+                           },
+"assert_my_turn":
+{ Args: { "d": Omit<Database["public"]['Tables']["debates"]['Row'], Database["public"]['Tables']["debates"]['ComputedFields']>,"uid": string }; Returns: string
+                           },
+"assert_not_started":
+{ Args: { "d": Omit<Database["public"]['Tables']["debates"]['Row'], Database["public"]['Tables']["debates"]['ComputedFields']> }; Returns: undefined
+                           },
+"assert_sendable":
+{ Args: { "f": Omit<Database["public"]['Tables']["debate_drafts"]['Row'], Database["public"]['Tables']["debate_drafts"]['ComputedFields']>,"version": number }; Returns: undefined
+                           },
+"assert_words":
+{ Args: { "max_chars": number,"max_words": number,"t": string }; Returns: undefined
                            },
 "ban_user":
 { Args: { "group_id": string,"reason": string,"uid": string }; Returns: undefined
@@ -625,11 +1155,17 @@ isOneToOne: false
 "block_user":
 { Args: { "uid": string }; Returns: undefined
                            },
+"can_answer_for_side":
+{ Args: { "did": string,"side": string,"uid": string }; Returns: boolean
+                           },
 "can_moderate_group":
 { Args: { "gid": string,"uid": string }; Returns: boolean
                            },
 "can_moderate_space":
 { Args: { "gid": string,"uid": string }; Returns: boolean
+                           },
+"can_read_debate":
+{ Args: { "did": string,"uid": string }; Returns: boolean
                            },
 "can_read_group":
 { Args: { "gid": string,"uid": string }; Returns: boolean
@@ -637,11 +1173,23 @@ isOneToOne: false
 "can_read_post":
 { Args: { "pid": string,"uid": string }; Returns: boolean
                            },
+"cancel_debate":
+{ Args: { "id": string }; Returns: undefined
+                           },
+"cancel_upcoming":
+{ Args: { "actor": string,"did": string }; Returns: undefined
+                           },
 "change_username":
 { Args: { "new_name": string }; Returns: string
                            },
 "check_in":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"close_debate":
+{ Args: { "did": string,"outcome": string }; Returns: undefined
+                           },
+"create_debate":
+{ Args: { "background": string,"is_hidden": boolean,"is_private": boolean,"owner_side": string,"starts_at": string,"statement": string,"team_size": number,"turn_hours": number }; Returns: string
                            },
 "create_general_post":
 { Args: { "body": string,"group_id": string,"title": string }; Returns: {
@@ -708,7 +1256,25 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"debate_captain":
+{ Args: { "did": string,"side": string }; Returns: string
+                           },
+"debate_seats_taken":
+{ Args: { "did": string,"side": string }; Returns: number
+                           },
+"debates_cleanup":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"debates_on":
+{ Args: { "uid": string }; Returns: boolean
+                           },
+"debates_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "delete_comment":
+{ Args: { "id": string }; Returns: undefined
+                           },
+"delete_debate_comment":
 { Args: { "id": string }; Returns: undefined
                            },
 "delete_group":
@@ -719,6 +1285,9 @@ isOneToOne: false
                            },
 "delete_post":
 { Args: { "id": string }; Returns: undefined
+                           },
+"drop_member":
+{ Args: { "did": string,"uid": string }; Returns: undefined
                            },
 "edit_comment":
 { Args: { "body": string,"id": string }; Returns: undefined
@@ -740,16 +1309,31 @@ isOneToOne: false
 "i_can_moderate_group":
 { Args: { "gid": string }; Returns: boolean
                            },
+"i_can_read_debate":
+{ Args: { "did": string }; Returns: boolean
+                           },
 "i_can_read_group":
 { Args: { "gid": string }; Returns: boolean
+                           },
+"i_can_use_debates":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"inbox_notify":
+{ Args: { "data"?: Json,"did": string,"kind": string,"uid": string }; Returns: undefined
                            },
 "invite_preview":
 { Args: { "invite_code": string }; Returns: {
               "group_id": string,"group_name": string,"slug": string,"valid": boolean
             }[]
                            },
+"invite_to_debate":
+{ Args: { "as_captain": boolean,"debate_id": string,"side": string,"username": string }; Returns: undefined
+                           },
 "is_active_member":
 { Args: { "gid": string,"uid": string }; Returns: boolean
+                           },
+"is_debate_tester":
+{ Args: { "uid": string }; Returns: boolean
                            },
 "is_demo":
 { Args: { "uid": string }; Returns: boolean
@@ -763,17 +1347,59 @@ isOneToOne: false
 "join_public_group":
 { Args: { "gid": string }; Returns: undefined
                            },
+"leave_debate":
+{ Args: { "debate_id": string }; Returns: undefined
+                           },
 "leave_group":
 { Args: { "gid": string }; Returns: undefined
                            },
+"lock_debate":
+{ Args: { "did": string,"uid": string }; Returns: {
+              "background": string | null,
+"closed_at": string | null,
+"created_at": string,
+"deadline": string | null,
+"declined_count": number,
+"id": string,
+"is_hidden": boolean,
+"is_private": boolean,
+"is_test": boolean,
+"outcome": string | null,
+"owner_id": string | null,
+"owner_side": string,
+"phase": string,
+"starts_at": string,
+"statement": string,
+"team_size": number,
+"turn_hours": number,
+"turn_no": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "debates"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "log_action":
 { Args: { "act": string,"actor": string,"expires"?: string,"gid": string,"target": string,"why": string }; Returns: undefined
+                           },
+"mark_draft_ready":
+{ Args: { "debate_id": string,"version": number }; Returns: undefined
+                           },
+"mark_updates_read":
+{ Args: { "seen"?: string }; Returns: undefined
                            },
 "mute_user":
 { Args: { "days": number,"group_id": string,"uid": string }; Returns: undefined
                            },
 "my_group_role":
 { Args: { "gid": string }; Returns: string
+                           },
+"my_side_in":
+{ Args: { "did": string,"uid": string }; Returns: string
+                           },
+"pick_captain":
+{ Args: { "at_random": boolean,"did": string,"side": string }; Returns: undefined
                            },
 "redeem_invite":
 { Args: { "invite_code": string }; Returns: {
@@ -793,6 +1419,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"release_draft":
+{ Args: { "debate_id": string }; Returns: undefined
+                           },
 "remove_comment":
 { Args: { "id": string,"reason": string }; Returns: undefined
                            },
@@ -802,6 +1431,9 @@ isOneToOne: false
 "report_content":
 { Args: { "comment_id": string,"note": string,"post_id": string,"reason": string }; Returns: undefined
                            },
+"request_to_join":
+{ Args: { "debate_id": string,"reason": string,"side": string }; Returns: undefined
+                           },
 "resolve_report":
 { Args: { "id": string,"status": string }; Returns: undefined
                            },
@@ -810,6 +1442,12 @@ isOneToOne: false
                            },
 "revoke_invite":
 { Args: { "invite_code": string }; Returns: undefined
+                           },
+"save_draft":
+{ Args: { "base_version": number,"body": string,"debate_id": string }; Returns: number
+                           },
+"send_point":
+{ Args: { "debate_id": string,"version": number }; Returns: undefined
                            },
 "set_chapters_read":
 { Args: { "book": string,"chapters": (number)[],"is_read": boolean }; Returns: undefined
@@ -826,11 +1464,25 @@ isOneToOne: false
 "set_weekly_goal":
 { Args: { "goal": number }; Returns: undefined
                            },
+"similar_debates":
+{ Args: { "q": string }; Returns: {
+              "id": string,"phase": string,"statement": string
+            }[]
+                           },
+"start_turn":
+{ Args: { "did": string,"turn": number }; Returns: undefined
+                           },
 "toggle_reaction":
 { Args: { "post_id": string }; Returns: boolean
                            },
 "transfer_ownership":
 { Args: { "gid": string,"new_owner": string }; Returns: undefined
+                           },
+"turn_round":
+{ Args: { "turn_no": number }; Returns: number
+                           },
+"turn_side":
+{ Args: { "turn_no": number }; Returns: string
                            },
 "unban_user":
 { Args: { "group_id": string,"uid": string }; Returns: undefined
@@ -858,6 +1510,12 @@ isOneToOne: false
                            },
 "week_start":
 { Args: { "d": string }; Returns: string
+                           },
+"withdraw_request":
+{ Args: { "request_id": string }; Returns: undefined
+                           },
+"word_count":
+{ Args: { "t": string }; Returns: number
                            }
           }
           Enums: {

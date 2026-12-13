@@ -57,6 +57,9 @@ const MESSAGES = {
   draft_changed: "A teammate changed the draft. Read the new version first.",
   draft_empty: "Write something first.",
   needs_approval: "A teammate needs to approve it first.",
+  comments_closed: "Comments aren't open right now.",
+  comment_required: "Write something first.",
+  one_comment: "You've already commented on this round.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;
