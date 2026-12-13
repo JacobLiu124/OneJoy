@@ -117,8 +117,9 @@ async function AccountSettings() {
       <Card className="border-danger/40">
         <h2 className="text-danger mb-1 text-lg font-bold">Delete account</h2>
         <p className="text-muted mb-4 text-sm">
-          Permanently deletes your profile, check-ins, posts and comments. Groups you own are handed to
-          another member (or deleted if you&apos;re the only one). This can&apos;t be undone.
+          Permanently deletes your profile and check-ins. Your posts and comments stay up as &ldquo;Former
+          user&rdquo;, so delete any you don&apos;t want to leave behind first. Groups you own are handed to
+          another member (or deleted with their posts if you&apos;re the only one). This can&apos;t be undone.
         </p>
         <DeleteAccountForm username={profile.username} readOnly={readOnly} />
       </Card>

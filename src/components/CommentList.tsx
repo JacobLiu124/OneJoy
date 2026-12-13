@@ -1,7 +1,8 @@
+import { AuthorName } from "@/components/Author";
 import { Avatar } from "@/components/Avatar";
 import { ContentMenu } from "@/components/ContentMenu";
 import { formatTime } from "@/lib/format";
-import type { FeedComment } from "@/lib/types";
+import { FORMER_USER, type FeedComment } from "@/lib/types";
 
 export function CommentList({
   comments,
@@ -22,14 +23,14 @@ export function CommentList({
     <ul className="divide-line divide-y">
       {comments.map((c) => {
         const removed = Boolean(c.removed);
+        const author = c.author_display_name ?? FORMER_USER;
         return (
           <li key={c.id} className="flex gap-3 py-3">
-            <Avatar name={c.author_display_name} seed={c.author_username} size={30} />
+            <Avatar name={author} seed={c.author_username} size={30} />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm leading-tight">
-                  <span className="font-bold">{c.author_display_name}</span>{" "}
-                  <span className="text-muted">@{c.author_username}</span>
+                  <AuthorName name={author} username={c.author_username} />
                   <span className="text-muted block text-xs">
                     {formatTime(c.created_at, timeZone)}
                     {c.edited_at && ", edited"}
@@ -40,7 +41,7 @@ export function CommentList({
                     type: "comment",
                     id: c.id,
                     authorId: c.author_id,
-                    authorName: c.author_display_name,
+                    authorName: author,
                     groupId,
                     body: c.body,
                   }}

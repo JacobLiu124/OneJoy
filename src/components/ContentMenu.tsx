@@ -18,7 +18,8 @@ import { toEditable } from "@/lib/quotes";
 export type MenuTarget = {
   type: "post" | "comment";
   id: string;
-  authorId: string;
+  /** Null for a former user: there's nobody left to block, warn or ban. */
+  authorId: string | null;
   authorName: string;
   groupId: string | null;
   kind?: string;
@@ -52,6 +53,7 @@ export function ContentMenu({
   };
   const close = () => setMode(null);
 
+  const authorId = target.authorId;
   const items: { label: string; onClick: () => void; danger?: boolean }[] = [];
   if (isAuthor && !removed) items.push({ label: "Edit", onClick: () => setMode("edit") });
   if (isAuthor)
@@ -66,14 +68,15 @@ export function ContentMenu({
     });
   if (!isAuthor) {
     items.push({ label: "Report", onClick: () => setMode("report") });
-    items.push({
-      label: `Block ${target.authorName}`,
-      onClick: () =>
-        run(
-          () => blockUserAction(target.authorId),
-          `Block ${target.authorName}? You won't see their posts or comments anywhere.`,
-        ),
-    });
+    if (authorId)
+      items.push({
+        label: `Block ${target.authorName}`,
+        onClick: () =>
+          run(
+            () => blockUserAction(authorId),
+            `Block ${target.authorName}? You won't see their posts or comments anywhere.`,
+          ),
+      });
   }
   if (canModerate && !isAuthor) {
     if (!removed)
@@ -86,7 +89,7 @@ export function ContentMenu({
             `Remove this ${target.type}? Members will see "Removed by a moderator".`,
           ),
       });
-    items.push({ label: "Warn / mute / ban author", onClick: () => setMode("moderate") });
+    if (authorId) items.push({ label: "Warn / mute / ban author", onClick: () => setMode("moderate") });
   }
 
   return (
@@ -119,7 +122,7 @@ export function ContentMenu({
       {error && <span className="text-danger text-xs">{error}</span>}
       {mode === "edit" && <EditDialog target={target} onClose={close} />}
       {mode === "report" && <ReportDialog target={target} onClose={close} />}
-      {mode === "moderate" && <ModerateDialog target={target} onClose={close} />}
+      {mode === "moderate" && authorId && <ModerateDialog target={{ ...target, authorId }} onClose={close} />}
     </>
   );
 }
@@ -217,7 +220,7 @@ export function ModerateDialog({
   target,
   onClose,
 }: {
-  target: Pick<MenuTarget, "authorId" | "authorName" | "groupId">;
+  target: Pick<MenuTarget, "authorName" | "groupId"> & { authorId: string };
   onClose: () => void;
 }) {
   const [state, action, pending] = useActionState(moderateUserAction, undefined);

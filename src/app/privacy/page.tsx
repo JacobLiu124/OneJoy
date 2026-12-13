@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy note" updated="8 December 2026">
+    <LegalPage title="Privacy note" updated="14 December 2026">
       <p>
         OneJoy is a small, free project. This note says what we keep about you, why, who helps us run it, and
         what you can ask us to do. It goes with our{" "}
@@ -105,10 +105,13 @@ export default function Privacy() {
 
       <Section title="How long we keep it">
         <p>
-          Until you delete your account. Deleting your account (in Settings) removes your profile, check-ins,
-          posts and comments. Reports and moderation records are kept so moderation decisions can be reviewed:
-          they keep the usernames involved and a copy of the reported text, even after the post or account is
-          deleted. Providers&apos; technical logs are kept for a limited time under their own policies.
+          Until you delete your account. Deleting your account (in Settings) removes your profile and
+          check-ins. Your posts and comments stay up, with your name changed to &ldquo;Former user&rdquo;.
+          Delete any you don&apos;t want to leave behind first. If you&apos;ve already left, email{" "}
+          <ContactLink /> with which ones are yours and we&apos;ll remove them. Reports and moderation records
+          are kept so moderation decisions can be reviewed: they keep the usernames involved and a copy of the
+          reported text, even after the post or account is deleted. Providers&apos; technical logs are kept
+          for a limited time under their own policies.
         </p>
       </Section>
 

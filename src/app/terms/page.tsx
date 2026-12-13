@@ -5,7 +5,7 @@ export const metadata = { title: "Terms of use" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of use" updated="8 December 2026">
+    <LegalPage title="Terms of use" updated="14 December 2026">
       <p>
         These terms are the agreement between you and OneJoy. By creating an account you agree to them and to
         our{" "}
@@ -38,8 +38,9 @@ export default function Terms() {
         <p>
           What you write stays yours. By posting it, you let OneJoy store it and show it to the people
           it&apos;s meant for: your group, or everyone signed in if you post to a public group or the global
-          thread. That permission ends when you delete the post or your account, except that a copy of a
-          reported post or comment is kept with the report so moderation can be reviewed.
+          thread. That permission ends when you delete the post. If you delete your account, posts and
+          comments you leave up stay under the name &ldquo;Former user&rdquo;. A copy of a reported post or
+          comment is kept with the report so moderation can be reviewed.
         </p>
         <p>Please don&apos;t post anything that:</p>
         <ul className="list-disc space-y-1 pl-6">
@@ -86,8 +87,9 @@ export default function Terms() {
 
       <Section title="Leaving">
         <p>
-          You can stop using OneJoy at any time and delete your account in Settings. That removes your
-          profile, check-ins, posts and comments, as the privacy note explains.
+          You can stop using OneJoy at any time and delete your account in Settings. That removes your profile
+          and check-ins. Your posts and comments stay up as &ldquo;Former user&rdquo;, as the privacy note
+          explains.
         </p>
       </Section>
 

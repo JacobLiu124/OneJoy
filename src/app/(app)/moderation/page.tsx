@@ -6,6 +6,7 @@ import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
 import { formatTime } from "@/lib/format";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
+import { FORMER_USER } from "@/lib/types";
 import { reviewDenominationAction } from "./actions";
 import { ReportActions } from "./report-actions";
 
@@ -119,7 +120,8 @@ async function Queue() {
             </div>
             <blockquote className="bg-surface-2 rounded-xl p-3 text-sm whitespace-pre-wrap">
               <span className="font-medium">
-                @{r.target_username} {r.comment_id ? "commented" : "posted"}:
+                {r.target_username === FORMER_USER ? FORMER_USER : `@${r.target_username}`}{" "}
+                {r.comment_id ? "commented" : "posted"}:
               </span>
               {"\n"}
               {r.content_snapshot || "(no text)"}
