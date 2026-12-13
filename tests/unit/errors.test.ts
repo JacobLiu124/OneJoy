@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { expect, test, vi } from "vitest";
 import { ERROR_CODES, friendlyError } from "@/lib/errors";
 
@@ -40,6 +41,17 @@ test("covers the codes the database raises", () => {
       "global_once_a_day",
     ]),
   );
+});
+
+test("every code the debates migrations raise has a message", () => {
+  const dir = "supabase/migrations";
+  const files = readdirSync(dir).filter((f) => f.includes("_debates_"));
+  expect(files.length).toBeGreaterThan(3);
+  const raised = files.flatMap((f) =>
+    [...readFileSync(`${dir}/${f}`, "utf8").matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]),
+  );
+  expect(raised.length).toBeGreaterThan(30);
+  expect(raised.filter((code) => !(ERROR_CODES as string[]).includes(code))).toEqual([]);
 });
 
 test("unknown errors get a generic message and are logged", () => {

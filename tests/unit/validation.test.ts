@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
   commentSchema,
+  debateCommentSchema,
+  debateSchema,
   generalPostSchema,
   groupSchema,
   readingEditSchema,
@@ -95,5 +97,66 @@ describe("post and comment limits", () => {
     expect(
       groupSchema.safeParse({ name: "Grace", visibility: "private", denomination: "baptist" }).success,
     ).toBe(true);
+  });
+});
+
+describe("debateSchema", () => {
+  const good = {
+    statement: "Infants should be baptised.",
+    background: "",
+    side: "affirmative",
+    teamSize: "2",
+    turnHours: "12",
+    startsAt: "2026-12-17T18:00",
+    access: "public",
+    readers: "everyone",
+    callOut: "@Grace_Kim",
+    teammates: "@Sam",
+  };
+  const words = (n: number) => Array(n).fill("word").join(" ");
+  const ok = (change: object) => debateSchema.safeParse({ ...good, ...change }).success;
+
+  test("turns the form into what the database takes", () => {
+    const { data } = debateSchema.safeParse(good);
+    expect(data).toMatchObject({ teamSize: 2, turnHours: 12, isPrivate: false, isHidden: false });
+    expect(data?.callOut).toBe("grace_kim");
+    expect(data?.teammates).toEqual(["sam"]);
+    expect(debateSchema.parse({ ...good, teamSize: "3", teammates: "sam, @joel_t  sam" }).teammates).toEqual([
+      "sam",
+      "joel_t",
+    ]);
+  });
+
+  test("holds each limit at its edge", () => {
+    expect(ok({ statement: "a".repeat(150) })).toBe(true);
+    expect(ok({ statement: "a".repeat(151) })).toBe(false);
+    expect(ok({ statement: "  " })).toBe(false);
+    expect(ok({ background: words(150) })).toBe(true);
+    expect(ok({ background: words(151) })).toBe(false);
+    expect(ok({ teamSize: "4" })).toBe(true);
+    expect(ok({ teamSize: "5" })).toBe(false);
+    expect(ok({ teamSize: "0" })).toBe(false);
+    expect(ok({ turnHours: "24" })).toBe(true);
+    expect(ok({ turnHours: "18" })).toBe(false);
+    expect(ok({ side: "neither" })).toBe(false);
+    expect(ok({ startsAt: "" })).toBe(false);
+  });
+
+  test("a team can't invite more people than it has seats", () => {
+    expect(ok({ teamSize: "2", teammates: "sam" })).toBe(true);
+    expect(ok({ teamSize: "2", teammates: "sam joel" })).toBe(false);
+    expect(ok({ teamSize: "1", teammates: "" })).toBe(true);
+  });
+
+  test("only an invite-only debate is hidden", () => {
+    const hidden = (access: string) => debateSchema.parse({ ...good, access, readers: "invited" }).isHidden;
+    expect(hidden("invited")).toBe(true);
+    expect(hidden("public")).toBe(false);
+  });
+
+  test("a reader's comment is up to 150 words", () => {
+    expect(debateCommentSchema.safeParse(words(150)).success).toBe(true);
+    expect(debateCommentSchema.safeParse(words(151)).success).toBe(false);
+    expect(debateCommentSchema.safeParse(" ").success).toBe(false);
   });
 });
