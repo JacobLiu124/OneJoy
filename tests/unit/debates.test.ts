@@ -1,0 +1,68 @@
+import { describe, expect, test } from "vitest";
+import { outcomeText, roundOf, sideToMove, timeLeft, turnName, turnShare, zonedToUtc } from "@/lib/debates";
+
+describe("turns", () => {
+  test("two turns a round, affirmative first", () => {
+    expect([1, 2, 3, 4, 5, 6].map(roundOf)).toEqual([1, 1, 2, 2, 3, 3]);
+    expect(sideToMove(1)).toBe("affirmative");
+    expect(sideToMove(4)).toBe("negative");
+  });
+
+  test("each turn has a name", () => {
+    expect([1, 4, 7].map(turnName)).toEqual([
+      "Affirmative, round 1",
+      "Negative, round 2",
+      "Closing statements",
+    ]);
+  });
+});
+
+describe("the clock", () => {
+  const at = (s: string) => new Date(`2026-12-15T${s}Z`);
+
+  test("time left", () => {
+    expect(timeLeft("2026-12-15T19:20:00Z", at("12:00:00"))).toBe("7h 20m left");
+    expect(timeLeft("2026-12-15T14:00:00Z", at("12:00:00"))).toBe("2h left");
+    expect(timeLeft("2026-12-15T12:45:00Z", at("12:00:00"))).toBe("45m left");
+    expect(timeLeft("2026-12-15T12:00:30Z", at("12:00:00"))).toBe("Less than a minute left");
+    expect(timeLeft("2026-12-15T11:59:00Z", at("12:00:00"))).toBe("Time's up");
+  });
+
+  test("how much of the turn has gone, from 0 to 1", () => {
+    expect(turnShare("2026-12-15T18:00:00Z", 12, at("12:00:00"))).toBe(0.5);
+    expect(turnShare("2026-12-15T11:00:00Z", 12, at("12:00:00"))).toBe(1);
+    expect(turnShare("2026-12-16T01:00:00Z", 12, at("12:00:00"))).toBe(0);
+  });
+});
+
+describe("a start time typed in someone's own timezone", () => {
+  test("becomes the right moment", () => {
+    expect(zonedToUtc("2026-12-17T18:00", "UTC")).toBe("2026-12-17T18:00:00.000Z");
+    expect(zonedToUtc("2026-12-17T18:00", "America/New_York")).toBe("2026-12-17T23:00:00.000Z");
+    expect(zonedToUtc("2026-07-17T18:00", "America/New_York")).toBe("2026-07-17T22:00:00.000Z");
+    expect(zonedToUtc("2026-12-17T18:00", "Asia/Kolkata")).toBe("2026-12-17T12:30:00.000Z");
+  });
+
+  test("is right on the day the clocks change", () => {
+    // New York springs forward at 2 am on 8 March 2026: 1 am is still EST, 3 am is EDT.
+    expect(zonedToUtc("2026-03-08T01:00", "America/New_York")).toBe("2026-03-08T06:00:00.000Z");
+    expect(zonedToUtc("2026-03-08T03:00", "America/New_York")).toBe("2026-03-08T07:00:00.000Z");
+  });
+
+  test("is empty when it isn't a date", () => {
+    expect(zonedToUtc("", "UTC")).toBeNull();
+    expect(zonedToUtc("soon", "UTC")).toBeNull();
+  });
+});
+
+test("how a debate ended", () => {
+  expect(outcomeText("affirmative_won")).toBe(
+    "The negative team did not respond. The debate goes to the affirmative team.",
+  );
+  expect(outcomeText("negative_won")).toBe(
+    "The affirmative team did not respond. The debate goes to the negative team.",
+  );
+  expect(outcomeText("no_opponent")).toBe("Nobody took the other side.");
+  expect(outcomeText("completed")).toBe("Both sides finished. No winner is chosen.");
+  expect(outcomeText("no_winner")).toBe("Both teams left. No winner is chosen.");
+});

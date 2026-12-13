@@ -1,0 +1,94 @@
+/** Wording and turn order for debates. Turns 1 to 6 are points; 7 is both closing statements. */
+export type Side = "affirmative" | "negative";
+
+export const CLOSING_TURN = 7;
+export const SIDES: Side[] = ["affirmative", "negative"];
+export const SIDE_LABEL: Record<Side, string> = { affirmative: "Affirmative", negative: "Negative" };
+export const otherSide = (side: Side): Side => (side === "affirmative" ? "negative" : "affirmative");
+
+export const LIMITS = {
+  statement: 150, // characters
+  background: 150, // words, as are the rest
+  point: 500,
+  comment: 150,
+  reason: 300, // characters
+};
+
+export const sideToMove = (turnNo: number): Side => (turnNo % 2 === 1 ? "affirmative" : "negative");
+export const roundOf = (turnNo: number): number => Math.ceil(turnNo / 2);
+export const turnName = (turnNo: number): string =>
+  turnNo === CLOSING_TURN
+    ? "Closing statements"
+    : `${SIDE_LABEL[sideToMove(turnNo)]}, round ${roundOf(turnNo)}`;
+
+export function timeLeft(deadline: string, now: Date): string {
+  const ms = Date.parse(deadline) - now.getTime();
+  if (ms <= 0) return "Time's up";
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes === 0) return "Less than a minute left";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h && `${h}h`, m && `${m}m`, "left"].filter(Boolean).join(" ");
+}
+
+/** How much of a turn has gone, from 0 to 1. */
+export function turnShare(deadline: string, turnHours: number, now: Date): number {
+  const left = (Date.parse(deadline) - now.getTime()) / (turnHours * 3_600_000);
+  return Math.min(1, Math.max(0, 1 - left));
+}
+
+export function outcomeText(outcome: string): string {
+  switch (outcome) {
+    case "affirmative_won":
+      return "The negative team did not respond. The debate goes to the affirmative team.";
+    case "negative_won":
+      return "The affirmative team did not respond. The debate goes to the negative team.";
+    case "no_opponent":
+      return "Nobody took the other side.";
+    case "no_winner":
+      return "Both teams left. No winner is chosen.";
+    default:
+      return "Both sides finished. No winner is chosen.";
+  }
+}
+
+/** How far a timezone is ahead of UTC at a moment, in milliseconds. */
+function offsetAt(ms: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(new Date(ms));
+  const p = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return (
+    Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) - Math.floor(ms / 60_000) * 60_000
+  );
+}
+
+/** A date and time typed in someone's own timezone ("2026-12-17T18:00") as a UTC moment, or null. */
+export function zonedToUtc(local: string, timeZone: string): string | null {
+  const wall = Date.parse(`${local}Z`);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local) || Number.isNaN(wall)) return null;
+  try {
+    // The offset depends on the moment we're looking for, so guess, then correct once.
+    const guess = wall - offsetAt(wall, timeZone);
+    return new Date(wall - offsetAt(guess, timeZone)).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/** A moment as the value of a date and time field, in someone's own timezone. */
+export function utcToZoned(ms: number, timeZone: string): string {
+  let offset = 0;
+  try {
+    offset = offsetAt(ms, timeZone);
+  } catch {
+    // An unknown timezone falls back to UTC, as elsewhere.
+  }
+  return new Date(ms + offset).toISOString().slice(0, 16);
+}

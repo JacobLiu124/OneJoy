@@ -41,23 +41,30 @@ function checkFake(id: string): Check {
 /**
  * Tidies the @ quotes in a post body and checks each passage exists in the NIV before it's saved.
  * Returns the body to save, or the error to show: for bad quotes, every one of them (up to 10) in
- * the order they were typed.
+ * the order they were typed. Posts use the defaults. Debate points are longer, and with
+ * `whenUnchecked: "allow"` they still go out when YouVersion can't answer: an outage mustn't cost
+ * a team its turn.
  */
-export async function prepareQuotedBody(body: string): Promise<PreparedBody> {
+export async function prepareQuotedBody(
+  body: string,
+  options: { maxChars?: number; maxQuotes?: number; noun?: string; whenUnchecked?: "refuse" | "allow" } = {},
+): Promise<PreparedBody> {
+  const { maxChars = MAX_BODY, maxQuotes = MAX_QUOTES, noun = "post", whenUnchecked = "refuse" } = options;
   const { quotes, problems } = findQuotes(body);
   // Tidying makes quotes longer (`@jn3` → `@JHN.3`), so check the length that gets saved.
   const text = tidyQuotes(body, quotes);
-  if (text.length > MAX_BODY) return { error: `Keep your post to ${MAX_BODY} characters.` };
+  if (text.length > maxChars) return { error: `Keep your ${noun} to ${maxChars} characters.` };
   const ids = [...new Set(quotes.map((q) => q.id))];
-  if (ids.length > MAX_QUOTES) return { error: `Up to ${MAX_QUOTES} quotes per post.` };
+  if (ids.length > maxQuotes) return { error: `Up to ${maxQuotes} quotes per ${noun}.` };
 
   let failed = false;
   if (ids.length > 0) {
     const key = process.env.NEXT_PUBLIC_YOUVERSION_APP_KEY ?? "";
     const fake = process.env.YOUVERSION_FAKE === "1" && process.env.VERCEL_ENV !== "production";
-    if (!fake && !key) return { error: "Quotes aren't set up yet." };
+    const ready = fake || Boolean(key);
+    if (!ready && whenUnchecked === "refuse") return { error: "Quotes aren't set up yet." };
     // Only ask YouVersion when the list could still have room for what it finds.
-    if (problems.length < MAX_PROBLEMS) {
+    if (ready && problems.length < MAX_PROBLEMS) {
       const results = await Promise.all(
         ids.map((id) => (fake ? checkFake(id) : checkWithYouVersion(id, key))),
       );
@@ -77,6 +84,7 @@ export async function prepareQuotedBody(body: string): Promise<PreparedBody> {
     const ordered = problems.sort((a, b) => a.start - b.start).slice(0, MAX_PROBLEMS);
     return { error: QUOTES_NEED_FIXING, problems: ordered.map((p) => p.message) };
   }
-  if (failed) return { error: "We couldn't check your quote right now, try again in a moment." };
+  if (failed && whenUnchecked === "refuse")
+    return { error: "We couldn't check your quote right now, try again in a moment." };
   return { body: text };
 }
