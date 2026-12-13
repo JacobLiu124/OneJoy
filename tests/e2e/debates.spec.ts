@@ -378,6 +378,8 @@ test("a debate fits every screen, with two 500-word points", async () => {
     await expectNoSideScroll(ivy);
     const [a, b] = [(await more.nth(0).boundingBox())!, (await more.nth(1).boundingBox())!];
     expect(Math.abs(a.y - b.y) < 5 ? 2 : 1, `columns at ${width}`).toBe(columns);
+    await ivy.evaluate(() => (document.documentElement.dataset.text = "150"));
+    await expectNoSideScroll(ivy);
   }
   await ivy.setViewportSize({ width: 1280, height: 900 });
   await ivy.getByRole("button", { name: "Read the whole point (500 words)" }).first().click();

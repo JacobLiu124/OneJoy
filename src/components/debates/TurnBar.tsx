@@ -24,7 +24,10 @@ export function TurnBar({
   return (
     <section
       aria-label="Whose turn it is"
-      className={cx("my-6 grid gap-3 rounded-2xl px-4.5 py-4", mine ? "bg-soft" : "bg-surface-2")}
+      className={cx(
+        "@container my-6 grid grid-cols-[minmax(0,1fr)] gap-3 rounded-2xl px-4.5 py-4",
+        mine ? "bg-soft" : "bg-surface-2",
+      )}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <p className="text-[1.0625rem] font-semibold">{title}</p>
@@ -35,7 +38,7 @@ export function TurnBar({
           </span>
         </p>
       </div>
-      <ol className="grid grid-cols-[repeat(6,1fr)_1.5fr] gap-1">
+      <ol className="grid grid-cols-[repeat(6,minmax(0,1fr))_minmax(0,1.5fr)] gap-1">
         {TURNS.map((n) => {
           const current = n === turnNo;
           const done = n < turnNo;
@@ -54,7 +57,13 @@ export function TurnBar({
             n === CLOSING_TURN ? "Closing" : `${SIDE_LABEL[sideToMove(n)].slice(0, 3)} ${roundOf(n)}`;
           const label = (
             <>
-              <span aria-hidden>{text}</span>
+              {/* With large text on a small phone there's no room; the title above says whose turn it is. */}
+              <span
+                aria-hidden
+                className="whitespace-nowrap @max-[18rem]:text-[0.625rem] @max-[12rem]:hidden"
+              >
+                {text}
+              </span>
               <span className="sr-only">
                 {turnName(n)}
                 {done ? ", done" : current ? ", now" : ""}

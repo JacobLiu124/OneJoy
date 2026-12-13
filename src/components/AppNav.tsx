@@ -79,13 +79,13 @@ function SideLinks({ path, debates, inbox }: LinksProps) {
 function TopLinks({ path, debates, inbox }: LinksProps) {
   const waiting = useInboxCount(inbox);
   return (
-    <nav className="hidden gap-1 sm:flex" aria-label="Main">
+    <nav className="hidden min-w-0 flex-wrap gap-1 sm:flex" aria-label="Main">
       {compactNav(debates).map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={isCompactActive(path, href, debates) ? "page" : undefined}
-          className="text-muted hover:text-ink hover:bg-wash aria-[current=page]:bg-soft aria-[current=page]:text-ink inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium"
+          className="text-muted hover:text-ink hover:bg-wash aria-[current=page]:bg-soft aria-[current=page]:text-ink inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap"
         >
           {label}
           {href === "/today" && <Waiting n={waiting} />}
