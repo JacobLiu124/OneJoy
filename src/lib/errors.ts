@@ -51,6 +51,12 @@ const MESSAGES = {
   they_cannot_join: "They can't join debates right now.",
   they_have_too_many: "They're already in three unfinished debates.",
   would_drop_call_out: "That's the last seat, and someone you invited hasn't answered yet.",
+  not_your_turn: "It's the other side's turn.",
+  turn_over: "Time's up for this turn.",
+  draft_locked: "A teammate is writing right now.",
+  draft_changed: "A teammate changed the draft. Read the new version first.",
+  draft_empty: "Write something first.",
+  needs_approval: "A teammate needs to approve it first.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;
