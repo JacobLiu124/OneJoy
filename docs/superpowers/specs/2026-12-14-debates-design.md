@@ -198,8 +198,15 @@ formal debate, so only behaviour counts.
   captain. If the owner does so before the start, the debate is cancelled.
 - If a side has nobody left during a debate, its turn runs out as normal and the other side wins. If
   both sides are empty, the debate closes with no winner.
-- If someone deletes their account, they're removed from their teams. Their sent points stay, because they
-  belong to the team, and show "former member".
+- If someone deletes their account, they're removed from their teams. Their sent points and their comments on debates stay, and show "Former user".
+- **The same goes for posts everywhere in OneJoy:** when someone deletes their account, their group and global
+  posts and comments stay up, and their name changes to "Former user". Today these are deleted with the
+  account, so this is its own small PR and goes live separately from debates. It includes:
+  - the privacy page, the terms and the delete button in Settings saying so, with a reminder to delete anything
+    they don't want to leave behind first **(call)**
+  - people who had blocked them still not seeing their posts **(call)**
+  - former users' posts still being reportable and removable **(call)**
+  - a group that is deleted because its only member left still taking its posts with it, as today **(call)**
 
 ### Blocking **(call)**
 
@@ -267,8 +274,7 @@ Round 1
   emails, whose 500-a-day limit is shared. The builder must check which SMTP port Edge Functions allow.
 - **Similar debates:** `pg_trgm` on the statement.
 - **Word counts** use the same rule in the browser and the database, plus a character limit as a backstop.
-- **Pages to update:** the privacy page (debate visibility, the report exception for hidden debates, points
-  staying after account deletion, reminder emails) and the terms (debate rules, probation).
+- **Pages to update:** the privacy page (debate visibility, the report exception for hidden debates, reminder emails) and the terms (debate rules, probation).
 
 ## Keeping it hidden until it's ready
 
@@ -281,7 +287,8 @@ While it's off, a short list of test accounts can still use debates, so the time
 the live project before anyone else sees them **(call)**. Jacob chooses the accounts. Nobody else can see
 debates the testers make.
 
-Parts, each its own PR:
+First, on its own: posts staying up as "Former user". It isn't hidden, because it has nothing to do with the
+switch. Then the parts of debates, each its own PR:
 
 1. **Debates and the Inbox:** creating, joining, drafts, rounds, the clock, closing, comments.
 2. **Trolls:** votes, review, probation, reports, restart and rollback, privacy and terms.
