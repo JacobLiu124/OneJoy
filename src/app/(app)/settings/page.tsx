@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { TextSizeSetting } from "@/components/DisplayPrefs";
+import { ContactLink } from "@/components/LegalPage";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, Card, Skeleton } from "@/components/ui";
 import { requireViewer } from "@/lib/queries";
@@ -120,6 +121,10 @@ async function AccountSettings() {
           Permanently deletes your profile and check-ins. Your posts and comments stay up as &ldquo;Former
           user&rdquo;, so delete any you don&apos;t want to leave behind first. Groups you own are handed to
           another member (or deleted with their posts if you&apos;re the only one). This can&apos;t be undone.
+        </p>
+        <p className="text-muted mb-4 text-sm">
+          Can&apos;t find a post, or it&apos;s in a group you&apos;ve left? Email <ContactLink /> before you
+          delete your account and we&apos;ll remove it for you.
         </p>
         <DeleteAccountForm username={profile.username} readOnly={readOnly} />
       </Card>

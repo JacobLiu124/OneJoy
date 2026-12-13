@@ -27,6 +27,10 @@ test("a deleted account's posts stay up as Former user", async ({ browser }) => 
   // People are told before they delete, while they can still take posts down.
   await leaver.goto("/settings");
   await expect(leaver.getByText(/Your posts and comments stay up as .Former user./)).toBeVisible();
+  // Some posts can't be reached in the app, such as those in a private group you've left.
+  await expect(
+    leaver.getByText(/in a group you've left\? Email .+ before you delete your account/),
+  ).toBeVisible();
   await leaver.getByLabel(`Type lea_${run} to confirm`).fill(`lea_${run}`);
   await leaver.getByRole("button", { name: "Delete my account" }).click();
   await expect(leaver).toHaveURL("http://localhost:3000/");

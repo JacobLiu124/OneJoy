@@ -107,7 +107,8 @@ export default function Privacy() {
         <p>
           Until you delete your account. Deleting your account (in Settings) removes your profile and
           check-ins. Your posts and comments stay up, with your name changed to &ldquo;Former user&rdquo;.
-          Delete any you don&apos;t want to leave behind first. If you&apos;ve already left, email{" "}
+          Delete any you don&apos;t want to leave behind first. If you can&apos;t find one, or it&apos;s in a
+          group you&apos;ve left, email us before you delete your account. If you&apos;ve already left, email{" "}
           <ContactLink /> with which ones are yours and we&apos;ll remove them. Reports and moderation records
           are kept so moderation decisions can be reviewed: they keep the usernames involved and a copy of the
           reported text, even after the post or account is deleted. Providers&apos; technical logs are kept

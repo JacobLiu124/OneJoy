@@ -18,6 +18,8 @@ All notable changes to OneJoy are documented here. The format follows
 
 - Reading reflections no longer have Scripture and Words of the verse boxes; migration 15 moves any
   typed verse into the post text and drops those columns.
+- Deleting an account no longer deletes your posts and comments. They stay up as "Former user", and
+  everyone who already had an account gets a one-time notice about it.
 
 ### Fixed
 
