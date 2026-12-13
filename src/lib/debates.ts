@@ -1,3 +1,5 @@
+import { countWords } from "./words";
+
 /** Wording and turn order for debates. Turns 1 to 6 are points; 7 is both closing statements. */
 export type Side = "affirmative" | "negative";
 
@@ -98,4 +100,28 @@ export function utcToZoned(ms: number, timeZone: string): string {
     // An unknown timezone falls back to UTC, as elsewhere.
   }
   return new Date(ms + offset).toISOString().slice(0, 16);
+}
+
+// A long point opens with about this much of it, so the other side's answer is never far away.
+const LEAD_WORDS = 170;
+const LONG_PARAGRAPH = 240;
+
+/** The opening of a long point, cut at the end of a paragraph or sentence. Null when it's short enough whole. */
+export function leadOf(body: string): string | null {
+  if (countWords(body) <= LONG_PARAGRAPH) return null;
+  const take = (parts: string[], joiner: string) => {
+    const taken: string[] = [];
+    while (taken.length < parts.length && countWords(taken.join(" ")) < LEAD_WORDS) {
+      taken.push(parts[taken.length]);
+    }
+    return taken.join(joiner);
+  };
+  for (const [parts, joiner] of [
+    [body.split(/\n\s*\n/), "\n\n"],
+    [body.split(/(?<=[.!?])\s+/), " "],
+  ] as const) {
+    const lead = take([...parts], joiner);
+    if (countWords(lead) <= LONG_PARAGRAPH) return lead;
+  }
+  return `${body.trim().split(/\s+/).slice(0, LEAD_WORDS).join(" ")}…`;
 }

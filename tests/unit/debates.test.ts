@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  leadOf,
   outcomeText,
   progressText,
   roundOf,
@@ -9,6 +10,7 @@ import {
   turnShare,
   zonedToUtc,
 } from "@/lib/debates";
+import { countWords } from "@/lib/words";
 
 describe("turns", () => {
   test("two turns a round, affirmative first", () => {
@@ -84,4 +86,30 @@ test("how a debate ended", () => {
   expect(outcomeText("no_opponent")).toBe("Nobody took the other side.");
   expect(outcomeText("completed")).toBe("Both sides finished. No winner is chosen.");
   expect(outcomeText("no_winner")).toBe("Both teams left. No winner is chosen.");
+});
+
+describe("the part of a long point shown first", () => {
+  const p = (n: number) =>
+    `${Array(n - 1)
+      .fill("word")
+      .join(" ")} end.`;
+
+  test("a short point is shown whole", () => {
+    expect(leadOf(`${p(90)}\n\n${p(90)}`)).toBeNull();
+  });
+
+  test("a long one stops at the end of a paragraph", () => {
+    expect(leadOf([p(90), p(90), p(90), p(90)].join("\n\n"))).toBe([p(90), p(90)].join("\n\n"));
+  });
+
+  test("one endless paragraph stops at the end of a sentence", () => {
+    const lead = leadOf(Array(50).fill(p(10)).join(" "))!;
+    expect(lead.endsWith("end.")).toBe(true);
+    expect(countWords(lead)).toBeLessThan(260);
+    expect(countWords(lead)).toBeGreaterThan(100);
+  });
+
+  test("text with no sentences still stops", () => {
+    expect(countWords(leadOf(Array(500).fill("word").join(" "))!)).toBeLessThan(260);
+  });
 });

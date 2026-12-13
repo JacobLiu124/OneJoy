@@ -150,16 +150,11 @@ export async function getDebate(id: string) {
   if (error) throw error;
   if (!data) return null;
   const debate = data as unknown as Debate;
-  const [people, requests, points, draft, versions, comments] = await Promise.all([
+  const [people, requests, points, draft, comments] = await Promise.all([
     supabase.from("debate_people").select("*").eq("debate_id", id).order("role").order("joined_at"),
     supabase.from("debate_open_requests").select("*").eq("debate_id", id).order("created_at"),
     supabase.from("debate_points_view").select("*").eq("debate_id", id).order("turn_no"),
     supabase.from("my_draft").select("*").eq("debate_id", id).maybeSingle(),
-    supabase
-      .from("my_draft_versions")
-      .select("*")
-      .eq("debate_id", id)
-      .order("saved_at", { ascending: false }),
     supabase.from("debate_comments_view").select("*").eq("debate_id", id).order("created_at"),
   ]);
   return {
@@ -168,7 +163,6 @@ export async function getDebate(id: string) {
     requests: (requests.data ?? []) as unknown as DebateRequest[],
     points: (points.data ?? []) as unknown as Point[],
     draft: draft.data as unknown as Draft | null,
-    versions: (versions.data ?? []) as unknown as DraftVersion[],
     comments: (comments.data ?? []) as unknown as DebateComment[],
   };
 }

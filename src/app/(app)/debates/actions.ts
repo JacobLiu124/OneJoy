@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { type ActionResult, runAction } from "@/lib/actions";
+import type { DraftVersion } from "@/lib/debate-queries";
 import { LIMITS, type Side, otherSide, zonedToUtc } from "@/lib/debates";
 import { friendlyError } from "@/lib/errors";
 import { requireViewer } from "@/lib/queries";
@@ -164,6 +165,16 @@ export async function sendPointAction(
   }
   const result = await runAction((sb) => sb.rpc("send_point", { debate_id: debateId, version }));
   return { version, error: result?.error };
+}
+
+export async function draftVersionsAction(debateId: string): Promise<DraftVersion[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("my_draft_versions")
+    .select("*")
+    .eq("debate_id", debateId)
+    .order("saved_at", { ascending: false });
+  return (data ?? []) as unknown as DraftVersion[];
 }
 
 export async function releaseDraftAction(debateId: string): Promise<void> {

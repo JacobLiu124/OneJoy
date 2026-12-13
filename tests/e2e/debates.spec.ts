@@ -1,5 +1,17 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addPerson, db, expectNoSideScroll, key, NEEDS_KEY, run, signUp } from "./debate-helpers";
+import {
+  addPerson,
+  db,
+  expectNoSideScroll,
+  hoursFromNow,
+  idOf,
+  key,
+  NEEDS_KEY,
+  passTime,
+  putDebate,
+  run,
+  signUp,
+} from "./debate-helpers";
 
 test.describe.configure({ mode: "serial" });
 test.skip(!key, NEEDS_KEY);
@@ -101,4 +113,273 @@ test("on a phone, Debates takes Settings' place and Settings is on Profile", asy
   await jon.goto("/debates");
   const rail = jon.locator("aside").getByRole("navigation", { name: "Main" });
   await expect(rail.getByRole("link")).toHaveCount(6);
+});
+
+// ---------- one debate ----------
+const draftBox = (page: Page) => page.getByRole("textbox", { name: "Your team's answer" });
+
+/** On a side of one, writing and sending is one person's job. */
+async function send(page: Page, id: string, text: string, label = "Your team's answer") {
+  await page.goto(`/debates/${id}`);
+  await page.getByRole("textbox", { name: label }).fill(text);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: label })).toHaveCount(0);
+}
+
+test("two people play a whole debate", async () => {
+  test.setTimeout(120_000);
+  const id = await putDebate(`Whole ${run}`, ["Ivy"], ["Jon"], {
+    team_size: 1,
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11.5),
+  });
+  await jon.goto(`/debates/${id}`);
+  await expect(jon.getByText("Round 1 of 3. The affirmative team is writing.")).toBeVisible();
+  await expect(jon.getByText(/^11h (29|30)m left$/)).toBeVisible();
+  await expect(draftBox(jon)).toHaveCount(0);
+
+  await send(ivy, id, "First point, from @john3:16");
+  await jon.goto(`/debates/${id}`);
+  await expect(jon.getByText("It's your team's turn. Answer Ivy's first point.")).toBeVisible();
+  // Scripture opens in the same card as everywhere else.
+  await jon.getByRole("button", { name: "John 3:16" }).click();
+  await expect(jon.getByRole("dialog", { name: "John 3:16" })).toBeVisible();
+  await jon.keyboard.press("Escape");
+
+  await send(jon, id, "Second point");
+  await send(ivy, id, "Third point");
+  await send(jon, id, "Fourth point");
+  await send(ivy, id, "Fifth point");
+  await send(jon, id, "Sixth point");
+
+  const closing = "Your team's closing statement";
+  await expect(jon.getByRole("textbox", { name: closing })).toBeVisible();
+  await expect(
+    jon.getByText("Say something kind about the other side, and what you learned from them."),
+  ).toBeVisible();
+  await send(jon, id, "Ivy was fair throughout.", closing);
+  await expect(jon.getByText("Ivy was fair throughout.")).toBeVisible();
+
+  // Ivy can't read it until hers is in.
+  await ivy.goto(`/debates/${id}`);
+  await expect(ivy.getByRole("textbox", { name: closing })).toBeVisible();
+  await expect(ivy.getByText("Ivy was fair throughout.")).toHaveCount(0);
+  await send(ivy, id, "Jon taught me a lot.", closing);
+
+  await expect(ivy.getByText("Both sides finished. No winner is chosen.")).toBeVisible();
+  await expect(ivy.getByText("Ivy was fair throughout.")).toBeVisible();
+  await expect(ivy.getByText("Jon taught me a lot.")).toBeVisible();
+});
+
+test("a missed turn and a debate nobody joined both say why they ended", async () => {
+  const missed = await putDebate(`Missed ${run}`, ["Wren"], ["Jon"], {
+    phase: "running",
+    turn_no: 2,
+    deadline: hoursFromNow(1),
+  });
+  await passTime(missed, "deadline");
+  await ivy.goto(`/debates/${missed}`);
+  await expect(
+    ivy.getByText("The negative team did not respond. The debate goes to the affirmative team."),
+  ).toBeVisible();
+
+  const alone = await putDebate(`Alone ${run}`, ["Wren"], []);
+  await passTime(alone, "starts_at");
+  await ivy.goto(`/debates/${alone}`);
+  await expect(ivy.getByText("Nobody took the other side.")).toBeVisible();
+});
+
+test("a team of two: one writes, the other sees it locked, then approves it", async () => {
+  const id = await putDebate(`Team ${run}`, ["Ivy", "Jon"], ["Wren"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11),
+  });
+  // Both have the empty box open. Ivy writes first.
+  await jon.goto(`/debates/${id}`);
+  await expect(draftBox(jon)).toBeVisible();
+  await ivy.goto(`/debates/${id}`);
+  await draftBox(ivy).fill("Our point, quoting @john3:16.");
+  await expect(ivy.getByText("Saved", { exact: true })).toBeVisible();
+
+  // Jon's page is out of date: what he types is kept, and nothing of Ivy's is lost.
+  await draftBox(jon).fill("Jon's own words");
+  await expect(jon.getByText("Ivy is writing.")).toBeVisible();
+  await expect(draftBox(jon)).toHaveValue("Jon's own words");
+  await jon.getByRole("button", { name: "Show the team's version" }).click();
+  await expect(draftBox(jon)).toHaveCount(0);
+  await expect(jon.getByText("Our point, quoting")).toBeVisible();
+
+  await ivy.getByRole("button", { name: "Ready for Jon to approve" }).click();
+  await expect(ivy.getByText("Waiting for Jon to approve it.")).toBeVisible();
+  await jon.reload();
+  await expect(jon.getByText("Ivy says this is ready.")).toBeVisible();
+  jon.once("dialog", (d) => d.accept());
+  await jon.getByRole("button", { name: "Approve and send" }).click();
+  await expect(jon.getByText("Ivy, approved by Jon")).toBeVisible();
+  await expect(jon.getByText("Round 1 of 3. The negative team is answering.")).toBeVisible();
+});
+
+test("an earlier version can be brought back", async () => {
+  const id = await putDebate(`Versions ${run}`, ["Ivy", "Jon"], ["Wren"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11),
+  });
+  await ivy.goto(`/debates/${id}`);
+  await draftBox(ivy).fill("A good long draft that took an hour to write.");
+  await expect(ivy.getByText("Saved", { exact: true })).toBeVisible();
+  await draftBox(ivy).fill("oops");
+  await expect(ivy.getByText("Not saved yet")).toBeVisible();
+  await expect(ivy.getByText("Saved", { exact: true })).toBeVisible();
+  await ivy.getByRole("button", { name: "Earlier versions" }).click();
+  await ivy.getByRole("dialog").getByRole("button", { name: "Bring this one back" }).click();
+  await expect(draftBox(ivy)).toHaveValue("A good long draft that took an hour to write.");
+  await expect(ivy.getByText("Saved", { exact: true })).toBeVisible();
+});
+
+test("a captain can send alone once three hours are left", async () => {
+  const id = await putDebate(`Three ${run}`, ["Ivy", "Wren"], ["Jon"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(4),
+  });
+  await ivy.goto(`/debates/${id}`);
+  await draftBox(ivy).fill("Nobody else is awake.");
+  await expect(ivy.getByRole("button", { name: "Ready for Wren to approve" })).toBeVisible();
+  await expect(ivy.getByRole("button", { name: "Send it now" })).toHaveCount(0);
+  await db()
+    .from("debates")
+    .update({ deadline: hoursFromNow(2.9) })
+    .eq("id", id);
+  await ivy.reload();
+  await draftBox(ivy).fill("Nobody else is awake.");
+  ivy.once("dialog", (d) => d.accept());
+  await ivy.getByRole("button", { name: "Send it now" }).click();
+  await expect(ivy.getByText("Round 1 of 3. The negative team is answering.")).toBeVisible();
+});
+
+test("a reader comments once a round", async () => {
+  const id = await putDebate(`Reader ${run}`, ["Ivy"], ["Wren"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11),
+    team_size: 1,
+  });
+  await jon.goto(`/debates/${id}`);
+  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+  await send(ivy, id, "A point worth talking about.");
+  await jon.goto(`/debates/${id}`);
+  await jon.getByRole("textbox", { name: "Your comment on round 1" }).fill("That helped me.");
+  await jon.getByRole("button", { name: "Post comment" }).click();
+  await expect(jon.getByText("That helped me.")).toBeVisible();
+  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+  await expect(jon.getByText(/You've had your comment for this round/)).toBeVisible();
+  // Debaters read comments but don't write them.
+  await ivy.goto(`/debates/${id}`);
+  await expect(ivy.getByText("1 comment from readers")).toBeVisible();
+  await expect(ivy.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+
+  await jon.getByRole("button", { name: "Delete" }).click();
+  await expect(jon.getByText("That helped me.")).toHaveCount(0);
+  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+});
+
+test("asking to join, being accepted, and giving away a called-out person's seat", async () => {
+  // The tests above left Jon in more than the three unfinished debates anyone may have.
+  await db().from("debates").delete().like("statement", `%${run}`);
+  const id = await putDebate(`Joining ${run}`, ["Ivy"], []);
+  await ivy.goto(`/debates/${id}`);
+  const invite = ivy.getByRole("group", { name: "Invite someone to the negative" });
+  await invite.getByLabel("Username").fill(`wren_${run}`);
+  await invite.getByRole("button", { name: "Call out" }).click();
+  await expect(ivy.getByText(/Wren was called out to captain/)).toBeVisible();
+
+  await db().from("debates").update({ team_size: 1 }).eq("id", id);
+  await jon.goto(`/debates/${id}`);
+  await jon.getByRole("button", { name: "Ask to join the negative" }).click();
+  await jon.getByLabel("Why would you like to join?").fill("I've studied this one.");
+  await jon.getByRole("button", { name: "Ask to join", exact: true }).click();
+  await expect(jon.getByText("You've asked to join the negative.")).toBeVisible();
+
+  await ivy.reload();
+  await expect(ivy.getByText("I've studied this one.")).toBeVisible();
+  const asked: string[] = [];
+  ivy.once("dialog", (d) => {
+    asked.push(d.message());
+    void d.accept();
+  });
+  await ivy.getByRole("button", { name: "Accept" }).click();
+  await expect(ivy.getByText(/Wren was called out/)).toHaveCount(0);
+  expect(asked[0]).toContain("hasn't answered yet");
+  await expect(ivy.getByRole("main").getByText("Jon", { exact: true })).toBeVisible();
+
+  // Before the start, people can leave and ask to come back. After it, leaving is final.
+  const warned: string[] = [];
+  const leave = async () => {
+    jon.once("dialog", (d) => {
+      warned.push(d.message());
+      void d.accept();
+    });
+    await jon.getByRole("button", { name: "Leave this debate" }).click();
+    await expect(jon).toHaveURL(/tab=mine/);
+  };
+  await jon.reload();
+  await leave();
+  expect(warned[0]).toContain("You can ask to come back until it starts.");
+  await jon.goto(`/debates/${id}`);
+  await expect(jon.getByRole("button", { name: "Ask to join the negative" })).toBeVisible();
+
+  const started = await putDebate(`Started ${run}`, ["Wren"], ["Jon", "Ivy"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11),
+  });
+  await jon.goto(`/debates/${started}`);
+  await leave();
+  expect(warned[1]).toContain("You can't come back to it.");
+  await jon.goto(`/debates/${started}`);
+  await expect(jon.getByText(/You left this debate/)).toBeVisible();
+
+  ivy.once("dialog", (d) => d.accept());
+  await ivy.getByRole("button", { name: "Cancel this debate" }).click();
+  await expect(ivy).toHaveURL(/tab=mine/);
+  // The page just left stays mounted but hidden, so look for what's on screen.
+  await expect(ivy.getByRole("heading", { name: "Debates", exact: true })).toBeVisible();
+  await expect(ivy.getByRole("link", { name: `Joining ${run}` })).toHaveCount(0);
+});
+
+test("a debate fits every screen, with two 500-word points", async () => {
+  const long = Array.from({ length: 5 }, () => `${"grace ".repeat(99)}end.`).join("\n\n");
+  const id = await putDebate(`Long ${run}`, ["Ivy"], ["Wren"], {
+    phase: "running",
+    turn_no: 3,
+    deadline: hoursFromNow(11),
+  });
+  await db()
+    .from("debate_points")
+    .insert([
+      { debate_id: id, side: "affirmative", turn_no: 1, body: long, author_id: await idOf("Ivy") },
+      { debate_id: id, side: "negative", turn_no: 2, body: long, author_id: await idOf("Wren") },
+    ]);
+  for (const [width, columns] of [
+    [320, 1],
+    [768, 1],
+    [1024, 1],
+    [1280, 2],
+    [1920, 2],
+  ]) {
+    await ivy.setViewportSize({ width, height: 900 });
+    await ivy.goto(`/debates/${id}`);
+    const more = ivy.getByRole("button", { name: "Read the whole point (500 words)" });
+    await expect(more).toHaveCount(2);
+    await expectNoSideScroll(ivy);
+    const [a, b] = [(await more.nth(0).boundingBox())!, (await more.nth(1).boundingBox())!];
+    expect(Math.abs(a.y - b.y) < 5 ? 2 : 1, `columns at ${width}`).toBe(columns);
+  }
+  await ivy.setViewportSize({ width: 1280, height: 900 });
+  await ivy.getByRole("button", { name: "Read the whole point (500 words)" }).first().click();
+  await expect(ivy.getByRole("button", { name: "Show less" })).toBeVisible();
 });
