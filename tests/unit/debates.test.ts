@@ -8,6 +8,7 @@ import {
   timeLeft,
   turnName,
   turnShare,
+  updateText,
   zonedToUtc,
 } from "@/lib/debates";
 import { countWords } from "@/lib/words";
@@ -111,5 +112,34 @@ describe("the part of a long point shown first", () => {
 
   test("text with no sentences still stops", () => {
     expect(countWords(leadOf(Array(500).fill("word").join(" "))!)).toBeLessThan(260);
+  });
+});
+
+describe("the sentence for an update", () => {
+  const say = (kind: string, data = {}) => {
+    const { before, after } = updateText(kind, data);
+    return `${before}X${after}`;
+  };
+
+  test("each kind says what happened", () => {
+    expect(say("debate_started")).toBe("X has started");
+    expect(say("new_point", { side: "affirmative", turn: 3 })).toBe(
+      "The affirmative sent their second point in X",
+    );
+    expect(say("new_point", { side: "negative", turn: 6 })).toBe("The negative sent their third point in X");
+    expect(say("result", { outcome: "completed" })).toBe(
+      "X is over. Both sides finished. No winner is chosen.",
+    );
+    expect(say("debate_cancelled")).toBe("X was cancelled");
+    expect(say("became_captain")).toBe("You're now your team's captain in X");
+    expect(say("member_left", { name: "Sam" })).toBe("Sam left your team in X");
+    expect(say("request_accepted")).toBe("You're in. Your request to join X was accepted");
+    expect(say("request_declined")).toBe("Your request to join X was declined");
+    expect(say("call_out_declined", { name: "Sam" })).toBe("Sam said no thanks to X");
+    expect(say("call_out_withdrawn")).toBe("Your invitation to X was taken back");
+  });
+
+  test("a kind this version doesn't know still reads as a sentence", () => {
+    expect(say("something_new")).toBe("There's news in X");
   });
 });

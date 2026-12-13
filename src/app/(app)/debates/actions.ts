@@ -196,6 +196,9 @@ export async function deleteDebateCommentAction(id: string): Promise<ActionResul
 }
 
 // ---------- the Inbox ----------
+/** Doesn't redraw the page: what was new stays marked while it's being read. */
 export async function markUpdatesReadAction(seen: string): Promise<ActionResult> {
-  return runAction((sb) => sb.rpc("mark_updates_read", { seen }));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_updates_read", { seen });
+  return error ? { error: friendlyError(error) } : {};
 }

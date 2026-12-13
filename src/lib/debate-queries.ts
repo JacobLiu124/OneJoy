@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { Side } from "@/lib/debates";
+import type { Side, UpdateData } from "@/lib/debates";
 import { createClient } from "@/lib/supabase/server";
 
 // The generated view types make every column nullable; these say which ones really are.
@@ -99,11 +99,13 @@ export type Update = {
   kind: string;
   debate_id: string | null;
   statement: string | null;
-  data: { side?: Side; turn?: number; name?: string };
+  data: UpdateData;
   message: string | null;
   created_at: string;
   read_at: string | null;
 };
+
+export type Inbox = { tasks: Task[]; updates: Update[]; unread: number; readAt: string };
 
 /** Whether this person can see debates and the Inbox: the switch is on, or they're on the test list. */
 export const debatesEnabled = cache(async (): Promise<boolean> => {
@@ -170,23 +172,21 @@ export async function getDebate(id: string) {
 const UPDATES_SHOWN = 30;
 
 /** What needs this person, and what's happened since. `unread` is the number on the icon and the tab. */
-export const getInbox = cache(
-  async (): Promise<{ tasks: Task[]; updates: Update[]; unread: number; readAt: string }> => {
-    // Taken first, so anything that arrives while the page is being drawn stays new.
-    const readAt = new Date().toISOString();
-    const empty = { tasks: [], updates: [], unread: 0, readAt };
-    if (!(await debatesEnabled())) return empty;
-    const supabase = await createClient();
-    const [tasks, updates, unread] = await Promise.all([
-      supabase.from("my_tasks").select("*").order("due_at"),
-      supabase.from("my_updates").select("*").order("created_at", { ascending: false }).limit(UPDATES_SHOWN),
-      supabase.from("my_updates").select("id", { count: "exact", head: true }).is("read_at", null),
-    ]);
-    return {
-      tasks: (tasks.data ?? []) as unknown as Task[],
-      updates: (updates.data ?? []) as unknown as Update[],
-      unread: (tasks.data?.length ?? 0) + (unread.count ?? 0),
-      readAt,
-    };
-  },
-);
+export const getInbox = cache(async (): Promise<Inbox> => {
+  // Taken first, so anything that arrives while the page is being drawn stays new.
+  const readAt = new Date().toISOString();
+  const empty = { tasks: [], updates: [], unread: 0, readAt };
+  if (!(await debatesEnabled())) return empty;
+  const supabase = await createClient();
+  const [tasks, updates, unread] = await Promise.all([
+    supabase.from("my_tasks").select("*").order("due_at"),
+    supabase.from("my_updates").select("*").order("created_at", { ascending: false }).limit(UPDATES_SHOWN),
+    supabase.from("my_updates").select("id", { count: "exact", head: true }).is("read_at", null),
+  ]);
+  return {
+    tasks: (tasks.data ?? []) as unknown as Task[],
+    updates: (updates.data ?? []) as unknown as Update[],
+    unread: (tasks.data?.length ?? 0) + (unread.count ?? 0),
+    readAt,
+  };
+});

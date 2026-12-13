@@ -125,3 +125,39 @@ export function leadOf(body: string): string | null {
   }
   return `${body.trim().split(/\s+/).slice(0, LEAD_WORDS).join(" ")}…`;
 }
+
+export type UpdateData = { side?: Side; turn?: number; name?: string; outcome?: string };
+
+const NTH = ["", "first", "second", "third"];
+
+/** What an update says, either side of the debate's name. */
+export function updateText(kind: string, data: UpdateData): { before: string; after: string } {
+  const name = data.name ?? "Someone";
+  switch (kind) {
+    case "debate_started":
+      return { before: "", after: " has started" };
+    case "new_point":
+      return {
+        before: `The ${data.side ?? "other side"} sent their ${NTH[roundOf(data.turn ?? 1)]} point in `,
+        after: "",
+      };
+    case "result":
+      return { before: "", after: ` is over. ${outcomeText(data.outcome ?? "completed")}` };
+    case "debate_cancelled":
+      return { before: "", after: " was cancelled" };
+    case "became_captain":
+      return { before: "You're now your team's captain in ", after: "" };
+    case "member_left":
+      return { before: `${name} left your team in `, after: "" };
+    case "request_accepted":
+      return { before: "You're in. Your request to join ", after: " was accepted" };
+    case "request_declined":
+      return { before: "Your request to join ", after: " was declined" };
+    case "call_out_declined":
+      return { before: `${name} said no thanks to `, after: "" };
+    case "call_out_withdrawn":
+      return { before: "Your invitation to ", after: " was taken back" };
+    default:
+      return { before: "There's news in ", after: "" };
+  }
+}

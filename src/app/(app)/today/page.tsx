@@ -1,12 +1,15 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Inbox, markingFor } from "@/components/Inbox";
+import { InboxIcon } from "@/components/InboxLive";
 import { PostCard, PostList } from "@/components/PostCard";
 import { HeadingMark } from "@/components/HeadingMark";
 import { ReadToday } from "@/components/ReadToday";
 import { StreakStats, WeekTicks } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { addDays, localToday, weekStart } from "@/lib/dates";
+import { debatesEnabled, getInbox } from "@/lib/debate-queries";
 import { formatDay } from "@/lib/format";
 import { getMyGroups, getShelf, requireViewer } from "@/lib/queries";
 import { nextReading } from "@/lib/reading";
@@ -45,7 +48,7 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [checkIns, goals, groups, global, myPosts, sharedGlobal, shelf] = await Promise.all([
+  const [checkIns, goals, groups, global, myPosts, sharedGlobal, shelf, debates, inbox] = await Promise.all([
     supabase
       .from("check_ins")
       .select("local_date, created_at, reading")
@@ -68,6 +71,8 @@ async function Today() {
       .limit(200),
     supabase.from("global_shares").select("reading_date").eq("reading_date", today).maybeSingle(),
     getShelf(),
+    debatesEnabled(),
+    getInbox(),
   ]);
 
   const rows = checkIns.data ?? [];
@@ -96,7 +101,12 @@ async function Today() {
   return (
     <div data-wide className="mx-auto grid max-w-4xl gap-10">
       <section className="min-w-0">
-        <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
+          {debates && (
+            <InboxIcon inbox={{ unread: inbox.unread, at: inbox.readAt }} marking={markingFor(inbox)} />
+          )}
+        </div>
         <h1 className="font-display mt-3 mb-4 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
           {todaysCheckIn ? <HeadingMark key={heading} text={heading} day={today} /> : heading}
         </h1>
@@ -120,6 +130,8 @@ async function Today() {
           sharedGlobalToday={Boolean(sharedGlobal.data)}
         />
       </section>
+
+      {debates && <Inbox inbox={inbox} timeZone={tz} readOnly={readOnly} />}
 
       <section
         aria-label="Your week"

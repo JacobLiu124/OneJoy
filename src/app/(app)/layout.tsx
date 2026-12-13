@@ -89,12 +89,13 @@ async function Notices() {
   const viewer = await getViewer();
   if (!viewer) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("notices")
-    .select("id, message, kind")
-    .is("acknowledged_at", null)
-    .order("created_at");
-  return <NoticeBanner notices={data ?? []} />;
+  const [inInbox, { data }] = await Promise.all([
+    debatesEnabled(),
+    supabase.from("notices").select("id, message, kind").is("acknowledged_at", null).order("created_at"),
+  ]);
+  // With an Inbox, news goes there and only warnings stay up here.
+  const notices = (data ?? []).filter((n) => !inInbox || n.kind !== "info");
+  return <NoticeBanner notices={notices} />;
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
