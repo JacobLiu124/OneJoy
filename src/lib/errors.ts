@@ -25,6 +25,19 @@ const MESSAGES = {
   denomination_too_long: "Keep the denomination's name under 80 characters.",
   request_not_found: "That request has already been reviewed.",
   global_once_a_day: "You've already shared to the Global thread today.",
+  debates_off: "Debates aren't open yet.",
+  debate_not_found: "That debate isn't available.",
+  debate_started: "That debate has already started.",
+  statement_required: "Add a statement people can be for or against.",
+  statement_too_long: "Keep the statement to 150 characters.",
+  too_many_words: "That's over the word limit. Trim it a little.",
+  too_many_characters: "That's too long. Trim it a little.",
+  invalid_side: "Choose the affirmative or the negative side.",
+  invalid_team_size: "Teams are 1 to 4 people a side.",
+  invalid_turn: "Turns last 12 or 24 hours.",
+  invalid_start: "Pick a start between 1 and 7 days from now.",
+  hidden_needs_private: "Only invite-only debates can be hidden.",
+  too_many_debates: "That's three unfinished debates already, which is the most at one time.",
 } as const;
 
 export type ErrorCode = keyof typeof MESSAGES;
