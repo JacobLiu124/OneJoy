@@ -13,6 +13,9 @@ All notable changes to OneJoy are documented here. The format follows
 - Scripture quotes: type `@` and a passage (`@john3:16`, `@JHN3:16`) in a reflection. Each quote is
   checked with YouVersion (NIV) before saving and opens YouVersion's card when tapped.
 - Security headers on every page (no framing by other sites, nosniff, referrer and permissions policies).
+- Debates, behind a switch that starts off: two teams, seven timed turns, shared drafts, comments and an
+  Inbox on Today. Comes with reports, votes to remove a teammate, probation and bans, and an email when a
+  team has 3 hours left. `docs/launch/debates-switch.md` has the steps to set it up and turn it on.
 
 ### Changed
 
@@ -20,12 +23,15 @@ All notable changes to OneJoy are documented here. The format follows
   typed verse into the post text and drops those columns.
 - Deleting an account no longer deletes your posts and comments. They stay up as "Former user", and
   everyone who already had an account gets a one-time notice about it.
+- Today shows the week as seven boxes and your current streak, on one line. Best streak is gone.
+- Groups: the search stands out, and New group stays on one line on phones.
 
 ### Fixed
 
 - `/auth/sign-out` only clears a session whose account is gone, so another site can't sign you out.
 - Unexpected errors behind "Something went wrong" are now logged on the server.
 - Long usernames wrap on phones instead of spilling out of the post.
+- The top menu stays on one line on tablets, and its Moderation link has a name for screen readers.
 
 ## [0.1.0] - 2026-11-24
 
