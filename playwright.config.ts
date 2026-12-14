@@ -9,6 +9,8 @@ process.env.E2E_THROW ??= "1";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
+  // One dev server serves every test, so a many-core computer's default would swamp it.
+  workers: process.env.CI ? undefined : 4,
   use: {
     baseURL: "http://localhost:3000",
     channel: process.env.CI ? undefined : "chrome",

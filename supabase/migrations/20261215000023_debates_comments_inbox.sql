@@ -17,24 +17,27 @@ create index debate_comments_author on public.debate_comments (author_id);
 alter table public.debate_comments enable row level security;
 revoke all on public.debate_comments from anon, authenticated;
 
-create function public.add_debate_comment(debate_id uuid, body text) returns void
+-- `round` is the one the reader was looking at.
+create function public.add_debate_comment(debate_id uuid, round int, body text) returns void
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_variable
 declare
   uid uuid := public.assert_can_debate();
   d public.debates := public.lock_debate(debate_id, uid);
   opened_by uuid;
+  opened_turn int;
 begin
   -- Anyone who is or was on a team has had their say.
   if d.is_hidden or exists (select 1 from public.debate_members m where m.debate_id = d.id and m.user_id = uid) then
     raise exception 'forbidden';
   end if;
   if d.phase in ('running', 'closing') then
-    select p.id into opened_by from public.debate_points p
+    select p.id, p.turn_no into opened_by, opened_turn from public.debate_points p
     where p.debate_id = d.id and p.side = 'affirmative' and p.turn_no < 7 and p.removed_at is null
     order by p.turn_no desc limit 1;
   end if;
   if opened_by is null then raise exception 'comments_closed'; end if;
+  if round is distinct from public.turn_round(opened_turn) then raise exception 'round_over'; end if;
   body := trim(coalesce(body, ''));
   if public.word_count(body) = 0 then raise exception 'comment_required'; end if;
   perform public.assert_words(body, 150, 1500);
@@ -103,6 +106,11 @@ where me.user_id = auth.uid() and me.left_at is null and d.deadline > now()
        or (d.phase = 'closing' and not exists (
              select 1 from public.debate_points p
              where p.debate_id = d.id and p.side = me.side and p.turn_no = 7 and p.removed_at is null)))
+  -- Whoever wrote or marked a ready draft is waiting for a teammate, unless they could send it alone.
+  and not (f.ready_by is not null and me.user_id in (f.ready_by, f.updated_by)
+           and exists (select 1 from public.debate_members mate where mate.debate_id = d.id and mate.side = me.side
+                       and mate.user_id <> me.user_id and mate.left_at is null)
+           and not (me.role = 'captain' and d.deadline - now() <= interval '3 hours'))
   and public.i_can_read_debate(d.id)
 union all
 select 'invited', d.id, d.statement, r.id, d.starts_at, r.side, r.as_captain, o.display_name, null
@@ -150,8 +158,8 @@ end $$;
 revoke all on public.debate_comments_view, public.my_tasks, public.my_updates from anon, authenticated;
 grant select on public.debate_comments_view, public.my_tasks, public.my_updates to authenticated;
 revoke execute on function
-  public.add_debate_comment(uuid, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
+  public.add_debate_comment(uuid, int, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
 from public, anon, authenticated;
 grant execute on function
-  public.add_debate_comment(uuid, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
+  public.add_debate_comment(uuid, int, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
 to authenticated;

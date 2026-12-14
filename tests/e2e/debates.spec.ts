@@ -261,6 +261,159 @@ test("a captain can send alone once three hours are left", async () => {
   await expect(ivy.getByText("Round 1 of 3. The negative team is answering.")).toBeVisible();
 });
 
+/** A running debate where it's the affirmative's first turn. */
+const firstTurn = (name: string, team: string[], hours = 11) =>
+  putDebate(`${name} ${run}`, team, ["Wren"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(hours),
+  });
+
+/** Makes the page's own calls to the server slow, as on a weak signal. */
+const slowly = (page: Page, ms: number) =>
+  page.route("**/debates/**", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, ms));
+    await route.continue();
+  });
+
+test("losing the connection never loses what you wrote", async () => {
+  const id = await firstTurn("Signal", ["Ivy"]);
+  const page = await ivy.context().newPage();
+  await page.clock.install();
+  await page.goto(`/debates/${id}`);
+  await draftBox(page).fill("Written on the train.");
+  await page.clock.runFor(3000);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+
+  await page.context().setOffline(true);
+  await draftBox(page).fill("Written on the train, in a tunnel.");
+  await page.clock.runFor(3000);
+  await expect(page.getByText(/We couldn't save just now/)).toBeVisible();
+  // The page looks for news every 30 seconds. With no connection it has to stay put.
+  await page.clock.runFor(31_000);
+  await page.waitForTimeout(500);
+  await expect(draftBox(page)).toHaveValue("Written on the train, in a tunnel.");
+  // Sending fails politely too.
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(/We couldn't reach OneJoy/)).toBeVisible();
+  await expect(draftBox(page)).toHaveValue("Written on the train, in a tunnel.");
+
+  // Even if the browser throws the page away, the words come back and save themselves.
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(draftBox(page)).toHaveValue("Written on the train, in a tunnel.");
+  await page.clock.runFor(3000);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  const { data } = await db().from("debate_drafts").select("body").eq("debate_id", id).single();
+  expect(data!.body).toBe("Written on the train, in a tunnel.");
+  await page.close();
+});
+
+test("on a slow connection, the last words typed go out too", async () => {
+  const id = await firstTurn("Slow", ["Ivy"]);
+  const page = await ivy.context().newPage();
+  await page.goto(`/debates/${id}`);
+  await slowly(page, 1500);
+  await draftBox(page).fill("One.");
+  await expect(page.getByText("Saving…")).toBeVisible();
+  await draftBox(page).fill("One. Two.");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  // Nobody can add words that wouldn't be in what was sent.
+  await expect(draftBox(page)).not.toBeEditable();
+  // Two saves and the send, each slowed down.
+  await expect(page.getByText("Round 1 of 3. The negative team is answering.")).toBeVisible({
+    timeout: 20_000,
+  });
+  const { data } = await db().from("debate_points").select("body").eq("debate_id", id).single();
+  expect(data!.body).toBe("One. Two.");
+  await page.close();
+});
+
+test("approving a draft that has changed sends nothing and shows the new one", async () => {
+  const id = await firstTurn("Stale", ["Ivy", "Jon"]);
+  await ivy.goto(`/debates/${id}`);
+  await draftBox(ivy).fill("First version.");
+  await ivy.getByRole("button", { name: "Ready for Jon to approve" }).click();
+  await expect(ivy.getByText("Waiting for Jon to approve it.")).toBeVisible();
+  await jon.goto(`/debates/${id}`);
+  await expect(jon.getByText("First version.")).toBeVisible();
+
+  await ivy.getByRole("button", { name: "Keep editing" }).click();
+  await draftBox(ivy).fill("Second version.");
+  await ivy.getByRole("button", { name: "Ready for Jon to approve" }).click();
+  await expect(ivy.getByText("Waiting for Jon to approve it.")).toBeVisible();
+  jon.once("dialog", (d) => d.accept());
+  await jon.getByRole("button", { name: "Approve and send" }).click();
+  await expect(jon.getByText(/A teammate changed the draft/)).toBeVisible();
+  await expect(jon.getByText("Second version.")).toBeVisible();
+  const { data } = await db().from("debate_points").select("id").eq("debate_id", id);
+  expect(data).toEqual([]);
+});
+
+test("a team is never stuck waiting for someone who isn't there", async () => {
+  // Jon wrote something and shut his laptop. With under three hours left, Ivy can send what's saved.
+  const late = await firstTurn("Laptop", ["Ivy", "Jon"], 2.5);
+  await jon.goto(`/debates/${late}`);
+  await draftBox(jon).fill("Nearly there.");
+  await expect(jon.getByText("Saved", { exact: true })).toBeVisible();
+  await ivy.goto(`/debates/${late}`);
+  await expect(ivy.getByText("Jon is writing.")).toBeVisible();
+  ivy.once("dialog", (d) => d.accept());
+  await ivy.getByRole("button", { name: "Send it now" }).click();
+  await expect(ivy.getByText("Round 1 of 3. The negative team is answering.")).toBeVisible();
+
+  // Only the person who wrote it says it's ready, until someone else changes it.
+  const id = await firstTurn("Alone", ["Ivy", "Jon"]);
+  await jon.goto(`/debates/${id}`);
+  await draftBox(jon).fill("Jon's answer.");
+  await expect(jon.getByText("Saved", { exact: true })).toBeVisible();
+  await db().from("debate_drafts").update({ locked_by: null, locked_until: null }).eq("debate_id", id);
+  await ivy.goto(`/debates/${id}`);
+  await expect(draftBox(ivy)).toHaveValue("Jon's answer.");
+  const ready = ivy.getByRole("button", { name: "Ready for Jon to approve" });
+  await expect(ready).toHaveCount(0);
+  await expect(ivy.getByText(/Jon wrote this, so Jon has to say it's ready/)).toBeVisible();
+  await draftBox(ivy).fill("Jon's answer, and mine.");
+  await ready.click();
+  await expect(ivy.getByText("Waiting for Jon to approve it.")).toBeVisible();
+
+  // Jon leaves, so there's nobody to wait for.
+  await db()
+    .from("debate_members")
+    .update({ left_at: new Date().toISOString() })
+    .match({ debate_id: id, user_id: await idOf("Jon") });
+  await ivy.reload();
+  await expect(ivy.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+});
+
+test("a comment half-written when the round ends is kept", async () => {
+  const id = await putDebate(`Moved ${run}`, ["Ivy"], ["Wren"], {
+    phase: "running",
+    turn_no: 1,
+    deadline: hoursFromNow(11),
+    team_size: 1,
+  });
+  await send(ivy, id, "The first point.");
+  await jon.goto(`/debates/${id}`);
+  await jon.getByRole("textbox", { name: "Your comment on round 1" }).fill("A thought about round one.");
+  const point = async (turn_no: number, side: string, who: string) =>
+    db()
+      .from("debate_points")
+      .insert({ debate_id: id, turn_no, side, body: `Point ${turn_no}.`, author_id: await idOf(who) });
+  await point(2, "negative", "Wren");
+  await point(3, "affirmative", "Ivy");
+  await db().from("debates").update({ turn_no: 4 }).eq("id", id);
+  await jon.getByRole("button", { name: "Post comment" }).click();
+  await expect(jon.getByText(/The next round has started/)).toBeVisible();
+  await expect(jon.getByRole("textbox", { name: "Your comment on round 2" })).toHaveValue(
+    "A thought about round one.",
+  );
+  await jon.getByRole("button", { name: "Post comment" }).click();
+  await expect(jon.getByText("You've had your comment for this round.")).toBeVisible();
+});
+
 test("a reader comments once a round", async () => {
   const id = await putDebate(`Reader ${run}`, ["Ivy"], ["Wren"], {
     phase: "running",

@@ -34,12 +34,17 @@ export function TurnProgress({
   return <span className="bg-ink absolute inset-y-0 left-0 rounded-full" style={{ width: gone }} />;
 }
 
-/** Looks for news every 30 seconds while someone is looking at the page. */
+/**
+ * Looks for news every 30 seconds while someone is looking at the page. It checks that the server answers
+ * first: without a connection, `refresh` swaps the whole page for the browser's offline screen.
+ */
 export function AutoRefresh() {
   const router = useRouter();
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
+    const timer = setInterval(async () => {
+      if (document.visibilityState !== "visible") return;
+      const answer = await fetch("/robots.txt", { method: "HEAD", cache: "no-store" }).catch(() => null);
+      if (answer?.ok) router.refresh();
     }, 30_000);
     return () => clearInterval(timer);
   }, [router]);

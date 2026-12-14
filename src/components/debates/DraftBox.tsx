@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Lock, PenLine, TriangleAlert, Undo2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from "react";
 import {
   type DraftResult,
@@ -18,9 +17,11 @@ import type { Draft, DraftVersion } from "@/lib/debate-queries";
 import { LIMITS } from "@/lib/debates";
 import { ago } from "@/lib/format";
 import { toEditable } from "@/lib/quotes";
+import { keepUnsent, readUnsent } from "@/lib/unsent";
 import { countWords } from "@/lib/words";
 
 const SAVE_AFTER_MS = 2000;
+const RETRY_AFTER_MS = 10_000;
 const SEND_WARNING = "Once it's sent, it can't be changed. Send it?";
 const firstName = (name: string) => name.split(" ")[0];
 
@@ -102,12 +103,15 @@ function Versions({
 
 type Props = {
   debateId: string;
+  turn: number;
   label: string;
   hint?: string;
   draft: Draft | null;
   viewerId: string;
   /** Everyone else on this side. */
   teammates: string[];
+  /** The teammate who wrote the saved version, if it wasn't this person. */
+  writtenBy?: string;
   /** A captain may send alone near the end of a turn. */
   canSendAlone: boolean;
   timeZone: string;
@@ -116,12 +120,12 @@ type Props = {
 
 /**
  * A team's private draft. One person writes at a time, and it saves itself. What someone has typed is
- * never replaced: if a teammate got there first, they're told, and choose which text to keep.
+ * never replaced: if a teammate got there first, they're told, and choose which text to keep. Until it's
+ * saved, a copy stays in this browser tab, so losing the connection or the page doesn't lose it.
  */
 export function DraftBox(props: Props) {
-  const { debateId, label, hint, draft, viewerId, teammates, timeZone, now } = props;
+  const { debateId, turn, label, hint, draft, viewerId, teammates, writtenBy, timeZone, now } = props;
   const id = useId();
-  const router = useRouter();
   const saved = { body: toEditable(draft?.body ?? ""), version: draft?.version ?? 0 };
 
   const [text, setText] = useState(saved.body);
@@ -138,83 +142,142 @@ export function DraftBox(props: Props) {
   }
 
   // Handlers and timers need today's values, not those from when they were set up.
-  const live = useRef({ text, base, status });
+  const live = useRef({ text, base, status, editing });
   useEffect(() => {
-    live.current = { text, base, status };
+    live.current = { text, base, status, editing };
   });
-  const inFlight = useRef<Promise<unknown>>(Promise.resolve());
+  const isOpen = useRef(true);
+  const kept = `draft:${viewerId}:${debateId}:${turn}`;
 
-  /** Saves what's typed, if it isn't saved already. Returns the version to send, or null if it was refused. */
-  async function save(): Promise<number | null> {
-    await inFlight.current;
-    const { text: body, base: from } = live.current;
-    if (body === from.body) return from.version;
-    setStatus("saving");
-    const work = saveDraftAction(debateId, body, from.version).catch((): DraftResult => ({
-      error: "We couldn't save just now. Your text is still here.",
-    }));
-    inFlight.current = work;
-    const result = await work;
-    if (result.version === undefined) {
-      setStatus(result.conflict ? "conflict" : "typed");
-      setProblem(result);
-      if (result.conflict) router.refresh();
-      return null;
-    }
-    const next = { body, version: result.version };
-    live.current.base = next;
-    setBase(next);
-    setProblem(undefined);
-    setStatus(live.current.text === body ? "still" : "typed");
-    return result.version;
+  /** Changes what's in the box and which saved version it belongs to, and keeps a copy of anything unsaved. */
+  function put(change: Partial<(typeof live)["current"]>) {
+    const next = Object.assign(live.current, change);
+    setText(next.text);
+    setBase(next.base);
+    setStatus(next.status);
+    setEditing(next.editing);
+    keepUnsent(kept, next.text === next.base.body ? null : { text: next.text, at: next.base.version });
+  }
+
+  // Saves and sends go one at a time, each starting from the version the last one left.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  function inTurn<T>(job: () => Promise<T>): Promise<T> {
+    const result = queue.current.then(job);
+    queue.current = result.catch(() => {});
+    return result;
   }
 
   const saveLater = useRef<ReturnType<typeof setTimeout>>(undefined);
-  function type(body: string) {
-    setText(body);
-    live.current.text = body;
-    setEditing(true);
-    if (status === "conflict") return;
-    setStatus("typed");
+  function saveAfter(ms: number) {
     clearTimeout(saveLater.current);
-    saveLater.current = setTimeout(save, SAVE_AFTER_MS);
+    if (isOpen.current) saveLater.current = setTimeout(save, ms);
   }
 
-  // Going to another page saves what's left and lets a teammate carry on.
+  /** `body` is now the saved version. Anything typed since still has to be saved. */
+  function savedAs(body: string, version: number) {
+    const isAll = live.current.text === body;
+    put({ base: { body, version }, status: isAll ? "still" : "typed" });
+    if (!isAll) saveAfter(SAVE_AFTER_MS);
+  }
+
+  const keepCopy = useRef(false); // the next save brings an older version back
+  /** Saves what's typed, if it isn't saved already. False if it couldn't be. */
+  function save(): Promise<boolean> {
+    return inTurn(async () => {
+      const { text: body, base: from } = live.current;
+      if (body === from.body) return true;
+      put({ status: "saving" });
+      const result = await saveDraftAction(debateId, turn, body, from.version, keepCopy.current).catch(
+        () => null,
+      );
+      if (result?.version !== undefined) {
+        keepCopy.current = false;
+        setProblem(undefined);
+        savedAs(body, result.version);
+        return true;
+      }
+      put({ status: result?.conflict ? "conflict" : "typed" });
+      setProblem(result ?? { error: "We couldn't save just now. Your text is still here." });
+      if (!result) saveAfter(RETRY_AFTER_MS);
+      return false;
+    });
+  }
+
+  function type(body: string) {
+    if (live.current.status === "conflict") return put({ text: body });
+    put({ text: body, status: "typed", editing: true });
+    saveAfter(SAVE_AFTER_MS);
+  }
+
+  async function bringBack(body: string) {
+    clearTimeout(saveLater.current);
+    if (!(await save())) return; // what's in the box has to be safe first
+    keepCopy.current = true;
+    type(body);
+    void save();
+  }
+
+  // Going to another page saves what's left and lets a teammate carry on. Coming back, anything that
+  // never reached the server is put back in the box.
+  const come = useRef(() => {});
   const leave = useRef(() => {});
   useEffect(() => {
+    come.current = () => {
+      isOpen.current = true;
+      const { text: shown, base: from } = live.current;
+      const unsent = readUnsent(kept);
+      if (!unsent || shown !== from.body) return;
+      if (unsent.text === from.body) return keepUnsent(kept, null);
+      const isCurrent = unsent.at === from.version;
+      live.current.text = unsent.text;
+      live.current.base = { ...from, version: unsent.at };
+      put({ editing: true, status: isCurrent ? "typed" : "conflict" });
+      if (isCurrent) saveAfter(0);
+    };
     leave.current = () => {
+      isOpen.current = false;
       clearTimeout(saveLater.current);
-      if (live.current.status === "conflict" || !editing) return;
-      void save().then(() => releaseDraftAction(debateId));
+      if (live.current.status === "conflict" || !live.current.editing) return;
+      void save()
+        .then(() => releaseDraftAction(debateId))
+        .catch(() => {});
     };
   });
-  useEffect(() => () => leave.current(), []);
+  useEffect(() => {
+    come.current();
+    return () => leave.current();
+  }, []);
 
-  function finish(send: (version: number) => Promise<DraftResult>) {
+  function finish(send: (version: number, body: string) => Promise<DraftResult>) {
+    clearTimeout(saveLater.current);
     startBusy(async () => {
-      clearTimeout(saveLater.current);
-      await inFlight.current;
-      const result = await send(live.current.base.version);
-      if (result.version !== undefined) {
-        const next = { body: live.current.text, version: result.version };
-        live.current.base = next;
-        setBase(next);
-        setStatus("still");
-      } else if (result.conflict) {
-        setStatus("conflict");
-        router.refresh();
-      }
+      const result = await inTurn(async () => {
+        const { text: body, base: from } = live.current;
+        const answer = await send(from.version, body).catch(() => null);
+        if (answer?.version !== undefined) savedAs(body, answer.version);
+        else if (answer?.conflict) put({ status: "conflict" });
+        else if (body !== from.body) saveAfter(RETRY_AFTER_MS);
+        return (
+          answer ?? { error: "We couldn't reach OneJoy just now. Your text is still here, so try again." }
+        );
+      });
       setProblem(result.error ? result : undefined);
-      if (!result.error) setEditing(false);
+      if (!result.error && live.current.status === "still") put({ editing: false });
     });
   }
   const sendMine = () => {
-    if (window.confirm(SEND_WARNING)) finish((v) => sendPointAction(debateId, v, live.current.text));
+    if (window.confirm(SEND_WARNING)) finish((v, body) => sendPointAction(debateId, turn, v, body));
+  };
+  /** Sends the team's saved version as it stands: approving it, or a captain acting alone. */
+  const sendSaved = () => {
+    if (window.confirm(SEND_WARNING)) finish(() => sendPointAction(debateId, turn, draft!.version));
   };
 
   const others = teammates.length === 1 ? firstName(teammates[0]) : "a teammate";
   const words = countWords(text);
+  // Two people have to agree on a point, so whoever wrote it says it's ready and someone else approves.
+  const waitFor =
+    writtenBy && text === saved.body && base.version === saved.version ? firstName(writtenBy) : null;
   const lockedBy = draft?.locked_by && draft.locked_by !== viewerId ? draft.locked_name : null;
   const readOnly = (
     <div className="border-line bg-surface-2 rounded-xl border p-4">
@@ -223,22 +286,19 @@ export function DraftBox(props: Props) {
   );
   const errors = <FormError message={problem?.error} items={problem?.problems} />;
   const takeTheirs = () => {
-    setText(saved.body);
-    setBase(saved);
-    setStatus("still");
     setProblem(undefined);
-    setEditing(false);
+    put({ text: saved.body, base: saved, status: "still", editing: false });
   };
 
   if (status === "conflict") {
-    const writer = lockedBy ?? draft?.updated_name;
+    const writer = lockedBy ?? (draft?.updated_by === viewerId ? null : draft?.updated_name);
     return (
       <>
         <Note icon={<TriangleAlert size={17} aria-hidden />}>
           <b>
             {writer
               ? `${firstName(writer)} ${lockedBy ? "is writing." : "changed the draft."}`
-              : "The draft changed."}
+              : "There's a newer saved version."}
           </b>{" "}
           What you typed is below, but it isn&apos;t saved. Copy anything you want to keep before you switch.
           <span className="mt-2.5 flex flex-wrap gap-2">
@@ -250,8 +310,7 @@ export function DraftBox(props: Props) {
                 type="button"
                 variant="ghost"
                 onClick={() => {
-                  live.current.base = saved;
-                  setBase(saved);
+                  put({ base: saved, status: "typed", editing: true });
                   void save();
                 }}
               >
@@ -279,11 +338,23 @@ export function DraftBox(props: Props) {
         <Bar words={countWords(draft!.body)}>
           <span>Saved {ago(draft!.updated_at, timeZone, new Date(now)).toLowerCase()}</span>
         </Bar>
+        {errors}
+        {props.canSendAlone && (
+          <div className="grid justify-items-start gap-2">
+            <p className="text-muted text-sm">
+              Less than three hours are left, so as captain you can send this saved version without waiting.
+            </p>
+            <Button type="button" variant="secondary" disabled={busy} onClick={sendSaved}>
+              {busy ? "Sending…" : "Send it now"}
+            </Button>
+          </div>
+        )}
       </>
     );
   }
 
-  if (draft?.ready_by && !editing) {
+  // With nobody left to approve it, there's nothing to wait for: straight back to the box, which can send.
+  if (draft?.ready_by && !editing && teammates.length > 0) {
     const mine = draft.ready_by === viewerId || draft.updated_by === viewerId;
     return (
       <>
@@ -307,13 +378,7 @@ export function DraftBox(props: Props) {
           {errors}
           <div className="flex flex-wrap gap-2">
             {!mine && (
-              <Button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (window.confirm(SEND_WARNING)) finish(() => sendPointAction(debateId, draft.version));
-                }}
-              >
+              <Button type="button" disabled={busy} onClick={sendSaved}>
                 {busy ? "Sending…" : "Approve and send"}
               </Button>
             )}
@@ -322,7 +387,7 @@ export function DraftBox(props: Props) {
                 Send it now
               </Button>
             )}
-            <Button type="button" variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => put({ editing: true })}>
               <PenLine size={16} aria-hidden />
               Keep editing
             </Button>
@@ -343,6 +408,7 @@ export function DraftBox(props: Props) {
         value={text}
         onChange={(e) => type(e.target.value)}
         onBlur={() => status === "typed" && void save()}
+        readOnly={busy}
         aria-describedby={`${id}-hint`}
         className="min-h-90 p-4 text-[1.0625rem] leading-relaxed"
       />
@@ -362,11 +428,11 @@ export function DraftBox(props: Props) {
             <Button type="button" disabled={busy} onClick={sendMine}>
               {busy ? "Sending…" : "Send"}
             </Button>
-          ) : (
+          ) : waitFor ? null : (
             <Button
               type="button"
               disabled={busy}
-              onClick={() => finish((v) => markReadyAction(debateId, live.current.text, v))}
+              onClick={() => finish((v, body) => markReadyAction(debateId, turn, body, v))}
             >
               {busy ? "Saving…" : `Ready for ${others} to approve`}
             </Button>
@@ -376,8 +442,13 @@ export function DraftBox(props: Props) {
               Send it now
             </Button>
           )}
-          {base.version > 1 && <Versions debateId={debateId} timeZone={timeZone} onPick={type} />}
+          {base.version > 1 && <Versions debateId={debateId} timeZone={timeZone} onPick={bringBack} />}
         </div>
+        {waitFor && (
+          <p className="text-muted text-sm">
+            {waitFor} wrote this, so {waitFor} has to say it&apos;s ready. Or change something, and you can.
+          </p>
+        )}
         {teammates.length > 0 && props.canSendAlone && (
           <p className="text-muted text-sm">
             Less than three hours are left, so as captain you can send it without waiting for approval.

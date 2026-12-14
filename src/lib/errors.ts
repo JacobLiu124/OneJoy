@@ -59,6 +59,8 @@ const MESSAGES = {
   needs_approval: "A teammate needs to approve it first.",
   comments_closed: "Comments aren't open right now.",
   comment_required: "Write something first.",
+  round_over:
+    "The next round has started. Your comment is still here, so change it if you need to, then post it.",
   one_comment: "You've already commented on this round.",
 } as const;
 

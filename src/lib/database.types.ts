@@ -1105,7 +1105,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "add_debate_comment":
-{ Args: { "body": string,"debate_id": string }; Returns: undefined
+{ Args: { "body": string,"debate_id": string,"round": number }; Returns: undefined
                            },
 "advance_debate":
 { Args: { "did": string }; Returns: undefined
@@ -1138,7 +1138,7 @@ isOneToOne: false
 { Args: { "uid": string }; Returns: undefined
                            },
 "assert_my_turn":
-{ Args: { "d": Omit<Database["public"]['Tables']["debates"]['Row'], Database["public"]['Tables']["debates"]['ComputedFields']>,"uid": string }; Returns: string
+{ Args: { "d": Omit<Database["public"]['Tables']["debates"]['Row'], Database["public"]['Tables']["debates"]['ComputedFields']>,"turn": number,"uid": string }; Returns: string
                            },
 "assert_not_started":
 { Args: { "d": Omit<Database["public"]['Tables']["debates"]['Row'], Database["public"]['Tables']["debates"]['ComputedFields']> }; Returns: undefined
@@ -1384,7 +1384,7 @@ isOneToOne: false
 { Args: { "act": string,"actor": string,"expires"?: string,"gid": string,"target": string,"why": string }; Returns: undefined
                            },
 "mark_draft_ready":
-{ Args: { "debate_id": string,"version": number }; Returns: undefined
+{ Args: { "debate_id": string,"turn": number,"version": number }; Returns: undefined
                            },
 "mark_updates_read":
 { Args: { "seen"?: string }; Returns: undefined
@@ -1444,10 +1444,10 @@ isOneToOne: false
 { Args: { "invite_code": string }; Returns: undefined
                            },
 "save_draft":
-{ Args: { "base_version": number,"body": string,"debate_id": string }; Returns: number
+{ Args: { "base_version": number,"body": string,"debate_id": string,"keep_copy"?: boolean,"turn": number }; Returns: number
                            },
 "send_point":
-{ Args: { "debate_id": string,"version": number }; Returns: undefined
+{ Args: { "debate_id": string,"turn": number,"version": number }; Returns: undefined
                            },
 "set_chapters_read":
 { Args: { "book": string,"chapters": (number)[],"is_read": boolean }; Returns: undefined

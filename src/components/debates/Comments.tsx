@@ -1,22 +1,48 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { type FormEvent, useActionState, useId, useState, useTransition } from "react";
+import { type FormEvent, useActionState, useEffect, useId, useState, useTransition } from "react";
 import { addDebateCommentAction, deleteDebateCommentAction } from "@/app/(app)/debates/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { AuthorName } from "@/components/Author";
 import { Avatar } from "@/components/Avatar";
 import { Button, FormError, Textarea } from "@/components/ui";
+import type { ActionResult } from "@/lib/actions";
 import type { DebateComment } from "@/lib/debate-queries";
 import { LIMITS } from "@/lib/debates";
+import { keepUnsent, readUnsent } from "@/lib/unsent";
 import { countWords } from "@/lib/words";
 
-function CommentBox({ debateId, round }: { debateId: string; round: number }) {
+/** Posts a comment. With no connection the words stay in the box. */
+async function post(before: ActionResult, data: FormData): Promise<ActionResult> {
+  try {
+    return await addDebateCommentAction(before, data);
+  } catch {
+    return { error: "We couldn't reach OneJoy just now. Your comment is still here, so try again." };
+  }
+}
+
+function CommentBox({ debateId, round, viewerId }: { debateId: string; round: number; viewerId: string }) {
   const id = useId();
   const [body, setBody] = useState("");
-  const [state, action, pending] = useActionState(addDebateCommentAction, undefined);
+  const [state, action, pending] = useActionState(post, undefined);
   const [, start] = useTransition();
+  const [moved, setMoved] = useState(false);
   const words = countWords(body);
+  const kept = `comment:${viewerId}:${debateId}`;
+  // Each round has its own box, so words typed as a round ended move on to the next one.
+  useEffect(() => {
+    const unsent = readUnsent(kept);
+    if (!unsent) return;
+    const frame = requestAnimationFrame(() => {
+      setBody((now) => now || unsent.text);
+      setMoved(unsent.at !== round);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [kept, round]);
+  useEffect(() => {
+    if (state?.ok) keepUnsent(kept, null);
+  }, [state, kept]);
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -25,6 +51,7 @@ function CommentBox({ debateId, round }: { debateId: string; round: number }) {
   return (
     <form onSubmit={submit} className="grid gap-2.5 py-2">
       <input type="hidden" name="debateId" value={debateId} />
+      <input type="hidden" name="round" value={round} />
       <label htmlFor={id} className="font-semibold">
         Your comment on round {round}
       </label>
@@ -32,10 +59,18 @@ function CommentBox({ debateId, round }: { debateId: string; round: number }) {
         id={id}
         name="body"
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => {
+          setBody(e.target.value);
+          keepUnsent(kept, e.target.value.trim() ? { text: e.target.value, at: round } : null);
+        }}
         placeholder="What stood out to you?"
         aria-describedby={`${id}-hint`}
       />
+      {moved && !state?.error && (
+        <p role="status" className="text-sm">
+          The next round has started. Your comment is still here, so change it if you need to, then post it.
+        </p>
+      )}
       <FormError message={state?.error} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span
@@ -82,7 +117,7 @@ export function Comments({
           ? "No comments from readers yet"
           : `${shown.length} ${shown.length === 1 ? "comment" : "comments"} from readers`}
       </summary>
-      {isOpen && !mine && <CommentBox debateId={debateId} round={round} />}
+      {isOpen && !mine && <CommentBox debateId={debateId} round={round} viewerId={viewerId} />}
       {isOpen && mine && (
         <p className="text-muted py-2 text-sm">
           You&apos;ve had your comment for this round.{" "}

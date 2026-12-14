@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ActionResult, runAction } from "@/lib/actions";
 import type { DraftVersion } from "@/lib/debate-queries";
@@ -121,18 +122,43 @@ export async function leaveDebateAction(debateId: string): Promise<ActionResult>
 export type DraftResult = { version?: number; error?: string; problems?: string[]; conflict?: boolean };
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
-async function save(sb: Supabase, debateId: string, body: string, version: number): Promise<DraftResult> {
-  const { data, error } = await sb.rpc("save_draft", { debate_id: debateId, body, base_version: version });
+/** Refusals that mean the page is out of date, so it's redrawn along with the message. */
+const isStale = (error: { message: string }) =>
+  ["draft_locked", "draft_changed", "turn_over", "not_your_turn", "round_over"].includes(error.message);
+
+async function save(
+  sb: Supabase,
+  debateId: string,
+  turn: number,
+  body: string,
+  version: number,
+  keepCopy = false,
+): Promise<DraftResult> {
+  const { data, error } = await sb.rpc("save_draft", {
+    debate_id: debateId,
+    turn,
+    body,
+    base_version: version,
+    keep_copy: keepCopy,
+  });
   if (!error) return { version: data };
-  return { error: friendlyError(error), conflict: ["draft_locked", "draft_changed"].includes(error.message) };
+  const conflict = ["draft_locked", "draft_changed"].includes(error.message);
+  if (conflict) refresh();
+  return { error: friendlyError(error), conflict };
 }
 
-export async function saveDraftAction(debateId: string, body: string, version: number): Promise<DraftResult> {
-  return save(await createClient(), debateId, body, version);
+export async function saveDraftAction(
+  debateId: string,
+  turn: number,
+  body: string,
+  version: number,
+  keepCopy: boolean,
+): Promise<DraftResult> {
+  return save(await createClient(), debateId, turn, body, version, keepCopy);
 }
 
 /** Checks and tidies the @ quotes, then saves. An unreachable YouVersion never holds up a turn. */
-async function tidyAndSave(sb: Supabase, debateId: string, body: string, version: number) {
+async function tidyAndSave(sb: Supabase, debateId: string, turn: number, body: string, version: number) {
   const prepared = await prepareQuotedBody(body, {
     maxChars: 5000,
     maxQuotes: 30,
@@ -140,31 +166,42 @@ async function tidyAndSave(sb: Supabase, debateId: string, body: string, version
     whenUnchecked: "allow",
   });
   if ("error" in prepared) return prepared;
-  return save(sb, debateId, prepared.body, version);
+  return save(sb, debateId, turn, prepared.body, version);
 }
 
-export async function markReadyAction(debateId: string, body: string, version: number): Promise<DraftResult> {
-  const saved = await tidyAndSave(await createClient(), debateId, body, version);
+function passOn(error: { message: string } | null): string | undefined {
+  if (!error || isStale(error)) refresh();
+  return error ? friendlyError(error) : undefined;
+}
+
+export async function markReadyAction(
+  debateId: string,
+  turn: number,
+  body: string,
+  version: number,
+): Promise<DraftResult> {
+  const saved = await tidyAndSave(await createClient(), debateId, turn, body, version);
   if (!("version" in saved)) return saved;
-  const result = await runAction((sb) =>
-    sb.rpc("mark_draft_ready", { debate_id: debateId, version: saved.version! }),
-  );
-  return { version: saved.version, error: result?.error };
+  const sb = await createClient();
+  const args = { debate_id: debateId, turn, version: saved.version! };
+  return { version: saved.version, error: passOn((await sb.rpc("mark_draft_ready", args)).error) };
 }
 
 /** Sends the team's point. Without `body` it approves the saved version as it stands. */
 export async function sendPointAction(
   debateId: string,
+  turn: number,
   version: number,
   body?: string,
 ): Promise<DraftResult> {
   if (body !== undefined) {
-    const saved = await tidyAndSave(await createClient(), debateId, body, version);
+    const saved = await tidyAndSave(await createClient(), debateId, turn, body, version);
     if (!("version" in saved)) return saved;
     version = saved.version!;
   }
-  const result = await runAction((sb) => sb.rpc("send_point", { debate_id: debateId, version }));
-  return { version, error: result?.error };
+  const sb = await createClient();
+  const { error } = await sb.rpc("send_point", { debate_id: debateId, turn, version });
+  return { version, error: passOn(error) };
 }
 
 export async function draftVersionsAction(debateId: string): Promise<DraftVersion[]> {
@@ -186,9 +223,13 @@ export async function releaseDraftAction(debateId: string): Promise<void> {
 export async function addDebateCommentAction(_: ActionResult, form: FormData): Promise<ActionResult> {
   const parsed = debateCommentSchema.safeParse(form.get("body") ?? "");
   if (!parsed.success) return { error: firstIssue(parsed.error) };
-  return runAction((sb) =>
-    sb.rpc("add_debate_comment", { debate_id: String(form.get("debateId")), body: parsed.data }),
-  );
+  const sb = await createClient();
+  const { error } = await sb.rpc("add_debate_comment", {
+    debate_id: String(form.get("debateId")),
+    round: Number(form.get("round")),
+    body: parsed.data,
+  });
+  return { ok: !error, error: passOn(error) };
 }
 
 export async function deleteDebateCommentAction(id: string): Promise<ActionResult> {

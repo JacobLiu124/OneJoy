@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(49);
 
 select tests.create_user(n || '@test.local', n) from unnest(array['own','ted','cap','vic','rea','blo','zed','dem']) n;
 update public.profiles set is_demo = true where id = tests.uid('dem');
@@ -7,6 +7,9 @@ update public.app_switches set is_on = true where name = 'debates';
 delete from public.notices;
 create function tests.debate(s text) returns uuid language sql security definer set search_path = public as
   $$ select id from public.debates where statement = s $$;
+-- The turn a page would be showing.
+create function tests.turn(s text) returns int language sql security definer set search_path = public as
+  $$ select turn_no from public.debates where statement = s $$;
 create function tests.put(s text, aff text[], neg text[], phase text, turn int, due interval, hid boolean default false) returns void
 language plpgsql security definer set search_path = public as $$
 declare did uuid;
@@ -22,8 +25,8 @@ end $$;
 create function tests.say(s text, who text, txt text) returns void language plpgsql as $$
 declare v int; begin
   perform tests.act_as(tests.uid(who));
-  v := public.save_draft(tests.debate(s), txt, 0);
-  perform public.send_point(tests.debate(s), v);
+  v := public.save_draft(tests.debate(s), tests.turn(s), txt, 0);
+  perform public.send_point(tests.debate(s), tests.turn(s), v);
   perform set_config('role', 'postgres', true);
 end $$;
 create function tests.cid(txt text) returns uuid language sql security definer set search_path = public as
@@ -33,39 +36,40 @@ grant execute on all functions in schema tests to authenticated;
 -- ---------- readers' comments ----------
 select tests.put('C1.', '{own}', '{cap}', 'running', 1, '10 hours');
 select tests.act_as(tests.uid('rea'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Early') $$, 'comments_closed', 'nothing to comment on yet');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Early') $$, 'comments_closed', 'nothing to comment on yet');
 reset role;
 select tests.say('C1.', 'own', 'Point one.');
 select tests.act_as(tests.uid('rea'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), '  ') $$, 'comment_required', 'a comment needs words');
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), repeat('word ', 151)) $$, 'too_many_words', '151 words is too many');
-select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), repeat('word ', 149) || 'end') $$, '150 words is fine');
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Again') $$, 'one_comment', 'one comment each round');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, '  ') $$, 'comment_required', 'a comment needs words');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, repeat('word ', 151)) $$, 'too_many_words', '151 words is too many');
+select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, repeat('word ', 149) || 'end') $$, '150 words is fine');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Again') $$, 'one_comment', 'one comment each round');
 select lives_ok($$ select public.delete_debate_comment((select id from public.debate_comments_view)) $$, 'you can delete yours');
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Again') $$, 'one_comment', 'deleting does not give it back');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Again') $$, 'one_comment', 'deleting does not give it back');
 select results_eq($$ select body, deleted from public.debate_comments_view $$, $$ values (null::text, true) $$, 'the writer still sees it was used');
 reset role;
 select is((select count(*)::int from public.debate_comments where body is not null), 0, 'the text is really gone');
 select tests.act_as(tests.uid('blo'));
-select public.add_debate_comment(tests.debate('C1.'), 'Round one from blo');
+select public.add_debate_comment(tests.debate('C1.'), 1, 'Round one from blo');
 select is((select count(*)::int from public.debate_comments_view), 1, 'others do not see deleted comments');
 reset role;
 select tests.act_as(tests.uid('own'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Me') $$, 'forbidden', 'debaters do not comment on their own debate');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Me') $$, 'forbidden', 'debaters do not comment on their own debate');
 select throws_ok($$ select public.delete_debate_comment(tests.cid('Round one from blo')) $$, 'forbidden', 'or delete other people''s');
 reset role;
 select tests.act_as(tests.uid('dem'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Demo') $$, 'demo_read_only', 'the demo account only reads');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Demo') $$, 'demo_read_only', 'the demo account only reads');
 select is((select count(*)::int from public.debate_points_view), 1, 'but it can read');
 reset role;
 
 select tests.say('C1.', 'cap', 'Answer one.');
 select tests.act_as(tests.uid('rea'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Still round one') $$, 'one_comment', 'the round lasts until the next affirmative point');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'Still round one') $$, 'one_comment', 'the round lasts until the next affirmative point');
 reset role;
 select tests.say('C1.', 'own', 'Point two.');
 select tests.act_as(tests.uid('rea'));
-select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Round two from rea') $$, 'the next round allows another');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 1, 'About round one') $$, 'round_over', 'a comment never lands on a round it was not written for');
+select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), 2, 'Round two from rea') $$, 'the next round allows another');
 select is((select round from public.debate_comments_view where body = 'Round two from rea'), 2, 'and it is filed under that round');
 select public.block_user(tests.uid('blo'));
 select is((select count(*)::int from public.debate_comments_view where body = 'Round one from blo'), 0, 'comments from people you blocked are hidden');
@@ -81,11 +85,11 @@ select is((select author_name::text from public.debate_comments_view where body 
 reset role;
 update public.debates set phase = 'closing', turn_no = 7 where statement = 'C1.';
 select tests.act_as(tests.uid('zed'));
-select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'During closing') $$, 'the last round stays open during closing statements');
+select lives_ok($$ select public.add_debate_comment(tests.debate('C1.'), 2, 'During closing') $$, 'the last round stays open during closing statements');
 reset role;
 update public.debates set phase = 'closed' where statement = 'C1.';
 select tests.act_as(tests.uid('vic'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 'Late') $$, 'comments_closed', 'a closed debate takes no comments');
+select throws_ok($$ select public.add_debate_comment(tests.debate('C1.'), 2, 'Late') $$, 'comments_closed', 'a closed debate takes no comments');
 reset role;
 select tests.act_as(tests.uid('zed'));
 select lives_ok($$ select public.delete_debate_comment(tests.cid('During closing')) $$, 'but you can still delete yours');
@@ -94,11 +98,11 @@ reset role;
 select tests.put('H1.', '{own}', '{cap}', 'running', 1, '10 hours', true);
 select tests.say('H1.', 'own', 'Hidden point.');
 select tests.act_as(tests.uid('rea'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('H1.'), 'Hi') $$, 'debate_not_found', 'an outsider cannot reach a hidden debate');
+select throws_ok($$ select public.add_debate_comment(tests.debate('H1.'), 1, 'Hi') $$, 'debate_not_found', 'an outsider cannot reach a hidden debate');
 reset role;
 insert into public.debate_requests (debate_id, user_id, side, kind) values (tests.debate('H1.'), tests.uid('vic'), 'negative', 'invite');
 select tests.act_as(tests.uid('vic'));
-select throws_ok($$ select public.add_debate_comment(tests.debate('H1.'), 'Hi') $$, 'forbidden', 'hidden debates have no comments at all');
+select throws_ok($$ select public.add_debate_comment(tests.debate('H1.'), 1, 'Hi') $$, 'forbidden', 'hidden debates have no comments at all');
 reset role;
 delete from public.debates;
 delete from public.inbox_items;
@@ -108,9 +112,16 @@ select tests.put('T1.', '{own,ted}', '{cap,vic}', 'running', 1, '5 hours');
 select tests.act_as(tests.uid('own'));
 select results_eq($$ select kind::text, statement::text, due_at from public.my_tasks $$,
   $$ values ('your_turn', 'T1.', now() + interval '5 hours') $$, 'the side to move is told');
-select public.save_draft(tests.debate('T1.'), 'Ready to go.', 0);
-select public.mark_draft_ready(tests.debate('T1.'), 1);
-select is((select kind::text from public.my_tasks), 'your_turn', 'the writer is not asked to approve');
+select public.save_draft(tests.debate('T1.'), tests.turn('T1.'), 'Ready to go.', 0);
+select public.mark_draft_ready(tests.debate('T1.'), tests.turn('T1.'), 1);
+select is((select count(*)::int from public.my_tasks), 0, 'the writer has done their part');
+reset role;
+update public.debates set deadline = now() + interval '2 hours' where statement = 'T1.';
+select tests.act_as(tests.uid('own'));
+select is((select kind::text from public.my_tasks), 'your_turn', 'until the captain can send it alone');
+reset role;
+update public.debates set deadline = now() + interval '5 hours' where statement = 'T1.';
+select tests.act_as(tests.uid('own'));
 reset role;
 select tests.act_as(tests.uid('ted'));
 select is((select kind::text from public.my_tasks), 'approve_draft', 'their teammate is');
@@ -119,7 +130,7 @@ select tests.act_as(tests.uid('cap'));
 select is((select count(*)::int from public.my_tasks), 0, 'the other side has nothing to do');
 reset role;
 select tests.act_as(tests.uid('ted'));
-select public.send_point(tests.debate('T1.'), 1);
+select public.send_point(tests.debate('T1.'), tests.turn('T1.'), 1);
 select is((select count(*)::int from public.my_tasks), 0, 'sending clears it for the sender');
 select is((select count(*)::int from public.my_updates), 0, 'who is not told about their own point');
 reset role;

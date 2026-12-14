@@ -132,8 +132,9 @@ language sql stable security definer set search_path = public as $$
   select side from public.debate_members where debate_id = did and user_id = uid and left_at is null
 $$;
 
--- Returns the caller's side if it's that side's turn and there's time left.
-create function public.assert_my_turn(d public.debates, uid uuid) returns text
+-- Returns the caller's side if it's that side's turn and there's time left. `turn` is the one their page
+-- was showing: every turn's draft starts again from version 0, so the version alone can't tell them apart.
+create function public.assert_my_turn(d public.debates, uid uuid, turn int) returns text
 language plpgsql stable security definer set search_path = public as $$
 declare s text := public.my_side_in(d.id, uid);
 begin
@@ -144,17 +145,19 @@ begin
          and p.side = s and p.turn_no = 7 and p.removed_at is null)) then
     raise exception 'not_your_turn';
   end if;
-  if d.deadline <= now() then raise exception 'turn_over'; end if;
+  if d.deadline <= now() or turn is distinct from d.turn_no then raise exception 'turn_over'; end if;
   return s;
 end $$;
 
-create function public.save_draft(debate_id uuid, body text, base_version int) returns int
+-- `keep_copy` is for bringing an older version back: what it replaces can always be brought back too.
+create function public.save_draft(debate_id uuid, turn int, body text, base_version int, keep_copy boolean default false)
+returns int
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_variable
 declare
   uid uuid := public.assert_can_take_part();
   d public.debates := public.lock_debate(debate_id, uid);
-  s text := public.assert_my_turn(d, uid);
+  s text := public.assert_my_turn(d, uid, turn);
   f public.debate_drafts;
   last_copy timestamptz;
 begin
@@ -177,7 +180,7 @@ begin
   -- Keep a copy when someone else takes over, every five minutes, and when most of it disappears.
   select max(v.saved_at) into last_copy from public.debate_draft_versions v
   where v.debate_id = d.id and v.side = s and v.turn_no = d.turn_no;
-  if trim(f.body) <> '' and (f.updated_by is distinct from uid or last_copy is null
+  if trim(f.body) <> '' and (keep_copy or f.updated_by is distinct from uid or last_copy is null
        or last_copy < now() - interval '5 minutes' or char_length(body) * 2 < char_length(f.body)) then
     insert into public.debate_draft_versions (debate_id, side, turn_no, body, saved_by)
     values (d.id, s, d.turn_no, f.body, f.updated_by);
@@ -205,13 +208,13 @@ begin
   perform public.assert_words(trim(f.body), 500, 5000);
 end $$;
 
-create function public.mark_draft_ready(debate_id uuid, version int) returns void
+create function public.mark_draft_ready(debate_id uuid, turn int, version int) returns void
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_variable
 declare
   uid uuid := public.assert_can_take_part();
   d public.debates := public.lock_debate(debate_id, uid);
-  s text := public.assert_my_turn(d, uid);
+  s text := public.assert_my_turn(d, uid, turn);
   f public.debate_drafts;
 begin
   select * into f from public.debate_drafts x where x.debate_id = d.id and x.side = s and x.turn_no = d.turn_no;
@@ -222,13 +225,13 @@ begin
   where x.debate_id = d.id and x.side = s and x.turn_no = d.turn_no;
 end $$;
 
-create function public.send_point(debate_id uuid, version int) returns void
+create function public.send_point(debate_id uuid, turn int, version int) returns void
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_variable
 declare
   uid uuid := public.assert_can_take_part();
   d public.debates := public.lock_debate(debate_id, uid);
-  s text := public.assert_my_turn(d, uid);
+  s text := public.assert_my_turn(d, uid, turn);
   f public.debate_drafts;
   approved boolean;
 begin
@@ -301,11 +304,11 @@ grant select on public.my_draft, public.my_draft_versions, public.debate_points_
 revoke execute on function
   public.turn_side(int), public.turn_round(int), public.start_turn(uuid, int), public.advance_debate(uuid),
   public.debates_tick(), public.debates_cleanup(), public.my_side_in(uuid, uuid),
-  public.assert_my_turn(public.debates, uuid), public.save_draft(uuid, text, int), public.release_draft(uuid),
-  public.assert_sendable(public.debate_drafts, int), public.mark_draft_ready(uuid, int), public.send_point(uuid, int)
+  public.assert_my_turn(public.debates, uuid, int), public.save_draft(uuid, int, text, int, boolean), public.release_draft(uuid),
+  public.assert_sendable(public.debate_drafts, int), public.mark_draft_ready(uuid, int, int), public.send_point(uuid, int, int)
 from public, anon, authenticated;
 grant execute on function
-  public.turn_round(int), public.save_draft(uuid, text, int), public.release_draft(uuid),
-  public.mark_draft_ready(uuid, int), public.send_point(uuid, int)
+  public.turn_round(int), public.save_draft(uuid, int, text, int, boolean), public.release_draft(uuid),
+  public.mark_draft_ready(uuid, int, int), public.send_point(uuid, int, int)
 to authenticated;
 grant execute on function public.debates_tick() to service_role;

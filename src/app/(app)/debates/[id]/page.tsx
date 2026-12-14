@@ -113,6 +113,7 @@ async function DebateView({ params, searchParams }: Props) {
       // A new turn starts with an empty box.
       key={turn}
       debateId={d.id}
+      turn={turn}
       label={d.phase === "closing" ? "Your team's closing statement" : "Your team's answer"}
       hint={
         d.phase === "closing"
@@ -122,6 +123,7 @@ async function DebateView({ params, searchParams }: Props) {
       draft={draft}
       viewerId={viewer.id}
       teammates={mates.map((p) => p.display_name)}
+      writtenBy={mates.find((p) => p.user_id === draft?.updated_by)?.display_name}
       canSendAlone={
         d.my_role === "captain" && Date.parse(d.deadline ?? now) - nowDate.getTime() <= CAPTAIN_ALONE_MS
       }
