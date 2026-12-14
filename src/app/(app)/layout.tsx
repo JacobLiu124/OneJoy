@@ -27,15 +27,15 @@ async function ExtraLinks({ inRail = false }: { inRail?: boolean }) {
     <>
       {viewer.profile.is_demo && (
         <span
-          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold ${inRail ? "rail-collapsed:hidden mr-5 self-start" : ""}`}
+          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${inRail ? "rail-collapsed:hidden mr-5 self-start" : ""}`}
         >
-          Demo, read-only
+          Demo<span className={inRail ? undefined : "sm:sr-only"}>, read-only</span>
         </span>
       )}
       {mod && (
-        <Link href="/moderation" className={inRail ? railTool : toolLink}>
+        <Link href="/moderation" title="Moderation" className={inRail ? railTool : toolLink}>
           <Shield size={16} aria-hidden />
-          <span className={inRail ? "rail-collapsed:sr-only" : "hidden md:inline"}>Moderation</span>
+          <span className={inRail ? "rail-collapsed:sr-only" : "sr-only"}>Moderation</span>
         </Link>
       )}
     </>

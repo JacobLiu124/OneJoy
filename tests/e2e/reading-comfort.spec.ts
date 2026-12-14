@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import { db, key, NEEDS_KEY } from "./debate-helpers";
 
 const run = Date.now().toString(36);
 
@@ -74,6 +75,33 @@ test("the week on Today is just the seven boxes and the current streak, on one l
       expect(streak.x, at).toBeGreaterThan(last.x + last.width);
       expect(streak.x + streak.width, at).toBeLessThan(card.x + card.width);
       expect(first.width, at).toBeGreaterThanOrEqual(14);
+    }
+  }
+});
+
+test("the top menu stays on one line on tablets, for site admins and the demo", async ({ browser }) => {
+  test.skip(!key, NEEDS_KEY);
+  const page = await signUp(browser, "Tab");
+  const become = (set: { is_site_admin: boolean; is_demo: boolean }) =>
+    db().from("profiles").update(set).eq("username", `tab_${run}`);
+  const header = page.getByRole("banner");
+  const links = header.getByRole("navigation", { name: "Main" }).getByRole("link");
+  const cases = [
+    [{ is_site_admin: true, is_demo: false }, header.getByRole("link", { name: "Moderation" })],
+    [{ is_site_admin: false, is_demo: true }, header.getByText("Demo, read-only")],
+  ] as const;
+  for (const [who, extra] of cases) {
+    await become(who);
+    for (const width of [640, 768, 820, 1023]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.reload();
+      await expect(extra).toBeVisible();
+      await expect(links).toHaveCount(5);
+      const tops = await links.evaluateAll((all) =>
+        all.map((a) => Math.round(a.getBoundingClientRect().top)),
+      );
+      expect(new Set(tops).size, `${width}px, ${JSON.stringify(who)}`).toBe(1);
+      expect((await extra.boundingBox())!.height, `${width}px`).toBeLessThan(32);
     }
   }
 });
