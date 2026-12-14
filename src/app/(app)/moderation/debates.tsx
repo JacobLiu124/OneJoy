@@ -20,12 +20,17 @@ const REASONS: Record<string, string> = {
   inappropriate: "Inappropriate",
   other: "Other",
 };
+const STATE: Record<string, string> = {
+  down: "Taken down",
+  gone: "Already deleted",
+  locked: "It can be taken down once the debate closes.",
+};
 const THING: Record<string, string> = { statement: "debate", point: "point", comment: "comment" };
 const LINK = "text-accent text-sm font-medium hover:underline";
 
 /** What site admins look after in debates: removals, reports, and who is on probation or banned. */
 export function DebateModerationSections({
-  data: { reports, removed, penalties, aboutMe },
+  data: { reports, penalties, aboutMe },
   viewerId,
   timeZone,
 }: {
@@ -129,7 +134,9 @@ export function DebateModerationSections({
             const r = all[0];
             const thing = THING[r.kind];
             const id = { statement: r.debate_id, point: r.point_id, comment: r.comment_id }[r.kind as string];
-            const isDown = r.kind === "statement" ? !r.can_open : removed.some((x) => x.id === id);
+            const canDelete =
+              (r.thing_state === "up" || r.thing_state === "down") &&
+              (r.kind !== "statement" || r.phase === "closed");
             const notes = all.filter((x) => x.note);
             return (
               <ReportCard key={r.id}>
@@ -164,8 +171,10 @@ export function DebateModerationSections({
                 {penaltyLine(r)}
                 {open(r)}
                 <div className="flex flex-wrap items-center gap-2">
-                  {thing && id && isDown && <span className="text-muted text-sm">Taken down</span>}
-                  {thing && id && !isDown && (
+                  {r.thing_state && STATE[r.thing_state] && (
+                    <span className="text-muted text-sm">{STATE[r.thing_state]}</span>
+                  )}
+                  {id && r.thing_state === "up" && (
                     <ActionButton
                       variant="danger"
                       action={takeDownAction.bind(
@@ -183,7 +192,7 @@ export function DebateModerationSections({
                     </ActionButton>
                   )}
                   {penaltyButtons(r)}
-                  {thing && id && (r.kind !== "statement" || r.phase === "closed") && (
+                  {id && canDelete && (
                     <ActionButton
                       variant="danger"
                       action={deleteReportedAction.bind(null, r.id)}

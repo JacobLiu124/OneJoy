@@ -5,12 +5,14 @@ import { AnswerButtons } from "@/components/debates/AnswerButtons";
 import { DebateMenu } from "@/components/debates/DebateMenu";
 import { SideTag } from "@/components/debates/SideTag";
 import { InviteForm, JoinForm } from "@/components/debates/TeamForms";
-import type { Debate, DebateRequest, Person } from "@/lib/debate-queries";
+import type { Debate, DebateRequest, FormerPerson, Person } from "@/lib/debate-queries";
 import { SIDES, type Side } from "@/lib/debates";
 
 type Props = {
   debate: Debate;
   people: Person[];
+  /** Who has left or been removed. Only people who are or were in the debate get this. */
+  former: FormerPerson[];
   requests: DebateRequest[];
   viewerId: string;
   canAct: boolean;
@@ -32,8 +34,18 @@ export function Teams(props: Props) {
   );
 }
 
-function Team({ debate, people, requests, viewerId, canAct, canReport, side }: Props & { side: Side }) {
+function Team({
+  debate,
+  people,
+  former,
+  requests,
+  viewerId,
+  canAct,
+  canReport,
+  side,
+}: Props & { side: Side }) {
   const team = people.filter((p) => p.side === side);
+  const gone = former.filter((p) => p.side === side && p.user_id !== viewerId);
   const upcoming = debate.phase === "upcoming";
   const open = debate.team_size - team.length;
   const asked = requests.filter((r) => r.side === side && r.kind !== "join");
@@ -89,6 +101,26 @@ function Team({ debate, people, requests, viewerId, canAct, canReport, side }: P
         </ul>
       )}
       {team.length === 0 && !upcoming && <p className="text-muted text-sm">Nobody is left on this side.</p>}
+
+      {gone.length > 0 && (
+        <ul
+          aria-label={`No longer on the ${side}`}
+          className="text-muted flex flex-wrap items-center gap-x-4 gap-y-2 text-sm"
+        >
+          {gone.map((p) => (
+            <li key={p.user_id} className="inline-flex min-w-0 items-center gap-2">
+              <span className="min-w-0 wrap-anywhere">{p.display_name} is no longer on this team</span>
+              <DebateMenu
+                debateId={debate.id}
+                kind="person"
+                target={p.user_id}
+                name={p.display_name}
+                canReport={canReport}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {asked.map((r) => (
         <div key={r.id} className="flex flex-wrap items-center gap-x-3 text-sm">

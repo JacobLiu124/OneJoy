@@ -12,7 +12,6 @@ alter table public.debate_points
   add column removed_by_action uuid references public.debate_actions (id) on delete set null,
   alter column body drop not null;
 alter table public.debate_comments
-  add column removed_at timestamptz,
   add column removed_by_action uuid references public.debate_actions (id) on delete set null;
 create index debate_points_action on public.debate_points (removed_by_action);
 create index debate_comments_action on public.debate_comments (removed_by_action);
@@ -145,6 +144,10 @@ begin
     perform public.log_debate_action(null, 'delete', uid, r.target_username);
     delete from public.debates where id = d.id;
     return;
+  end if;
+  -- Its team couldn't send another, so a closing statement waits until the debate closes.
+  if d.phase <> 'closed' and exists (select 1 from public.debate_points p where p.id = r.point_id and p.turn_no = 7) then
+    raise exception 'debate_not_over';
   end if;
   perform public.log_debate_action(d.id, 'delete', uid, r.target_username);
   if r.kind = 'point' then

@@ -1114,6 +1114,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"debate_former_people": {
+                  Row: {
+                    "debate_id": string,"display_name": string,"side": string,"user_id": string,"username": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debate_list"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_debate_id_fkey"
+      columns: ["debate_id"]
+isOneToOne: false
+      referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"debate_list": {
                   Row: {
                     "affirmative_count": number | null,"background": string | null,"closed_at": string | null,"created_at": string,"deadline": string | null,"declined_count": number,"i_can_moderate": boolean | null,"i_left": boolean | null,"i_was_removed": boolean | null,"id": string,"is_hidden": boolean,"is_private": boolean,"my_role": string | null,"my_side": string | null,"negative_count": number | null,"only_by_report": boolean | null,"outcome": string | null,"owner_id": string | null,"owner_name": string | null,"owner_side": string,"owner_username": string | null,"phase": string,"starts_at": string,"statement": string,"team_size": number,"turn_hours": number,"turn_no": number | null
@@ -1256,7 +1282,7 @@ isOneToOne: false
                   ]
                 },"debate_report_queue": {
                   Row: {
-                    "both_sides_filled": boolean | null,"can_open": boolean | null,"comment_id": string | null,"created_at": string,"debate_id": string | null,"id": string,"is_hidden": boolean | null,"kind": string,"note": string | null,"phase": string | null,"point_id": string | null,"reason": string | null,"reporter_username": string,"snapshot": string,"statement": string | null,"target_user_id": string | null,"target_username": string,"thing_id": string,"turn_no": number | null
+                    "both_sides_filled": boolean | null,"can_open": boolean | null,"comment_id": string | null,"created_at": string,"debate_id": string | null,"id": string,"is_hidden": boolean | null,"kind": string,"note": string | null,"phase": string | null,"point_id": string | null,"reason": string | null,"reporter_username": string,"snapshot": string,"statement": string | null,"target_user_id": string | null,"target_username": string,"thing_id": string,"thing_state": string | null,"turn_no": number | null
                   }
                   ComputedFields: never
                   Relationships: [

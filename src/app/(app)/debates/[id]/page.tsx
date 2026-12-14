@@ -69,7 +69,7 @@ async function DebateView({ params, searchParams }: Props) {
   if (!(await debatesEnabled())) notFound();
   const found = await getDebate((await params).id);
   if (!found) notFound();
-  const { debate: d, people, requests, points, draft, comments, vote } = found;
+  const { debate: d, people, requests, points, draft, comments, vote, former } = found;
   const penalty = await getPenalty();
   const timeZone = viewer.profile.timezone;
   const canReport = !viewer.profile.is_demo;
@@ -167,6 +167,7 @@ async function DebateView({ params, searchParams }: Props) {
     <Teams
       debate={d}
       people={people}
+      former={former}
       requests={requests}
       viewerId={viewer.id}
       canAct={canAct}
@@ -186,7 +187,8 @@ async function DebateView({ params, searchParams }: Props) {
           ? "It's"
           : `It and the ${later === 1 ? "point" : `${later} points`} after it are`;
     return [
-      ...(p.is_taken_down
+      // Nobody but its own side can see a closing statement until the debate closes.
+      ...(p.is_taken_down || (p.turn_no === CLOSING_TURN && d.phase !== "closed")
         ? []
         : [
             {

@@ -45,6 +45,7 @@ export type RemovalVote = {
   voters: number;
   yes_count: number;
 };
+export type FormerPerson = Pick<Person, "user_id" | "display_name" | "side">;
 export type Person = {
   debate_id: string;
   user_id: string;
@@ -178,13 +179,14 @@ export async function getDebate(id: string) {
   if (error) throw error;
   if (!data) return null;
   const debate = data as unknown as Debate;
-  const [people, requests, points, draft, comments, vote] = await Promise.all([
+  const [people, requests, points, draft, comments, vote, former] = await Promise.all([
     supabase.from("debate_people").select("*").eq("debate_id", id).order("role").order("joined_at"),
     supabase.from("debate_open_requests").select("*").eq("debate_id", id).order("created_at"),
     supabase.from("debate_points_view").select("*").eq("debate_id", id).order("turn_no"),
     supabase.from("my_draft").select("*").eq("debate_id", id).maybeSingle(),
     supabase.from("debate_comments_view").select("*").eq("debate_id", id).order("created_at"),
     supabase.from("debate_open_votes").select("*").eq("debate_id", id).maybeSingle(),
+    supabase.from("debate_former_people").select("user_id, display_name, side").eq("debate_id", id),
   ]);
   return {
     debate,
@@ -193,6 +195,7 @@ export async function getDebate(id: string) {
     points: (points.data ?? []) as unknown as Point[],
     draft: draft.data as unknown as Draft | null,
     comments: (comments.data ?? []) as unknown as DebateComment[],
+    former: (former.data ?? []) as unknown as FormerPerson[],
     vote: vote.data as unknown as RemovalVote | null,
   };
 }
@@ -236,6 +239,7 @@ export type DebateReport = {
   statement: string | null;
   phase: string | null;
   can_open: boolean;
+  thing_state: "up" | "down" | "gone" | "locked" | null;
 };
 type Penalty = {
   user_id: string;

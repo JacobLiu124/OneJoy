@@ -159,7 +159,13 @@ test("with nobody else to ask, the captain removes their teammate at once", asyn
   await expect(hana.getByText(/There's nobody else on your team to ask/)).toBeVisible();
   await hana.getByRole("dialog").getByRole("textbox").fill("Won't work with me");
   await hana.getByRole("dialog").getByRole("button", { name: "Remove Sol" }).click();
-  await expect(hana.getByLabel("More about Sol")).toHaveCount(0);
+  // Their team can still report them, but there's nobody left to remove.
+  await expect(hana.getByText("Sol is no longer on this team")).toBeVisible();
+  await hana.getByLabel("More about Sol", { exact: true }).click();
+  await expect(hana.getByRole("button", { name: "Report Sol" })).toBeVisible();
+  await expect(hana.getByRole("button", { name: /Remove Sol/ })).toHaveCount(0);
+  await mia.goto(`/debates/${id}`);
+  await expect(mia.getByText("Sol is no longer on this team")).toHaveCount(0);
 });
 
 test("a site admin reviews both removals", async () => {
@@ -227,6 +233,30 @@ test("two reports about one comment are one card, which clears once it's done", 
   await expect((await openInbox(ada)).getByText(statement)).toHaveCount(0);
   await mia.goto(`/debates/${id}`);
   await expect(mia.getByText("1 comment", { exact: true })).toHaveCount(0);
+});
+
+test("a reported comment its writer deleted has nothing left to take down", async () => {
+  const id = await putDebate(`Deleted ${run}`, ["Hana"], ["Rex"], { ...running, turn_no: 2 });
+  const point_id = await putPoint(id, 1, "Hana", "Something to talk about.");
+  const words = `Regretted ${run}`;
+  await db()
+    .from("debate_comments")
+    .insert({ debate_id: id, point_id, author_id: await idOf("Sol"), body: words });
+  await mia.goto(`/debates/${id}`);
+  await mia.getByText("1 comment", { exact: true }).click();
+  await pick(mia, "More about Sol's comment", "Report this comment");
+  await report(mia);
+  await expect(mia.getByRole("dialog", { name: "Thanks for reporting" })).toBeVisible();
+  await sol.goto(`/debates/${id}`);
+  await sol.getByText("1 comment", { exact: true }).click();
+  await sol.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(sol.getByText(words)).toHaveCount(0);
+
+  await ada.goto("/moderation");
+  await expect(card(ada, words).getByText("Already deleted")).toBeVisible();
+  await expect(card(ada, words).getByRole("button", { name: /Take down|Delete for good/ })).toHaveCount(0);
+  await card(ada, words).getByRole("button", { name: "Done" }).click();
+  await expect(card(ada, words)).toHaveCount(0);
 });
 
 test("a report about the admin themselves waits for another admin", async () => {

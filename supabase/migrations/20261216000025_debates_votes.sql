@@ -43,7 +43,8 @@ begin
   if not found then return null; end if;
   if v.status <> 'open' then return v.status; end if;
 
-  if public.my_side_in(v.debate_id, v.target_id) is distinct from v.side
+  if not exists (select 1 from public.debates d where d.id = v.debate_id and d.phase in ('upcoming', 'running', 'closing'))
+     or public.my_side_in(v.debate_id, v.target_id) is distinct from v.side
      or public.debate_captain(v.debate_id, v.side) is distinct from v.started_by then
     verdict := 'ended';
   else

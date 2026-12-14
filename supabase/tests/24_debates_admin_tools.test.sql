@@ -1,5 +1,5 @@
 begin;
-select plan(52);
+select plan(55);
 
 select tests.create_user(n || '@test.local', n) from unnest(array['own','ted','cap','bob','rea','adm']) n;
 update public.profiles set is_site_admin = false;
@@ -171,6 +171,33 @@ reset role;
 select tests.mk('M2.', '{own}', '{cap}', 'running', 1, true, true);
 select tests.act_as(tests.uid('adm'));
 select throws_ok($$ select public.stop_debate(tests.did('M2.')) $$, 'forbidden', 'but not a hidden one nobody has reported');
+reset role;
+
+-- ---------- a closing statement nobody else can see yet ----------
+delete from public.debates; delete from public.debate_reports;
+select tests.mk('L1.', '{own,ted}', '{cap,bob}', 'closing', 7);
+select tests.sent('L1.', 7, 'Cruel goodbye', 'negative');
+select tests.act_as(tests.uid('bob'));
+select public.report_debate(tests.did('L1.'), 'point', tests.pid('L1.', 7, 'negative'), 'harassment', null);
+reset role;
+select tests.act_as(tests.uid('adm'));
+select is((select thing_state from public.debate_report_queue), 'locked', 'a closing statement waits for the debate to close');
+select throws_ok($$ select public.delete_reported(tests.rk('point')) $$, 'debate_not_over', 'and cannot be deleted before then');
+reset role;
+
+-- ---------- two reports about a debate that is then deleted ----------
+delete from public.debate_reports;
+select tests.mk('L2.', '{own}', '{cap}', 'closed', 7);
+select tests.report('L2.', 'statement', null);
+select tests.act_as(tests.uid('rea'));
+select public.report_debate(tests.did('L2.'), 'statement', null, 'spam', null);
+reset role;
+create temp table one as select id from public.debate_reports limit 1;
+grant select on one to authenticated;
+select tests.act_as(tests.uid('adm'));
+select public.delete_reported((select id from one));
+select public.resolve_debate_report((select id from one), 'resolved');
+select is((select count(*)::int from public.debate_report_queue), 0, 'closing one still closes both');
 reset role;
 
 select * from finish();

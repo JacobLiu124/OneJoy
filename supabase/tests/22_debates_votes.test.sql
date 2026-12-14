@@ -1,5 +1,5 @@
 begin;
-select plan(45);
+select plan(47);
 
 select tests.create_user(n || '@test.local', n) from unnest(array['own','ted','cap','vic','bob','ann','rea']) n;
 update public.app_switches set is_on = true where name = 'debates';
@@ -138,6 +138,17 @@ select tests.start('LX.', 'own', 'bob');
 select lives_ok($$ delete from auth.users where id = tests.uid('bob') $$, 'so can the person it is about');
 select lives_ok($$ delete from public.debates $$, 'and a debate with votes can be deleted');
 select is((select count(*)::int from public.debate_votes), 0, 'votes and all');
+
+-- ---------- after the debate ----------
+select tests.create_user('late' || n || '@test.local', 'late' || n) from generate_series(1, 4) n;
+select tests.mk('Late.', '{late1,late2,late3}', '{late4}');
+select tests.act_as(tests.uid('late1'));
+select public.start_removal_vote(tests.did('Late.'), tests.uid('late2'), 'Wiped the draft');
+reset role;
+update public.debates set phase = 'closed', deadline = null, outcome = 'completed', closed_at = now() where statement = 'Late.';
+delete from auth.users where id = tests.uid('late3');
+select is((select status from public.debate_votes where debate_id = tests.did('Late.')), 'ended', 'a vote cannot pass once the debate is over');
+select is((select count(*)::int from public.inbox_items where kind = 'removed' and debate_id = tests.did('Late.')), 0, 'so nobody is told they were removed');
 
 select * from finish();
 rollback;

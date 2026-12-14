@@ -1,5 +1,5 @@
 begin;
-select plan(53);
+select plan(58);
 
 select tests.create_user(n || '@test.local', n) from unnest(array['own','ted','cap','bob','rea','two','adm','ad2','gone']) n;
 update public.profiles set is_site_admin = false;
@@ -153,6 +153,33 @@ select throws_ok($$ select tests.report('I1.', 'ted', 'statement', null) $$, 'de
 reset role;
 select tests.act_as(tests.uid('ad2'));
 select is((select count(*)::int from public.debate_report_queue), 0, 'and no queue');
+reset role;
+
+-- ---------- people who have gone ----------
+update public.app_switches set is_on = true where name = 'debates';
+delete from public.debates; delete from public.debate_reports; delete from public.debate_penalties;
+select tests.mk('P1.', '{own,ted}', '{cap,bob}');
+select public.drop_member(tests.did('P1.'), tests.uid('ted'));
+select tests.act_as(tests.uid('own'));
+select results_eq($$ select username, side from public.debate_former_people $$, $$ values ('t_ted', 'affirmative') $$, 'their team still sees who left');
+select lives_ok($$ select public.report_debate(tests.did('P1.'), 'person', tests.uid('ted'), 'other', 'Wiped our draft and left') $$, 'and can report them');
+reset role;
+select tests.act_as(tests.uid('rea'));
+select is((select count(*)::int from public.debate_former_people), 0, 'a reader does not');
+reset role;
+
+-- ---------- what can still be taken down ----------
+select tests.sent('P1.', 1, 'Point');
+insert into public.debate_comments (debate_id, point_id, author_id, body) values (tests.did('P1.'), tests.pid('P1.', 1), tests.uid('rea'), 'Rude');
+select tests.report('P1.', 'two', 'comment', (select id from public.debate_comments));
+select tests.act_as(tests.uid('adm'));
+select is((select thing_state from public.debate_report_queue where kind = 'comment'), 'up', 'a reported comment can be taken down');
+reset role;
+select tests.act_as(tests.uid('rea'));
+select public.delete_debate_comment((select id from public.debate_comments_view));
+reset role;
+select tests.act_as(tests.uid('adm'));
+select is((select thing_state from public.debate_report_queue where kind = 'comment'), 'gone', 'not once its writer deleted it');
 reset role;
 
 select * from finish();

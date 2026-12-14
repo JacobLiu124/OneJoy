@@ -2,6 +2,8 @@
 
 -- Set when a moderator takes the whole debate down: from then on nobody can read it.
 alter table public.debates add column removed_at timestamptz;
+-- The same for one comment.
+alter table public.debate_comments add column removed_at timestamptz;
 
 -- The text and names are copied and every link can go, so a report outlives what it's about.
 create table public.debate_reports (
@@ -170,7 +172,7 @@ create function public.close_report(r public.debate_reports, uid uuid, verdict t
 language sql security definer set search_path = public as $$
   update public.debate_reports x set status = verdict, resolved_by = uid, resolved_at = now()
   where x.status = 'open' and x.kind = r.kind and x.thing_id = r.thing_id
-    and (x.debate_id = r.debate_id or x.id = r.id)
+    and x.debate_id is not distinct from r.debate_id -- empty for them all once the debate is deleted
 $$;
 
 create function public.resolve_debate_report(report_id uuid, status text) returns void
@@ -219,9 +221,27 @@ select r.id, r.debate_id, r.kind, r.thing_id, r.point_id, r.comment_id, r.report
        d.statement, d.phase, d.turn_no, d.is_hidden,
        coalesce(public.i_can_read_debate(d.id), false) as can_open,
        (select count(distinct m.side) = 2 from public.debate_members m
-        where m.debate_id = d.id and m.left_at is null) as both_sides_filled
+        where m.debate_id = d.id and m.left_at is null) as both_sides_filled,
+       -- Whether what was reported can still be taken down. 'gone': its writer deleted it. 'locked': a closing
+       -- statement, which nobody else can see until the debate closes.
+       case
+         when r.kind in ('person', 'removal') then null
+         when d.id is null or d.phase = 'cancelled' then 'gone'
+         when d.removed_at is not null then 'down'
+         when r.kind = 'statement' then 'up'
+         when r.kind = 'point' then case
+           when p.body is null then 'gone'
+           when p.removed_at is not null then 'down'
+           when p.turn_no = 7 and d.phase <> 'closed' then 'locked'
+           else 'up' end
+         when c.body is null then 'gone'
+         when c.removed_at is not null then 'down'
+         else 'up'
+       end as thing_state
 from public.debate_reports r
 left join public.debates d on d.id = r.debate_id
+left join public.debate_points p on p.id = r.point_id
+left join public.debate_comments c on c.id = r.comment_id
 where r.status = 'open' and public.am_site_admin() and public.i_can_use_debates()
   and r.target_user_id is distinct from auth.uid()
   and (d.id is null or public.i_can_moderate_debate(d.id));
@@ -231,6 +251,15 @@ select q.user_id, p.username, p.display_name, q.is_ban, q.until, q.given_at
 from public.debate_penalties q
 join public.profiles p on p.id = q.user_id
 where public.am_site_admin() and public.i_can_use_debates() and (q.is_ban or q.until > now());
+
+-- People who left or were removed, so their team can still report them. Not for readers.
+create view public.debate_former_people as
+select m.debate_id, m.user_id, p.username, p.display_name, m.side
+from public.debate_members m
+join public.profiles p on p.id = m.user_id
+where m.left_at is not null and public.i_can_read_debate(m.debate_id)
+  and (public.i_can_moderate_debate(m.debate_id)
+       or exists (select 1 from public.debate_members me where me.debate_id = m.debate_id and me.user_id = auth.uid()));
 
 create or replace view public.debate_list as
 select
@@ -313,8 +342,8 @@ select n.id, 'notice', null, null, '{}'::jsonb, n.message, n.created_at, n.ackno
 from public.notices n
 where n.user_id = auth.uid() and n.kind = 'info' and public.i_can_use_debates();
 
-revoke all on public.debate_report_queue, public.debate_penalty_list from anon, authenticated;
-grant select on public.debate_report_queue, public.debate_penalty_list to authenticated;
+revoke all on public.debate_report_queue, public.debate_penalty_list, public.debate_former_people from anon, authenticated;
+grant select on public.debate_report_queue, public.debate_penalty_list, public.debate_former_people to authenticated;
 
 revoke execute on function
   public.has_open_report(uuid), public.can_moderate_debate(uuid, uuid), public.i_can_moderate_debate(uuid),
