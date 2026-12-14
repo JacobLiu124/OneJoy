@@ -34,16 +34,26 @@ function Team({ debate, side }: { debate: ListedDebate; side: Side }) {
   );
 }
 
-/** One debate in a list: its statement, where it has got to, and who's on each side. */
+// Like the yellow buttons: it rises onto a yellow edge under the pointer, and pressing pushes it back down.
+const CARD = [
+  "relative grid gap-x-12 gap-y-4 rounded-2xl border p-4 sm:p-5 @min-[47rem]:grid-cols-[minmax(0,1fr)_20rem]",
+  "border-line bg-surface-2 transition-[translate,box-shadow,border-color,background-color] duration-200 ease-out",
+  "hover:border-sun-600 hover:shadow-[0_3px_0_var(--y-600),0_16px_28px_-16px_rgb(20_33_61/0.4)] motion-safe:hover:-translate-y-1",
+  "active:border-sun-600 active:bg-wash active:shadow-none active:duration-75 motion-safe:active:translate-y-0",
+  "has-[a:focus-visible]:outline-accent has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2",
+].join(" ");
+
+/** One debate in a list: its statement, where it has got to, and who's on each side. All of it opens it. */
 export function DebateCard({ debate, timeZone, now }: { debate: ListedDebate; timeZone: string; now: Date }) {
   const calledOut = debate.requests.filter((r) => r.kind === "call_out" && r.as_captain);
   return (
-    <article className="border-line grid gap-x-12 gap-y-3.5 border-b py-6 @min-[47rem]:grid-cols-[minmax(0,1fr)_20rem]">
+    <article className={CARD}>
       <div className="grid min-w-0 content-start gap-2.5">
         <h2 className="font-display text-[1.625rem] leading-tight text-balance wrap-anywhere">
+          {/* The link covers the whole card, and a little below it so a risen card stays under the pointer. */}
           <Link
             href={`/debates/${debate.id}`}
-            className="decoration-sun-500 decoration-[0.1875rem] underline-offset-4 hover:underline"
+            className="outline-none after:absolute after:-inset-px after:-bottom-1.5 after:rounded-2xl"
           >
             {debate.statement}
           </Link>

@@ -60,6 +60,33 @@ test("start a debate, calling someone out to captain the other side", async () =
   await expect(card).toContainText("3 seats open");
 });
 
+test("a debate's card lifts under the pointer, presses in, and opens from anywhere on it", async () => {
+  await jon.goto("/debates");
+  const card = jon.locator("article", { hasText: statement });
+  await card.scrollIntoViewIfNeeded();
+  // How far it has moved, in pixels: negative is up.
+  const lift = () => card.evaluate((el) => parseFloat(getComputedStyle(el).translate.split(" ")[1] ?? "0"));
+  await jon.mouse.move(0, 0);
+  await expect.poll(lift).toBe(0);
+  const box = (await card.boundingBox())!;
+  // The bottom right corner, away from the title.
+  await jon.mouse.move(box.x + box.width - 12, box.y + box.height - 12);
+  await expect.poll(lift).toBeLessThan(0);
+  await jon.mouse.down();
+  await expect.poll(lift).toBe(0);
+  await jon.mouse.up();
+  await expect(jon).toHaveURL(/\/debates\/[0-9a-f-]{36}/);
+  await expect(jon.getByRole("heading", { level: 1 })).toHaveText(statement);
+
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await jon.setViewportSize({ width, height: 900 });
+    await jon.goto("/debates");
+    await expect(card).toBeVisible();
+    await expectNoSideScroll(jon);
+  }
+  await jon.setViewportSize({ width: 1280, height: 900 });
+});
+
 test("similar debates are listed while typing, and don't stop you", async () => {
   await jon.goto("/debates/new");
   await jon.getByLabel("What's the statement?").fill(`Psalm ${run} was written by King David`);

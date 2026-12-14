@@ -77,7 +77,11 @@ async function Debates({ searchParams }: { searchParams: Search }) {
       {debates.length === 0 ? (
         <p className="text-muted py-8">{EMPTY[tab]}</p>
       ) : (
-        debates.map((d) => <DebateCard key={d.id} debate={d} timeZone={viewer.profile.timezone} now={now} />)
+        <div className="mt-6 grid gap-4">
+          {debates.map((d) => (
+            <DebateCard key={d.id} debate={d} timeZone={viewer.profile.timezone} now={now} />
+          ))}
+        </div>
       )}
     </div>
   );
