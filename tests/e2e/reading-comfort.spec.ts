@@ -48,6 +48,9 @@ test("reading comfort: collapse the sidebar and enlarge text, and both stay afte
 
 test("the week on Today is just the seven boxes and the current streak, on one line", async ({ browser }) => {
   const page = await signUp(browser, "Wk");
+  // Before the first read, the heading goes straight to the buttons: no instructions between them.
+  await expect(page.getByRole("button", { name: "Log Read" })).toBeVisible();
+  await expect(page.getByText(/then log it|Counts for anything/)).toHaveCount(0);
   const week = page.getByRole("region", { name: "Your week" });
   await expect(week.getByRole("listitem")).toHaveCount(7);
   await expect(week.getByText("Current streak: 0 weeks")).toBeAttached();

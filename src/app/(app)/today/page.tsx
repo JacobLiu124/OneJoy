@@ -96,6 +96,12 @@ async function Today() {
     groups.map((g) => g.id),
   );
   const heading = todaysCheckIn ? (reading ?? "You read today") : (suggestion ?? "Today");
+  // Says why the heading is a passage or a change. "Today" needs no explaining.
+  const underHeading = todaysCheckIn
+    ? reading
+      ? "Logged for today. Share what stood out, or come back tomorrow."
+      : "Logged for today. Add what you read to see it here."
+    : suggestion && "Up next on Your Bible.";
 
   return (
     <div data-wide className="mx-auto grid max-w-4xl gap-10">
@@ -104,18 +110,10 @@ async function Today() {
           <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
           {debates && <Inbox inbox={inbox} timeZone={tz} readOnly={readOnly} />}
         </div>
-        <h1 className="font-display mt-3 mb-4 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
+        <h1 className="font-display mt-3 mb-7 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
           {todaysCheckIn ? <HeadingMark key={heading} text={heading} day={today} /> : heading}
         </h1>
-        <p className="text-muted mb-7 max-w-[54ch] text-lg">
-          {todaysCheckIn
-            ? reading
-              ? "Logged for today. Share what stood out, or come back tomorrow."
-              : "Logged for today. Add what you read to see it here."
-            : suggestion
-              ? `Up next on Your Bible. Read it, or anything else, then log it.`
-              : "Read anything in your own Bible, then log it."}
-        </p>
+        {underHeading && <p className="text-muted -mt-3 mb-7 max-w-[54ch] text-lg">{underHeading}</p>}
 
         <ReadToday
           checkedIn={Boolean(todaysCheckIn)}

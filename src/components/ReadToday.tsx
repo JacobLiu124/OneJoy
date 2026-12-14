@@ -155,7 +155,6 @@ export function ReadToday({
           {open ? "Hide reflection" : "Write a reflection"}
         </Button>
       </div>
-      {!checkedIn && <p className="text-muted mt-3 text-sm">Counts for anything you read.</p>}
       <div className="mt-2">
         <FormError message={error} />
       </div>
