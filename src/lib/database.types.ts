@@ -1841,6 +1841,12 @@ isOneToOne: false
 "debate_penalty":
 { Args: { "uid": string }; Returns: string
                            },
+"debate_reminder_room":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"debate_reminders_tick":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "debate_reports_for_others":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2070,6 +2076,11 @@ isOneToOne: false
       } },
 "release_draft":
 { Args: { "debate_id": string }; Returns: undefined
+                           },
+"reminder_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "is_set_up": boolean,"unsent": number
+            }[]
                            },
 "remove_comment":
 { Args: { "id": string,"reason": string }; Returns: undefined

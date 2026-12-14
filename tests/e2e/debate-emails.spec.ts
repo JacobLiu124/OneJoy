@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { addPerson, db, hoursFromNow, key, NEEDS_KEY, putDebate, run } from "./debate-helpers";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import { addPerson, db, hoursFromNow, key, NEEDS_KEY, idOf, putDebate, run } from "./debate-helpers";
 
 // The whole path: the timer, the Edge Function, and a real inbox (Mailpit, part of local Supabase).
 test.describe.configure({ mode: "serial" });
@@ -72,4 +72,75 @@ test("no email once the point is in", async () => {
   await tick();
   await expect.poll(async () => (await emails(after)).length, { timeout: 30_000 }).toBe(1);
   expect(await emails(title)).toHaveLength(0);
+});
+
+async function signIn(browser: Browser, name: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(address(name));
+  await page.getByLabel("Password").fill("e2e-password-123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/today$/);
+  return page;
+}
+
+test("someone can turn the emails off", async ({ browser }) => {
+  const ivy = await signIn(browser, "Ivy");
+  await ivy.goto("/settings");
+  const box = ivy.getByRole("checkbox", { name: /running out of time in a debate/ });
+  await expect(box).toBeChecked();
+  // If it can't be saved, the box says what's really set.
+  await ivy.route("**/settings", (route) =>
+    route.request().method() === "POST" ? route.abort() : route.continue(),
+  );
+  await box.click();
+  await expect(ivy.getByText("That didn't save. Check your connection and try again.")).toBeVisible();
+  await expect(box).toBeChecked();
+  await ivy.unroute("**/settings");
+
+  await box.click();
+  await expect(ivy.getByText("Saved")).toBeVisible();
+  await ivy.reload();
+  await expect(box).not.toBeChecked();
+
+  const title = `Quiet ${run}`;
+  await putDebate(title, ["Ivy", "Noa"], ["Oli"], nearlyOut);
+  await tick();
+  await expect.poll(async () => to(await emails(title)), { timeout: 30_000 }).toEqual([address("Noa")]);
+});
+
+test("a site admin hears when emails stop", async ({ browser }) => {
+  await db()
+    .from("profiles")
+    .update({ is_site_admin: true })
+    .eq("id", await idOf("Noa"));
+  const noa = await signIn(browser, "Noa");
+  await noa.goto("/moderation");
+  await expect(noa.getByRole("heading", { name: "Moderation" })).toBeVisible();
+  const warning = noa.getByText(/reminder emails? couldn't be sent in the last day/);
+
+  const debate_id = await putDebate(`Stuck ${run}`, ["Noa"], ["Oli"], {
+    ...nearlyOut,
+    deadline: hoursFromNow(9),
+  });
+  const stuck = await db()
+    .from("debate_reminders")
+    .insert({
+      debate_id,
+      user_id: await idOf("Noa"),
+      side: "affirmative",
+      turn_no: 1,
+      deadline: hoursFromNow(1),
+      status: "failed",
+    });
+  expect(stuck.error).toBeNull();
+  await noa.reload();
+  await expect(warning).toBeVisible();
+  await expect(noa.getByText("Check that the Gmail app password still works.")).toBeVisible();
+
+  await db().from("debate_reminders").delete().eq("debate_id", debate_id);
+  await db()
+    .from("profiles")
+    .update({ is_site_admin: false })
+    .eq("id", await idOf("Noa"));
 });

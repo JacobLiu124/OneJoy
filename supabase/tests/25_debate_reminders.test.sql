@@ -1,5 +1,5 @@
 begin;
-select plan(65);
+select plan(69);
 
 select tests.create_user(n || '@test.local', n, case when n = 'own' then 'Pacific/Auckland' else 'UTC' end)
 from unnest(array['own','ted','cap','bob','rea','adm']) n;
@@ -182,6 +182,23 @@ select public.debate_reminders_tick();
 select is(tests.calls(), 0, 'or once they have gone');
 select is((select count(*)::int from cron.job where jobname = 'debate-reminders' and schedule = '* * * * *'), 1, 'every minute');
 
+-- ---------- when emails stop ----------
+select tests.fresh('H1.');
+insert into public.debate_reminders (debate_id, user_id, side, turn_no, deadline, status, created_at)
+select tests.did('H1.'), tests.uid('own'), 'affirmative', 1, now() + n * interval '1 second', s, now() - ago
+from (values (1, 'failed', interval '1 hour'), (2, 'waiting', interval '21 minutes'), (3, 'waiting', interval '5 minutes'),
+             (4, 'sent', interval '1 hour'), (5, 'skipped', interval '1 hour'), (6, 'failed', interval '25 hours')) v(n, s, ago);
+select tests.act_as(tests.uid('adm'));
+select results_eq($$ select is_set_up, unsent from public.reminder_health() $$, $$ values (true, 2) $$, 'an admin sees how many are stuck');
+reset role;
+delete from vault.secrets where name = 'project_url';
+select tests.act_as(tests.uid('adm'));
+select is((select is_set_up from public.reminder_health()), false, 'and when nothing is set up');
+reset role;
+select tests.act_as(tests.uid('own'));
+select throws_ok($$ select public.reminder_health() $$, 'forbidden', 'nobody else does');
+reset role;
+
 -- ---------- keeping and deleting ----------
 update public.debate_reminders set created_at = now() - interval '31 days';
 select public.debates_cleanup();
@@ -204,7 +221,7 @@ from unnest(array['anon', 'authenticated']) r,
 select ok(has_function_privilege('service_role', f, 'execute'), 'the sender can run ' || f)
 from unnest(array['public.claim_debate_reminders()', 'public.finish_debate_reminder(uuid,text)']) f;
 select ok(not has_function_privilege('anon', f, 'execute'), 'signed-out people cannot run ' || f)
-from unnest(array['public.set_debate_emails(boolean)', 'public.my_debate_emails()']) f;
+from unnest(array['public.set_debate_emails(boolean)', 'public.my_debate_emails()', 'public.reminder_health()']) f;
 
 select * from finish();
 rollback;

@@ -23,6 +23,11 @@ export async function updateReadingSettingsAction(_: ActionResult, form: FormDat
   return runAction((sb) => sb.rpc("set_weekly_goal", { goal: weeklyGoal }));
 }
 
+/** Whether this person gets an email when their team is running out of time in a debate. */
+export async function setDebateEmailsAction(wanted: boolean): Promise<ActionResult> {
+  return runAction((sb) => sb.rpc("set_debate_emails", { wanted }));
+}
+
 export async function deleteAccountAction(_: ActionResult, form: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();

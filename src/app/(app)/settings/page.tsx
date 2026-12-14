@@ -6,11 +6,12 @@ import { TextSizeSetting } from "@/components/DisplayPrefs";
 import { ContactLink } from "@/components/LegalPage";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, Card, Skeleton } from "@/components/ui";
+import { debatesEnabled } from "@/lib/debate-queries";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../../(auth)/actions";
 import { unblockUserAction } from "../actions";
-import { DeleteAccountForm, ReadingSettingsForm } from "./forms";
+import { DebateEmailsSetting, DeleteAccountForm, ReadingSettingsForm } from "./forms";
 
 export const metadata = { title: "Settings" };
 
@@ -63,6 +64,8 @@ async function AccountSettings() {
     .from("blocks")
     .select("blocked_id, profiles!blocks_blocked_id_fkey(username, display_name)")
     .eq("blocker_id", viewer.id);
+  // null when debates are off for this person, so the card isn't there.
+  const debateEmails = (await debatesEnabled()) ? (await supabase.rpc("my_debate_emails")).data : null;
   const readOnly = profile.is_demo;
 
   return (
@@ -79,6 +82,13 @@ async function AccountSettings() {
           initial={{ timezone: profile.timezone, weeklyGoal: profile.weekly_goal }}
         />
       </Card>
+
+      {debateEmails !== null && (
+        <Card>
+          <h2 className="mb-3 text-lg font-bold">Emails</h2>
+          <DebateEmailsSetting readOnly={readOnly} initial={debateEmails} />
+        </Card>
+      )}
 
       <details className="group bg-surface-2 rounded-2xl">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-5 [&::-webkit-details-marker]:hidden">

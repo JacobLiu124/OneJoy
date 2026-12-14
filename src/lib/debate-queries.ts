@@ -265,14 +265,16 @@ export async function getDebateModeration() {
   if (!(await debatesEnabled())) return null;
   const supabase = await createClient();
   const newest = { ascending: false };
-  const [reports, penalties, log, removed, aboutMe] = await Promise.all([
+  const [reports, penalties, log, removed, aboutMe, emails] = await Promise.all([
     supabase.from("debate_report_queue").select("*").order("created_at").limit(100),
     supabase.from("debate_penalty_list").select("*").order("given_at", newest),
     supabase.from("debate_action_log").select("*").order("created_at", newest).limit(50),
     supabase.from("debate_removed_text").select("*").order("turn_no"),
     supabase.rpc("debate_reports_for_others"),
+    supabase.rpc("reminder_health").single(),
   ]);
-  const failed = reports.error ?? penalties.error ?? log.error ?? removed.error ?? aboutMe.error;
+  const failed =
+    reports.error ?? penalties.error ?? log.error ?? removed.error ?? aboutMe.error ?? emails.error;
   if (failed) throw failed;
   return {
     reports: reports.data as unknown as DebateReport[],
@@ -280,5 +282,6 @@ export async function getDebateModeration() {
     log: log.data as unknown as DebateAction[],
     removed: removed.data as unknown as RemovedText[],
     aboutMe: aboutMe.data ?? 0,
+    emails: emails.data!,
   };
 }

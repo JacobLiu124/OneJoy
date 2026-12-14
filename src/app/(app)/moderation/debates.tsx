@@ -30,7 +30,7 @@ const LINK = "text-accent text-sm font-medium hover:underline";
 
 /** What site admins look after in debates: removals, reports, and who is on probation or banned. */
 export function DebateModerationSections({
-  data: { reports, penalties, aboutMe },
+  data: { reports, penalties, aboutMe, emails },
   viewerId,
   timeZone,
 }: {
@@ -95,6 +95,19 @@ export function DebateModerationSections({
 
   return (
     <>
+      {!emails.is_set_up ? (
+        <p className="bg-surface-2 rounded-xl p-4">Reminder emails for debates aren&apos;t set up yet.</p>
+      ) : (
+        emails.unsent > 0 && (
+          <p className="bg-surface-2 rounded-xl p-4">
+            <b>
+              {emails.unsent} reminder {emails.unsent === 1 ? "email" : "emails"} couldn&apos;t be sent in the
+              last day.
+            </b>{" "}
+            <span>Check that the Gmail app password still works.</span>
+          </p>
+        )
+      )}
       {aboutMe > 0 && (
         <p className="bg-surface-2 rounded-xl p-4">
           {aboutMe === 1 ? "1 report is" : `${aboutMe} reports are`} about you. Another site admin has to look

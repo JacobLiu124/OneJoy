@@ -153,6 +153,19 @@ begin
   end if;
 end $$;
 
+-- ---------- when emails stop ----------
+-- If the Gmail password is cancelled, nobody would notice until teams started losing debates.
+create function public.reminder_health() returns table (is_set_up boolean, unsent int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.am_site_admin() then raise exception 'forbidden'; end if;
+  return query select
+    exists (select 1 from vault.secrets where name = 'project_url'),
+    (select count(*)::int from public.debate_reminders
+     where created_at > now() - interval '24 hours'
+       and (status = 'failed' or (status = 'waiting' and created_at < now() - interval '20 minutes')));
+end $$;
+
 -- ---------- cleaning up ----------
 -- As in 20261215000023, with old reminders.
 create or replace function public.debates_cleanup() returns void
@@ -169,9 +182,9 @@ end $$;
 revoke execute on function
   public.queue_debate_reminders(), public.debate_reminder_room(), public.claim_debate_reminders(),
   public.finish_debate_reminder(uuid, text), public.debate_reminders_tick(),
-  public.my_debate_emails(), public.set_debate_emails(boolean)
+  public.my_debate_emails(), public.set_debate_emails(boolean), public.reminder_health()
 from public, anon, authenticated;
 grant execute on function
   public.claim_debate_reminders(), public.finish_debate_reminder(uuid, text), public.debate_reminders_tick()
 to service_role;
-grant execute on function public.my_debate_emails(), public.set_debate_emails(boolean) to authenticated;
+grant execute on function public.my_debate_emails(), public.set_debate_emails(boolean), public.reminder_health() to authenticated;

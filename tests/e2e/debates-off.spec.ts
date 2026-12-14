@@ -24,6 +24,10 @@ test("with debates off, nothing about the app has changed", async ({ browser }) 
     await expect(page.getByRole("heading", { name: "This page isn't here" })).toBeVisible();
   }
 
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Reading" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Emails" })).toHaveCount(0);
+
   // Information still arrives as a banner.
   await db()
     .from("notices")
