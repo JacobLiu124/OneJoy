@@ -39,11 +39,15 @@ export function Card({ className, ...p }: ComponentProps<"div">) {
 }
 
 // Fields sit slightly tinted, then light up with a soft yellow ring when you're typing in them.
-const field =
-  "w-full min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-base text-ink placeholder:text-muted transition focus:border-sun-600 focus:bg-surface focus:ring-4 focus:ring-soft focus:outline-none";
+const fieldShape =
+  "w-full min-w-0 rounded-xl border px-3 py-2.5 text-base text-ink placeholder:text-muted transition focus:border-sun-600 focus:ring-4 focus:ring-soft focus:outline-none";
+const field = `${fieldShape} border-line bg-surface-2 focus:bg-surface`;
 
-export function Input({ className, ...p }: ComponentProps<"input">) {
-  return <input className={cx(field, className)} {...p} />;
+/** `bright` stands out from the page, for a box people should notice, like a search. */
+export function Input({ bright, className, ...p }: ComponentProps<"input"> & { bright?: boolean }) {
+  return (
+    <input className={cx(bright ? `${fieldShape} border-field-line bg-field` : field, className)} {...p} />
+  );
 }
 export function Textarea({ className, ...p }: ComponentProps<"textarea">) {
   return <textarea className={cx(field, "min-h-24", className)} {...p} />;

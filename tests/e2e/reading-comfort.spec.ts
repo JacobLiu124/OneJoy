@@ -106,6 +106,27 @@ test("the top menu stays on one line on tablets, for site admins and the demo", 
   }
 });
 
+test("New group stays on one line", async ({ browser }) => {
+  const page = await signUp(browser, "Grp");
+  await page.goto("/groups");
+  const button = page.getByRole("link", { name: "New group" });
+  for (const size of ["100", "150"]) {
+    await page.evaluate((s) => localStorage.setItem("text-size", s), size);
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.reload();
+      const lines = await button.evaluate((a) => {
+        const text = document.createRange();
+        text.selectNodeContents(a);
+        return text.getClientRects().length;
+      });
+      expect(lines, `${width}px at ${size}%`).toBe(1);
+      const box = (await button.boundingBox())!;
+      expect(box.x + box.width, `${width}px at ${size}%`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 // Content that spills out of its own box: a stat card, a toggle, a bottom-bar label.
 async function spills(page: Page, skipSidebar: boolean): Promise<string[]> {
   return page.evaluate((skipSidebar) => {

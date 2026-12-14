@@ -52,6 +52,8 @@ html[data-text="150"] [data-fixed-size] {
   --ink: #14213d;
   --muted: #5f6782;
   --line: #e1e5f0;
+  --field: #ffffff; /* a field that should stand out, like a search box */
+  --field-line: #a3acc4;
   --accent: #2f5bea;
   --accent-ink: #ffffff;
   --accent-soft: #e8eefe;
@@ -88,6 +90,8 @@ html[data-text="150"] [data-fixed-size] {
   --ink: #eef0f8;
   --muted: #9aa3be;
   --line: #252e4a;
+  --field: #2c3658;
+  --field-line: #56638f;
   --accent: #8ea8ff;
   --accent-ink: #0f1528;
   --accent-soft: #1e2a4f;
@@ -117,6 +121,8 @@ html[data-text="150"] [data-fixed-size] {
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
