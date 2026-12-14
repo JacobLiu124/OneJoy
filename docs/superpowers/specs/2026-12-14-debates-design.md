@@ -188,7 +188,8 @@ formal debate, so only behaviour counts.
 - **Deleting for good:** after a report, an admin can permanently delete a comment, a point, a closing
   statement or a whole closed debate. As the privacy page already says, the copy of the reported text stays
   with the report so the decision can be reviewed.
-- An admin can't moderate a debate they're in.
+- An admin can moderate any debate, including one they're in (Jacob). Only a report about the admin personally
+  goes to another admin **(call)**.
 
 ### When people leave
 

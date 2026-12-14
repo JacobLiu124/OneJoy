@@ -30,8 +30,8 @@
 - The captain starting a vote counts as a yes. The person being voted on isn't told until it passes, so they can't wreck the draft first. They're then told the reason.
 - A vote that fails can't be started again on the same person until the next turn.
 - A vote ends without a result if its target leaves or becomes captain, or if the captain who started it leaves.
-- Anyone who is or was in a debate, and any site admin who isn't, can report a **person** in it, with a note saying what they did. This is how captains, and teammates who leave before the vote finishes, get reported.
-- A site admin who was ever in a debate, or who is the person reported, sees only that a report is waiting for another admin. They don't see who sent it.
+- Anyone who is or was in a debate, and any site admin, can report a **person** in it, with a note saying what they did. This is how captains, and teammates who leave before the vote finishes, get reported.
+- Site admins can moderate debates they're in (Jacob). Only a report about the admin personally goes to another admin: they're told one is waiting, not who sent it.
 - Site admins get an Inbox item when a report is waiting, because a turn can be over in 12 hours.
 - Restart and rollback also work during closing statements, and both need someone left on each side.
 - Tools don't close a report, because one report may need two of them (go back to a point, then probation). The admin marks it done, which covers every open report about the same thing. For a team's removal, the decision itself closes it.
@@ -44,7 +44,7 @@
 - The person being voted on becomes captain while the vote is open, because the captain left: the vote ends, and nobody removes a captain by vote. (Task 2)
 - Two admins act on the same report at once: the second is told it's been handled. No second penalty, and no second rollback of a turn that has just restarted. (Tasks 3 and 4)
 - The author deletes the comment, or their account, before an admin looks: the report still shows what was said and every button still behaves. (Task 3)
-- The only site admin is in the reported debate: they learn a report is waiting but not who sent it or why. (Tasks 3 and 6)
+- A site admin is the person reported: they learn a report is waiting but not who sent it or why. In a debate they're only a member of, every tool works. (Tasks 3 and 6)
 - A point is taken down while the debate is running: its place says so, instead of "Next" or "is writing". (Tasks 4 and 7)
 
 ## Files
@@ -157,14 +157,14 @@ When it passes: `drop_member(…, 'removed')`, and the person gets a `removed` u
 
 **Rules:**
 
-- `can_moderate_debate`: a site admin with debates on, no `debate_members` row in it, a tester if it's a test debate, and an open report if it's hidden. It doesn't depend on being able to read the debate, because one that's been taken down may still need a penalty.
+- `can_moderate_debate`: a site admin with debates on, a tester if it's a test debate, and, if it's hidden, an open report or a `debate_members` row of their own. It doesn't depend on being able to read the debate, because one that's been taken down may still need a penalty.
 - `can_read_debate` also lets a site admin into a hidden debate while a report about it is open, and no longer. `similar_debates` still never lists it, and `only_by_report` keeps it off the Debates page.
 - Reporting needs `can_read_debate`. A `person` report needs a `debate_members` row or `can_moderate_debate`, a target with a `debate_members` row, and a note. A closing statement can't be reported by the other side before the debate closes. Nobody can report themselves.
 - One open report per reporter per thing: `already_reported`.
 - `snapshot` is the whole text (statement and background, point, or comment), taken when it's reported.
 - A passed vote adds a `removal` report (the captain's reason as the snapshot), unless the debate is hidden.
 - `resolve_debate_report` covers every open report about the same thing. `penalise_from_report` also resolves a `removal`. Both lock the report row first and throw `report_handled` if it's no longer open. Neither locks the report's debate: `remove_from_debates` locks debates in order, and holding one first could deadlock.
-- An admin who is the target has no row in the queue. `debate_reports_for_others` counts the open reports an admin can't act on because they were in the debate or are the target.
+- An admin who is the target has no row in the queue. `debate_reports_for_others` counts those, and acting on one throws `forbidden`.
 
 - [ ] **Step 1: Write the failing tests:**
   - a reader reports a statement, point and comment; the queue has the full text of a 500-word point
@@ -172,7 +172,8 @@ When it passes: `drop_member(…, 'removed')`, and the person gets a `removed` u
   - a person who isn't in the debate reporting a `person` throws `forbidden`; someone who left can; no note throws `note_required`
   - an admin can't read a hidden debate or find it in `debate_list`; after a member's report they can; after `resolve_debate_report` they can't
   - a passed vote in a public debate and a visible private one adds a `removal` row; in a hidden one it doesn't
-  - an admin who is or was a member sees no queue row, `debate_reports_for_others()` returns 1, and acting on it throws `forbidden`; the same when the admin is the one reported for a comment
+  - an admin on a team sees and can act on a report about someone else in that debate, hidden or not
+  - an admin who is the one reported sees no queue row, `debate_reports_for_others()` returns 1, and acting on it throws `forbidden`
   - a non-admin sees nothing in either view, and every function here throws `forbidden` for them
   - `penalise_from_report` on a removal resolves it and leaves the removal in place; dismissing one gives no penalty
   - penalising the same removal twice throws `report_handled`
@@ -222,7 +223,7 @@ When it passes: `drop_member(…, 'removed')`, and the person gets a `removed` u
   - an admin can still `penalise_from_report` after taking the debate down
   - `delete_reported` on a running debate's statement throws `debate_not_over`; on a closed one the debate is gone and the report's snapshot isn't
   - deleting a point for good empties its text everywhere except the report
-  - every function throws `forbidden` for a non-admin and for an admin who was in the debate
+  - every function throws `forbidden` for a non-admin, and works for an admin who is on a team in it
 - [ ] **Step 2:** Run the database tests. Expected: only `24` fails.
 - [ ] **Step 3:** Implement, then `npm run db:types`.
 - [ ] **Step 4:** Run again. Expected: all pass.
@@ -269,7 +270,7 @@ When it passes: `drop_member(…, 'removed')`, and the person gets a `removed` u
 - **Removed by their team:** who, which debate, the captain's reason, a link. Buttons: **30 days' probation**, **Ban from debates**, **No penalty**.
 - **Debate reports:** the reason, who reported it, the text in full (folded like a long point), the note, and a link when `can_open`. Buttons: **Take down**, **30 days' probation**, **Ban from debates**, **Delete for good** (once closed, or for a point or comment), **Done**, **Nothing wrong**. Several reports about one thing show as one card: "Reported by 3 people".
 - **On probation or banned:** who, until when, and **Lift**.
-- If `debate_reports_for_others()` isn't 0: "1 report is about you or a debate you were in. Another site admin has to look at it."
+- If `debate_reports_for_others()` isn't 0: "1 report is about you. Another site admin has to look at it."
 
 Every button that can't be undone asks first and says what will happen. Debate actions join "Recent actions", with removed points behind "Show what was removed". The Inbox item reads "There's a report to look at in **X**" with a button to `/moderation`.
 
@@ -277,7 +278,7 @@ Every button that can't be undone asks first and says what will happen. Debate a
   - an admin sees a team's removal, gives probation, and the card goes; that person gets the red banner with the date
   - "No penalty" closes the card and the person can start a debate
   - two reports on one comment are one card; **Take down** then **Done** clears it
-  - an admin who is in the debate sees only the line about another admin
+  - an admin who is the one reported sees only the line about another admin
   - the admin's Inbox lights up for a report and goes out once it's done
   - a group moderator who isn't a site admin sees none of these sections
 - [ ] **Step 2:** Run `npx playwright test debates-trolls`. Expected: the new ones FAIL.
@@ -312,7 +313,7 @@ A taken-down point's half reads "This point was taken down by a moderator." A hi
 
 - **Privacy:** what debates keep (points, comments, drafts until the turn ends, votes, reports); who sees what (public and visible ones: anyone signed in; hidden ones: the people in them, and site admins only while a report about one is open; drafts and removal votes: your team); sent points and comments stay as "Former user"; a copy of reported text is kept.
 - **Terms:** a short "Debates" section: points can't be edited once sent, teams can remove someone by vote, admins can restart, go back, close or take down a debate, and trolling can mean 30 days' probation or a ban from debates. Arguing a side you don't hold is fine.
-- **Switch doc:** the SQL for switching on also sends every account one `info` notice: "Debates are here. The terms and the privacy note now cover them." Also say that the tester list must include a site admin who isn't in the debate, how to make someone a site admin, and that a second admin is needed for reports about debates you're in.
+- **Switch doc:** the SQL for switching on also sends every account one `info` notice: "Debates are here. The terms and the privacy note now cover them." Also say that the tester list must include a site admin, how to make someone a site admin, and that a second admin is needed for reports about you.
 
 - [ ] **Step 1:** Write a failing browser test that both pages mention debates, probation and the hidden-debate exception.
 - [ ] **Step 2:** Run `npx playwright test launch-pages`. Expected: FAIL.
