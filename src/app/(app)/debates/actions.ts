@@ -117,6 +117,39 @@ export async function leaveDebateAction(debateId: string): Promise<ActionResult>
   redirect("/debates?tab=mine");
 }
 
+// ---------- trouble ----------
+export async function reportDebateAction(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const { error } = await (
+    await createClient()
+  ).rpc("report_debate", {
+    debate_id: String(form.get("debateId")),
+    kind: String(form.get("kind")),
+    target: (form.get("target") || null) as string,
+    reason: String(form.get("reason") ?? ""),
+    note: String(form.get("note") ?? ""),
+  });
+  // Nothing on the page changes, so it isn't redrawn under the thank-you.
+  return error ? { error: friendlyError(error) } : { ok: true };
+}
+
+export async function startVoteAction(_: ActionResult, form: FormData): Promise<ActionResult> {
+  return runAction((sb) =>
+    sb.rpc("start_removal_vote", {
+      debate_id: String(form.get("debateId")),
+      target: String(form.get("target")),
+      reason: String(form.get("reason") ?? ""),
+    }),
+  );
+}
+
+export async function castBallotAction(voteId: string, agrees: boolean): Promise<ActionResult> {
+  return runAction((sb) => sb.rpc("cast_ballot", { vote_id: voteId, agrees }));
+}
+
+export async function endVoteAction(voteId: string): Promise<ActionResult> {
+  return runAction((sb) => sb.rpc("end_removal_vote", { vote_id: voteId }));
+}
+
 // ---------- the draft ----------
 /** `conflict`: a teammate is writing, or has changed it. What was typed stays in the box. */
 export type DraftResult = { version?: number; error?: string; problems?: string[]; conflict?: boolean };

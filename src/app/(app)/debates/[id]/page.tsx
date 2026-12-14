@@ -2,16 +2,26 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { cancelDebateAction, leaveDebateAction, withdrawRequestAction } from "@/app/(app)/debates/actions";
+import {
+  restartDebateAction,
+  rollbackDebateAction,
+  stopDebateAction,
+  takeDownAction,
+  takeDownDebateAction,
+} from "@/app/(app)/moderation/debate-actions";
 import { ActionButton } from "@/components/ActionButton";
 import { BackLink } from "@/components/BackLink";
 import { AnswerButtons } from "@/components/debates/AnswerButtons";
+import { type AdminItem, DebateMenu } from "@/components/debates/DebateMenu";
 import { DraftBox } from "@/components/debates/DraftBox";
 import { AutoRefresh } from "@/components/debates/live";
+import { PenaltyNote } from "@/components/debates/PenaltyNote";
+import { RemovalVote } from "@/components/debates/RemovalVote";
 import { Half, names, PointHalf, Round, Spread, Waiting } from "@/components/debates/Rounds";
 import { Teams } from "@/components/debates/Teams";
 import { TurnBar } from "@/components/debates/TurnBar";
 import { Skeleton } from "@/components/ui";
-import { debatesEnabled, getDebate, type Debate } from "@/lib/debate-queries";
+import { debatesEnabled, getDebate, getPenalty, type Debate, type Point } from "@/lib/debate-queries";
 import {
   CLOSING_TURN,
   otherSide,
@@ -59,9 +69,11 @@ async function DebateView({ params, searchParams }: Props) {
   if (!(await debatesEnabled())) notFound();
   const found = await getDebate((await params).id);
   if (!found) notFound();
-  const { debate: d, people, requests, points, draft, comments } = found;
+  const { debate: d, people, requests, points, draft, comments, vote } = found;
+  const penalty = await getPenalty();
   const timeZone = viewer.profile.timezone;
-  const canAct = !viewer.profile.is_demo;
+  const canReport = !viewer.profile.is_demo;
+  const canAct = canReport && !penalty;
   const nowDate = new Date();
   const now = nowDate.toISOString();
   // Only usernames, so a crafted link can't put words on the page.
@@ -103,7 +115,7 @@ async function DebateView({ params, searchParams }: Props) {
     if (turn === 1) return "It's your team's turn. Make the first point.";
     const last = points.find((p) => p.turn_no === turn - 1);
     const round = ORDINAL[roundOf(turn - 1)];
-    return last
+    return last && !last.is_taken_down
       ? `It's your team's turn. Answer ${possessive(last.author_name.split(" ")[0])} ${round} point.`
       : "It's your team's turn.";
   }
@@ -151,7 +163,87 @@ async function DebateView({ params, searchParams }: Props) {
   const isReader = canAct && !side && !d.i_left && !d.is_hidden;
   const lastRound = Math.min(3, roundOf(Math.min(turn, 6)));
   const rounds = Array.from({ length: points.length || running ? lastRound : 0 }, (_, i) => i + 1);
-  const teams = <Teams debate={d} people={people} requests={requests} viewerId={viewer.id} canAct={canAct} />;
+  const teams = (
+    <Teams
+      debate={d}
+      people={people}
+      requests={requests}
+      viewerId={viewer.id}
+      canAct={canAct}
+      canReport={canReport}
+    />
+  );
+
+  // A site admin's tools. With an empty side there's nobody to carry on, so only closing is left.
+  const canRewind = d.i_can_moderate && running && d.affirmative_count > 0 && d.negative_count > 0;
+  const pointTools = (p: Point): AdminItem[] => {
+    if (!d.i_can_moderate) return [];
+    const later = points.filter((x) => x.turn_no > p.turn_no).length;
+    const after =
+      d.phase === "closing"
+        ? "It and everything after it are"
+        : later === 0
+          ? "It's"
+          : `It and the ${later === 1 ? "point" : `${later} points`} after it are`;
+    return [
+      ...(p.is_taken_down
+        ? []
+        : [
+            {
+              label: "Take down this point",
+              confirm: `Take down ${possessive(p.author_name)} point? Its place will say a moderator took it down, and it can't be brought back. The debate carries on.`,
+              action: takeDownAction.bind(null, "point", p.id),
+            },
+          ]),
+      ...(canRewind && p.turn_no !== CLOSING_TURN
+        ? [
+            {
+              label: "Go back to this point",
+              confirm: `Go back to the ${p.side}'s ${ORDINAL[roundOf(p.turn_no)]} point? ${after} taken down, and the ${p.side} gets a new ${d.turn_hours} hours.`,
+              action: rollbackDebateAction.bind(null, p.id),
+            },
+          ]
+        : []),
+    ];
+  };
+  const debateTools: AdminItem[] = !d.i_can_moderate
+    ? []
+    : [
+        ...(canRewind
+          ? [
+              {
+                label: "Restart from round 1",
+                confirm: `Restart this debate from round 1? Every point is taken down, and the affirmative gets a new ${d.turn_hours} hours.`,
+                action: restartDebateAction.bind(null, d.id),
+              },
+            ]
+          : []),
+        ...(running
+          ? [
+              {
+                label: "Close this debate",
+                confirm: "Close this debate now? Nobody wins, and it can't be opened again.",
+                action: stopDebateAction.bind(null, d.id),
+              },
+            ]
+          : []),
+        {
+          label: "Take down this debate",
+          confirm:
+            "Take down this debate? It ends, and nobody can read it any more. It can't be brought back.",
+          action: takeDownDebateAction.bind(null, d.id),
+        },
+      ];
+  const pointMenu = (p: Point) => (
+    <DebateMenu
+      debateId={d.id}
+      kind="point"
+      target={p.id}
+      name={p.author_name}
+      canReport={canReport && !p.is_taken_down && p.author_id !== viewer.id}
+      adminItems={pointTools(p)}
+    />
+  );
 
   const roundView = (round: number, folded?: boolean) => (
     <Round
@@ -162,7 +254,9 @@ async function DebateView({ params, searchParams }: Props) {
       comments={comments}
       viewerId={viewer.id}
       canComment={isReader && running}
-      canDelete={canAct}
+      canDelete={canReport}
+      canModerate={d.i_can_moderate}
+      menu={pointMenu}
       folded={folded}
     />
   );
@@ -180,7 +274,24 @@ async function DebateView({ params, searchParams }: Props) {
           the username, or ask someone else below.
         </p>
       )}
-      <p className="text-muted mt-2 text-sm">{status}</p>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-muted text-sm">{status}</p>
+        <span className="-mr-3">
+          <DebateMenu
+            debateId={d.id}
+            kind="statement"
+            name={d.owner_name ?? "A former user"}
+            canReport={canReport && !iAmOwner}
+            adminItems={debateTools}
+          />
+        </span>
+      </div>
+      {d.only_by_report && (
+        <p className="bg-surface-2 my-4 rounded-xl p-4 text-[0.9375rem]">
+          You can read this because someone in it reported it. It closes to you once the report is done.
+        </p>
+      )}
+      {penalty && <PenaltyNote until={penalty.until} timeZone={timeZone} />}
       <h1 className="font-display mt-2.5 mb-3.5 max-w-[20ch] text-[clamp(2.125rem,7cqi,3.75rem)] leading-[1.04] text-balance wrap-anywhere">
         {d.statement}
       </h1>
@@ -189,7 +300,9 @@ async function DebateView({ params, searchParams }: Props) {
       )}
       {d.i_left && d.phase !== "closed" && (
         <p className="text-muted mt-4">
-          You left this debate, so you can still read it but can&apos;t take part.
+          {d.i_was_removed
+            ? "Your team removed you from this debate. You can still read it, but you can't take part."
+            : "You left this debate, so you can still read it but can't take part."}
         </p>
       )}
 
@@ -237,6 +350,7 @@ async function DebateView({ params, searchParams }: Props) {
           )}
         </div>
       )}
+      {vote && <RemovalVote vote={vote} canAct={canAct} />}
       {!myTurn && teams}
 
       {running && (
@@ -256,7 +370,7 @@ async function DebateView({ params, searchParams }: Props) {
           <Spread>
             {SIDES.map((s) => {
               const point = points.find((p) => p.side === s && p.turn_no === CLOSING_TURN);
-              if (point) return <PointHalf key={s} point={point} />;
+              if (point) return <PointHalf key={s} point={point} menu={pointMenu(point)} />;
               return (
                 <Half key={s} side={s} by={side === s && myTurn ? "Your team's draft" : undefined}>
                   {d.phase === "closed" ? (

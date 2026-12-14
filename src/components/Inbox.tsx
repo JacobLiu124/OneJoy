@@ -1,8 +1,9 @@
-import { Megaphone, PenLine, UserRound } from "lucide-react";
+import { Flag, Megaphone, PenLine, UserRound } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AnswerButtons } from "@/components/debates/AnswerButtons";
 import { Countdown } from "@/components/debates/live";
+import { BallotButtons } from "@/components/debates/RemovalVote";
 import { InboxPopup } from "@/components/InboxLive";
 import { LinkButton } from "@/components/ui";
 import type { Inbox as InboxData, Task, Update } from "@/lib/debate-queries";
@@ -15,7 +16,7 @@ const inSentence = (statement: string) => statement.replace(/\.$/, "");
 const LINK =
   "underline decoration-current/35 decoration-1 underline-offset-4 hover:decoration-sun-500 hover:decoration-2";
 // These can be about a debate this person can no longer open.
-const NO_LINK = new Set(["debate_cancelled", "call_out_withdrawn"]);
+const NO_LINK = new Set(["debate_cancelled", "call_out_withdrawn", "debate_taken_down"]);
 
 /** Today's Inbox: the icon, and what its popup holds. Needs you is soonest first, updates newest first. */
 export function Inbox({
@@ -39,7 +40,7 @@ export function Inbox({
           <ul>
             {tasks.map((t) => (
               <TaskItem
-                key={t.request_id ?? t.debate_id}
+                key={`${t.kind}:${t.request_id ?? t.debate_id}`}
                 task={t}
                 timeZone={timeZone}
                 now={readAt}
@@ -115,6 +116,22 @@ function TaskItem({
       ),
       note: t.reason && `“${t.reason}”`,
       act: t.request_id && <AnswerButtons requestId={t.request_id} no="Decline" />,
+    },
+    removal_vote: {
+      icon: UserRound,
+      title: (
+        <>
+          Your captain wants to remove {who} from your team in {debate}
+        </>
+      ),
+      note: t.reason,
+      act: t.request_id && <BallotButtons voteId={t.request_id} name={who} />,
+    },
+    review_reports: {
+      icon: Flag,
+      title: <>There&apos;s a report to look at in {debate}</>,
+      note: null,
+      act: <LinkButton href="/moderation">Look at it</LinkButton>,
     },
   };
   const { icon: Icon, title, note, act } = item[t.kind];

@@ -27,6 +27,23 @@ export type Debate = {
   my_side: Side | null;
   my_role: "captain" | "member" | null;
   i_left: boolean;
+  i_was_removed: boolean;
+  /** A site admin, for any debate they can open. */
+  i_can_moderate: boolean;
+  /** Hidden, and open to this admin only until its report is dealt with. */
+  only_by_report: boolean;
+};
+/** An open vote in this person's team about removing one of them. Never shown to the one it's about. */
+export type RemovalVote = {
+  id: string;
+  target_id: string;
+  target_name: string;
+  started_name: string;
+  reason: string;
+  i_started: boolean;
+  my_ballot: boolean | null;
+  voters: number;
+  yes_count: number;
 };
 export type Person = {
   debate_id: string;
@@ -59,6 +76,7 @@ export type Point = {
   author_username: string | null;
   approved_name: string | null;
   sent_at: string;
+  is_taken_down: boolean;
 };
 export type Draft = {
   turn_no: number;
@@ -75,6 +93,7 @@ export type Draft = {
 export type DraftVersion = { id: string; body: string; saved_name: string; saved_at: string };
 export type DebateComment = {
   id: string;
+  debate_id: string;
   point_id: string;
   body: string | null;
   deleted: boolean;
@@ -84,7 +103,7 @@ export type DebateComment = {
   created_at: string;
 };
 export type Task = {
-  kind: "your_turn" | "approve_draft" | "invited" | "join_request";
+  kind: "your_turn" | "approve_draft" | "invited" | "join_request" | "removal_vote" | "review_reports";
   debate_id: string;
   statement: string;
   request_id: string | null;
@@ -114,13 +133,20 @@ export const debatesEnabled = cache(async (): Promise<boolean> => {
   return data === true;
 });
 
+/** Probation or a ban from debates, if this person has one. A ban has no end. */
+export const getPenalty = cache(async (): Promise<{ until: string | null } | null> => {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_debate_penalty");
+  return data?.[0] ?? null;
+});
+
 export const TABS = ["open", "running", "closed", "mine"] as const;
 export type Tab = (typeof TABS)[number];
 export type ListedDebate = Debate & { people: Person[]; requests: DebateRequest[] };
 
 export async function listDebates(tab: Tab): Promise<ListedDebate[]> {
   const supabase = await createClient();
-  const all = supabase.from("debate_list").select("*").limit(50);
+  const all = supabase.from("debate_list").select("*").eq("only_by_report", false).limit(50);
   const { data, error } = await {
     open: () => all.eq("phase", "upcoming").eq("is_private", false).order("starts_at"),
     running: () => all.in("phase", ["running", "closing"]).order("deadline"),
@@ -152,12 +178,13 @@ export async function getDebate(id: string) {
   if (error) throw error;
   if (!data) return null;
   const debate = data as unknown as Debate;
-  const [people, requests, points, draft, comments] = await Promise.all([
+  const [people, requests, points, draft, comments, vote] = await Promise.all([
     supabase.from("debate_people").select("*").eq("debate_id", id).order("role").order("joined_at"),
     supabase.from("debate_open_requests").select("*").eq("debate_id", id).order("created_at"),
     supabase.from("debate_points_view").select("*").eq("debate_id", id).order("turn_no"),
     supabase.from("my_draft").select("*").eq("debate_id", id).maybeSingle(),
     supabase.from("debate_comments_view").select("*").eq("debate_id", id).order("created_at"),
+    supabase.from("debate_open_votes").select("*").eq("debate_id", id).maybeSingle(),
   ]);
   return {
     debate,
@@ -166,6 +193,7 @@ export async function getDebate(id: string) {
     points: (points.data ?? []) as unknown as Point[],
     draft: draft.data as unknown as Draft | null,
     comments: (comments.data ?? []) as unknown as DebateComment[],
+    vote: vote.data as unknown as RemovalVote | null,
   };
 }
 
@@ -190,3 +218,63 @@ export const getInbox = cache(async (): Promise<Inbox> => {
     readAt,
   };
 });
+
+export type DebateReport = {
+  id: string;
+  debate_id: string | null;
+  kind: "statement" | "point" | "comment" | "person" | "removal";
+  thing_id: string;
+  point_id: string | null;
+  comment_id: string | null;
+  reporter_username: string;
+  target_user_id: string | null;
+  target_username: string;
+  snapshot: string;
+  reason: string | null;
+  note: string | null;
+  created_at: string;
+  statement: string | null;
+  phase: string | null;
+  can_open: boolean;
+};
+type Penalty = {
+  user_id: string;
+  username: string;
+  display_name: string;
+  is_ban: boolean;
+  until: string | null;
+  given_at: string;
+};
+type DebateAction = {
+  id: string;
+  action: string;
+  actor_username: string;
+  target_username: string | null;
+  created_at: string;
+  statement: string | null;
+};
+type RemovedText = { id: string; action_id: string; kind: string; side: Side; turn_no: number; body: string };
+export type DebateModeration = NonNullable<Awaited<ReturnType<typeof getDebateModeration>>>;
+
+/** What a site admin has to look at in debates, or null when debates are off for them. */
+export async function getDebateModeration() {
+  if (!(await debatesEnabled())) return null;
+  const supabase = await createClient();
+  const newest = { ascending: false };
+  const [reports, penalties, log, removed, aboutMe] = await Promise.all([
+    supabase.from("debate_report_queue").select("*").order("created_at").limit(100),
+    supabase.from("debate_penalty_list").select("*").order("given_at", newest),
+    supabase.from("debate_action_log").select("*").order("created_at", newest).limit(50),
+    supabase.from("debate_removed_text").select("*").order("turn_no"),
+    supabase.rpc("debate_reports_for_others"),
+  ]);
+  const failed = reports.error ?? penalties.error ?? log.error ?? removed.error ?? aboutMe.error;
+  if (failed) throw failed;
+  return {
+    reports: reports.data as unknown as DebateReport[],
+    penalties: penalties.data as unknown as Penalty[],
+    log: log.data as unknown as DebateAction[],
+    removed: removed.data as unknown as RemovedText[],
+    aboutMe: aboutMe.data ?? 0,
+  };
+}

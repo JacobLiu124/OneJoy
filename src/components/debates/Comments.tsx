@@ -2,10 +2,12 @@
 
 import { ChevronDown, MessageCircle } from "lucide-react";
 import { type FormEvent, useActionState, useEffect, useId, useState, useTransition } from "react";
+import { takeDownAction } from "@/app/(app)/moderation/debate-actions";
 import { addDebateCommentAction, deleteDebateCommentAction } from "@/app/(app)/debates/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { AuthorName } from "@/components/Author";
 import { Avatar } from "@/components/Avatar";
+import { DebateMenu } from "@/components/debates/DebateMenu";
 import { Button, FormError, Textarea } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
 import type { DebateComment, Point } from "@/lib/debate-queries";
@@ -88,13 +90,16 @@ export function Comments({
   viewerId,
   canComment,
   canDelete,
+  canModerate,
 }: {
   point: Point;
   comments: DebateComment[];
   viewerId: string;
   /** This person is a reader, and the debate is still going. */
   canComment: boolean;
+  /** Anyone but the demo account: they can delete their own, and report others'. */
   canDelete: boolean;
+  canModerate: boolean;
 }) {
   const mine = comments.find((c) => c.author_id === viewerId);
   const shown = comments.filter((c) => !c.deleted);
@@ -127,6 +132,24 @@ export function Comments({
                 Delete
               </ActionButton>
             )}
+            <DebateMenu
+              debateId={c.debate_id}
+              kind="comment"
+              target={c.id}
+              name={c.author_name}
+              canReport={canDelete && c.author_id !== viewerId}
+              adminItems={
+                canModerate
+                  ? [
+                      {
+                        label: "Take down this comment",
+                        confirm: `Take down ${c.author_name}'s comment? Nobody will see it, and they can't write another on this point.`,
+                        action: takeDownAction.bind(null, "comment", c.id),
+                      },
+                    ]
+                  : []
+              }
+            />
           </li>
         ))}
       </ul>

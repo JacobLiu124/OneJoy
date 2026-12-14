@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { Badge, Card, PageTitle, Skeleton } from "@/components/ui";
+import { getDebateModeration } from "@/lib/debate-queries";
 import { formatTime } from "@/lib/format";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { FORMER_USER } from "@/lib/types";
 import { reviewDenominationAction } from "./actions";
+import { DebateActionLine, DebateModerationSections } from "./debates";
 import { ReportActions } from "./report-actions";
 
 export const metadata = { title: "Moderation" };
@@ -44,7 +46,7 @@ async function Queue() {
   const myModGroups = new Set((modGroups ?? []).map((g) => g.group_id));
   if (!isSiteAdmin && myModGroups.size === 0) notFound();
 
-  const [reports, log, requests] = await Promise.all([
+  const [reports, log, requests, debates] = await Promise.all([
     supabase
       .from("reports")
       .select("*, groups(name, slug, visibility)")
@@ -59,6 +61,7 @@ async function Queue() {
           .eq("status", "pending")
           .order("created_at")
       : Promise.resolve({ data: [] as never[] }),
+    isSiteAdmin ? getDebateModeration() : null,
   ]);
 
   // RLS also returns reports the viewer filed themselves; keep only ones they moderate.
@@ -68,9 +71,32 @@ async function Queue() {
       : r.group_id && (myModGroups.has(r.group_id) || (isSiteAdmin && r.groups?.visibility === "public")),
   );
   const tz = viewer.profile.timezone;
+  const actions = [
+    ...(log.data ?? []).map((a) => ({
+      id: a.id,
+      at: a.created_at,
+      line: (
+        <>
+          <span className="font-medium">@{a.actor_username}</span> {a.action.replace("_", " ")}{" "}
+          {a.target_username && <span className="font-medium">@{a.target_username}</span>}{" "}
+          <span className="text-muted">
+            in {a.is_global ? "the global thread" : (a.group_name ?? "a deleted group")},{" "}
+            {formatTime(a.created_at, tz)}
+            {a.reason && `. Reason: ${a.reason}`}
+          </span>
+        </>
+      ),
+    })),
+    ...(debates?.log ?? []).map((a) => ({
+      id: a.id,
+      at: a.created_at,
+      line: <DebateActionLine action={a} removed={debates!.removed} timeZone={tz} />,
+    })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 
   return (
     <div className="space-y-10">
+      {debates && <DebateModerationSections data={debates} viewerId={viewer.id} timeZone={tz} />}
       {isSiteAdmin && (
         <section className="space-y-3">
           <h2 className="text-lg font-bold">Denomination requests ({(requests.data ?? []).length})</h2>
@@ -89,7 +115,7 @@ async function Queue() {
                       from @{r.profiles?.username}, {formatTime(r.created_at, tz)}
                     </span>
                   </span>
-                  <span className="flex gap-2">
+                  <span className="flex flex-wrap gap-2">
                     <ActionButton variant="primary" action={reviewDenominationAction.bind(null, r.id, true)}>
                       Approve
                     </ActionButton>
@@ -118,7 +144,7 @@ async function Queue() {
                 {formatTime(r.created_at, tz)}
               </span>
             </div>
-            <blockquote className="bg-surface-2 rounded-xl p-3 text-sm whitespace-pre-wrap">
+            <blockquote className="bg-surface rounded-xl p-3 text-sm whitespace-pre-wrap">
               <span className="font-medium">
                 {r.target_username === FORMER_USER ? FORMER_USER : `@${r.target_username}`}{" "}
                 {r.comment_id ? "commented" : "posted"}:
@@ -142,19 +168,13 @@ async function Queue() {
 
       <section>
         <h2 className="mb-3 text-lg font-bold">Recent actions</h2>
-        {(log.data ?? []).length === 0 ? (
+        {actions.length === 0 ? (
           <p className="text-muted">No actions yet.</p>
         ) : (
           <ul className="divide-line border-line bg-surface divide-y rounded-2xl border">
-            {(log.data ?? []).map((a) => (
-              <li key={a.id} className="px-4 py-3 text-sm">
-                <span className="font-medium">@{a.actor_username}</span> {a.action.replace("_", " ")}{" "}
-                {a.target_username && <span className="font-medium">@{a.target_username}</span>}{" "}
-                <span className="text-muted">
-                  in {a.is_global ? "the global thread" : (a.group_name ?? "a deleted group")},{" "}
-                  {formatTime(a.created_at, tz)}
-                  {a.reason && `. Reason: ${a.reason}`}
-                </span>
+            {actions.slice(0, 50).map((a) => (
+              <li key={a.id} className="px-4 py-3 text-sm wrap-anywhere">
+                {a.line}
               </li>
             ))}
           </ul>

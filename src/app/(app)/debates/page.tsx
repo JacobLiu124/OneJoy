@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DebateCard } from "@/components/debates/DebateCard";
+import { PenaltyNote } from "@/components/debates/PenaltyNote";
 import { LinkButton, Skeleton } from "@/components/ui";
-import { debatesEnabled, listDebates, TABS, type Tab } from "@/lib/debate-queries";
+import { debatesEnabled, getPenalty, listDebates, TABS, type Tab } from "@/lib/debate-queries";
 import { requireViewer } from "@/lib/queries";
 
 export const metadata = { title: "Debates" };
@@ -44,19 +45,20 @@ async function Debates({ searchParams }: { searchParams: Search }) {
   if (!(await debatesEnabled())) notFound();
   const asked = (await searchParams).tab;
   const tab = TABS.find((t) => t === asked) ?? "open";
-  const debates = await listDebates(tab);
+  const [debates, penalty] = await Promise.all([listDebates(tab), getPenalty()]);
   const now = new Date();
   return (
     <div data-wide className="@container">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-4xl leading-tight sm:text-5xl">Debates</h1>
-        {!viewer.profile.is_demo && (
+        {!viewer.profile.is_demo && !penalty && (
           <LinkButton href="/debates/new">
             <Plus size={16} aria-hidden />
             Start a debate
           </LinkButton>
         )}
       </div>
+      {penalty && <PenaltyNote until={penalty.until} timeZone={viewer.profile.timezone} />}
       <nav
         aria-label="Which debates"
         className="border-line mt-6 flex [scrollbar-width:none] gap-1 overflow-x-auto overflow-y-hidden border-b"

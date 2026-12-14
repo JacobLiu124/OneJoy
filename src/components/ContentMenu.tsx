@@ -1,6 +1,5 @@
 "use client";
 
-import { Ellipsis } from "lucide-react";
 import { type FormEvent, useActionState, useEffect, useState, useTransition } from "react";
 import {
   blockUserAction,
@@ -12,7 +11,9 @@ import {
 } from "@/app/(app)/actions";
 import { moderateUserAction, removeCommentAction, removePostAction } from "@/app/(app)/moderation/actions";
 import { Dialog } from "@/components/Dialog";
+import { type MenuItem, MoreMenu } from "@/components/MoreMenu";
 import { Button, Field, FormError, Input, Select, Textarea } from "@/components/ui";
+import type { ActionResult } from "@/lib/actions";
 import { toEditable } from "@/lib/quotes";
 
 export type MenuTarget = {
@@ -54,7 +55,7 @@ export function ContentMenu({
   const close = () => setMode(null);
 
   const authorId = target.authorId;
-  const items: { label: string; onClick: () => void; danger?: boolean }[] = [];
+  const items: MenuItem[] = [];
   if (isAuthor && !removed) items.push({ label: "Edit", onClick: () => setMode("edit") });
   if (isAuthor)
     items.push({
@@ -94,34 +95,17 @@ export function ContentMenu({
 
   return (
     <>
-      <details className="relative [&_summary::-webkit-details-marker]:hidden">
-        <summary
-          className="text-muted hover:bg-surface-2 hover:text-ink -my-2 grid size-11 cursor-pointer list-none place-items-center rounded-full"
-          aria-label="More actions"
-        >
-          <Ellipsis size={18} aria-hidden />
-        </summary>
-        <ul className="border-line bg-surface absolute right-0 z-10 mt-1 w-56 overflow-hidden rounded-xl border py-1 shadow-lg">
-          {items.map((it) => (
-            <li key={it.label}>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={(e) => {
-                  (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
-                  it.onClick();
-                }}
-                className={`hover:bg-surface-2 block w-full px-4 py-2 text-left text-sm ${it.danger ? "text-danger" : ""}`}
-              >
-                {it.label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <MoreMenu items={items} disabled={pending} />
       {error && <span className="text-danger text-xs">{error}</span>}
       {mode === "edit" && <EditDialog target={target} onClose={close} />}
-      {mode === "report" && <ReportDialog target={target} onClose={close} />}
+      {mode === "report" && (
+        <ReportDialog
+          title={`Report ${target.type}`}
+          action={reportAction}
+          hidden={{ [target.type === "post" ? "postId" : "commentId"]: target.id }}
+          onClose={close}
+        />
+      )}
       {mode === "moderate" && authorId && <ModerateDialog target={{ ...target, authorId }} onClose={close} />}
     </>
   );
@@ -182,19 +166,44 @@ function EditDialog({ target, onClose }: { target: MenuTarget; onClose: () => vo
   );
 }
 
-function ReportDialog({ target, onClose }: { target: MenuTarget; onClose: () => void }) {
-  const [state, action, pending] = useActionState(reportAction, undefined);
+export function ReportDialog({
+  title,
+  action: send,
+  hidden,
+  noteLabel,
+  thanks = "The moderators of this space will take a look.",
+  onClose,
+}: {
+  title: string;
+  action: (state: ActionResult, form: FormData) => Promise<ActionResult>;
+  /** What's being reported. */
+  hidden: Record<string, string>;
+  /** Given when a note is needed. */
+  noteLabel?: string;
+  thanks?: string;
+  onClose: () => void;
+}) {
+  const [state, action, pending] = useActionState(send, undefined);
+  const [, start] = useTransition();
   if (state?.ok) {
     return (
       <Dialog open onClose={onClose} title="Thanks for reporting">
-        <p className="text-muted">The moderators of this space will take a look.</p>
+        <p className="text-muted">{thanks}</p>
       </Dialog>
     );
   }
+  // By hand, so a refused report keeps what was typed (React resets a form after its action).
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    start(() => action(data));
+  }
   return (
-    <Dialog open onClose={onClose} title={`Report ${target.type}`}>
-      <form action={action} className="space-y-3">
-        <input type="hidden" name={target.type === "post" ? "postId" : "commentId"} value={target.id} />
+    <Dialog open onClose={onClose} title={title}>
+      <form onSubmit={submit} className="space-y-3">
+        {Object.entries(hidden).map(([name, value]) => (
+          <input key={name} type="hidden" name={name} value={value} />
+        ))}
         <Field label="Reason">
           <Select name="reason" required defaultValue="">
             <option value="" disabled>
@@ -206,8 +215,8 @@ function ReportDialog({ target, onClose }: { target: MenuTarget; onClose: () => 
             <option value="other">Something else</option>
           </Select>
         </Field>
-        <Field label="Anything else? (optional)">
-          <Textarea name="note" maxLength={500} />
+        <Field label={noteLabel ?? "Anything else? (optional)"}>
+          <Textarea name="note" maxLength={500} required={!!noteLabel} />
         </Field>
         <FormError message={state?.error} />
         <Button disabled={pending}>{pending ? "Sending…" : "Send report"}</Button>

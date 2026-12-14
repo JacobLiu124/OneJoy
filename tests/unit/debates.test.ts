@@ -87,6 +87,7 @@ test("how a debate ended", () => {
   expect(outcomeText("no_opponent")).toBe("Nobody took the other side.");
   expect(outcomeText("completed")).toBe("Both sides finished. No winner is chosen.");
   expect(outcomeText("no_winner")).toBe("Both teams left. No winner is chosen.");
+  expect(outcomeText("stopped")).toBe("The debate did not finish.");
 });
 
 describe("the part of a long point shown first", () => {
@@ -137,6 +138,14 @@ describe("the sentence for an update", () => {
     expect(say("request_declined")).toBe("Your request to join X was declined");
     expect(say("call_out_declined", { name: "Sam" })).toBe("Sam said no thanks to X");
     expect(say("call_out_withdrawn")).toBe("Your invitation to X was taken back");
+    expect(say("removed", { reason: "Rude" })).toBe("Your team voted to remove you from X. Reason: Rude");
+    expect(say("member_removed", { name: "Sam" })).toBe("Sam was removed from your team in X");
+    expect(say("debate_restarted", { side: "affirmative", turn: 1 })).toBe(
+      "A moderator restarted X from round 1",
+    );
+    expect(say("debate_rolled_back", { side: "negative", turn: 4 })).toBe(
+      "A moderator took X back to the negative's second point",
+    );
   });
 
   test("a kind this version doesn't know still reads as a sentence", () => {

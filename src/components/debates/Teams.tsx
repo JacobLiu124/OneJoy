@@ -2,6 +2,7 @@ import { withdrawRequestAction } from "@/app/(app)/debates/actions";
 import { ActionButton } from "@/components/ActionButton";
 import { Avatar } from "@/components/Avatar";
 import { AnswerButtons } from "@/components/debates/AnswerButtons";
+import { DebateMenu } from "@/components/debates/DebateMenu";
 import { SideTag } from "@/components/debates/SideTag";
 import { InviteForm, JoinForm } from "@/components/debates/TeamForms";
 import type { Debate, DebateRequest, Person } from "@/lib/debate-queries";
@@ -13,6 +14,8 @@ type Props = {
   requests: DebateRequest[];
   viewerId: string;
   canAct: boolean;
+  /** Not the demo account. Someone on probation can still report. */
+  canReport: boolean;
 };
 
 /** Who's on each side. Before the start, it's also where people are asked in and answered. */
@@ -29,7 +32,7 @@ export function Teams(props: Props) {
   );
 }
 
-function Team({ debate, people, requests, viewerId, canAct, side }: Props & { side: Side }) {
+function Team({ debate, people, requests, viewerId, canAct, canReport, side }: Props & { side: Side }) {
   const team = people.filter((p) => p.side === side);
   const upcoming = debate.phase === "upcoming";
   const open = debate.team_size - team.length;
@@ -38,6 +41,7 @@ function Team({ debate, people, requests, viewerId, canAct, side }: Props & { si
   const isOwner = debate.owner_id === viewerId;
   const hasCaptain = team.some((p) => p.role === "captain");
   const iCaptain = debate.my_side === side && debate.my_role === "captain";
+  const isIn = !!debate.my_side || debate.i_left || debate.i_can_moderate;
   const mayInvite = canAct && upcoming && (isOwner || iCaptain) && asked.length < open;
   const mayJoin =
     canAct &&
@@ -68,6 +72,18 @@ function Team({ debate, people, requests, viewerId, canAct, side }: Props & { si
                 <span>{p.display_name}</span>
                 {p.role === "captain" && <span className="text-muted"> captain</span>}
               </span>
+              {p.user_id !== viewerId && (
+                <DebateMenu
+                  debateId={debate.id}
+                  kind="person"
+                  target={p.user_id}
+                  name={p.display_name}
+                  canReport={canReport && isIn}
+                  remove={
+                    canAct && iCaptain && debate.phase !== "closed" ? { alone: team.length === 2 } : undefined
+                  }
+                />
+              )}
             </li>
           ))}
         </ul>

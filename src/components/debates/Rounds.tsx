@@ -19,11 +19,13 @@ export function Half({
   side,
   by,
   id,
+  menu,
   children,
 }: {
   side: Side;
   by?: ReactNode;
   id?: string;
+  menu?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -31,22 +33,38 @@ export function Half({
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <SideTag side={side} />
         {by && <span className="text-muted min-w-0 text-sm wrap-anywhere">{by}</span>}
+        {menu && <span className="-mr-3 ml-auto">{menu}</span>}
       </header>
       {children}
     </article>
   );
 }
 
-export function PointHalf({ point, children }: { point: Point; children?: ReactNode }) {
+export function PointHalf({
+  point,
+  menu,
+  children,
+}: {
+  point: Point;
+  menu?: ReactNode;
+  children?: ReactNode;
+}) {
   const approved = point.approved_name ? `, approved by ${point.approved_name}` : "";
   return (
     <Half
       side={point.side}
       by={`${point.author_name}${approved}`}
       id={point.turn_no === CLOSING_TURN ? undefined : `turn-${point.turn_no}`}
+      menu={menu}
     >
-      <PointText text={point.body} />
-      {children}
+      {point.is_taken_down ? (
+        <Waiting title="This point was taken down by a moderator." />
+      ) : (
+        <>
+          <PointText text={point.body} />
+          {children}
+        </>
+      )}
     </Half>
   );
 }
@@ -75,6 +93,8 @@ export function Round({
   viewerId,
   canComment,
   canDelete,
+  canModerate,
+  menu,
   folded,
 }: {
   round: number;
@@ -84,6 +104,8 @@ export function Round({
   viewerId: string;
   canComment: boolean;
   canDelete: boolean;
+  canModerate: boolean;
+  menu: (point: Point) => ReactNode;
   /** On a closed debate each round folds away, the first one open. */
   folded?: boolean;
 }) {
@@ -93,13 +115,14 @@ export function Round({
     );
     if (!point) return <Half side={side}>{waiting(side)}</Half>;
     return (
-      <PointHalf key={side} point={point}>
+      <PointHalf key={side} point={point} menu={menu(point)}>
         <Comments
           point={point}
           comments={comments.filter((c) => c.point_id === point.id)}
           viewerId={viewerId}
           canComment={canComment}
           canDelete={canDelete}
+          canModerate={canModerate}
         />
       </PointHalf>
     );

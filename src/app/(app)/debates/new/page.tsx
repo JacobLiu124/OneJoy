@@ -4,7 +4,7 @@ import { BackLink } from "@/components/BackLink";
 import { DebateForm } from "@/components/debates/DebateForm";
 import { Skeleton } from "@/components/ui";
 import { addDays, localToday } from "@/lib/dates";
-import { debatesEnabled } from "@/lib/debate-queries";
+import { debatesEnabled, getPenalty } from "@/lib/debate-queries";
 import { utcToZoned } from "@/lib/debates";
 import { requireViewer } from "@/lib/queries";
 
@@ -29,7 +29,7 @@ export default function NewDebatePage() {
 async function NewDebate() {
   const viewer = await requireViewer();
   if (!(await debatesEnabled())) notFound();
-  if (viewer.profile.is_demo) redirect("/debates");
+  if (viewer.profile.is_demo || (await getPenalty())) redirect("/debates");
   const timeZone = viewer.profile.timezone;
   const now = new Date().getTime();
   return (

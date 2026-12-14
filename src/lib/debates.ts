@@ -56,6 +56,8 @@ export function outcomeText(outcome: string): string {
       return "Nobody took the other side.";
     case "no_winner":
       return "Both teams left. No winner is chosen.";
+    case "stopped":
+      return "The debate did not finish.";
     default:
       return "Both sides finished. No winner is chosen.";
   }
@@ -126,7 +128,7 @@ export function leadOf(body: string): string | null {
   return `${body.trim().split(/\s+/).slice(0, LEAD_WORDS).join(" ")}…`;
 }
 
-export type UpdateData = { side?: Side; turn?: number; name?: string; outcome?: string };
+export type UpdateData = { side?: Side; turn?: number; name?: string; outcome?: string; reason?: string };
 
 const NTH = ["", "first", "second", "third"];
 
@@ -157,6 +159,19 @@ export function updateText(kind: string, data: UpdateData): { before: string; af
       return { before: `${name} said no thanks to `, after: "" };
     case "call_out_withdrawn":
       return { before: "Your invitation to ", after: " was taken back" };
+    case "removed":
+      return { before: "Your team voted to remove you from ", after: `. Reason: ${data.reason ?? ""}` };
+    case "member_removed":
+      return { before: `${name} was removed from your team in `, after: "" };
+    case "debate_restarted":
+      return { before: "A moderator restarted ", after: " from round 1" };
+    case "debate_rolled_back":
+      return {
+        before: "A moderator took ",
+        after: ` back to the ${data.side ?? "affirmative"}'s ${NTH[roundOf(data.turn ?? 1)]} point`,
+      };
+    case "debate_taken_down": // it comes without the debate's name
+      return { before: "A moderator took down ", after: " you were in" };
     default:
       return { before: "There's news in ", after: "" };
   }
