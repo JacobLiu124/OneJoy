@@ -38,9 +38,10 @@ export default function Terms() {
         <p>
           What you write stays yours. By posting it, you let OneJoy store it and show it to the people
           it&apos;s meant for: your group, or everyone signed in if you post to a public group or the global
-          thread. That permission ends when you delete the post. If you delete your account, posts and
-          comments you leave up stay under the name &ldquo;Former user&rdquo;. A copy of a reported post or
-          comment is kept with the report so moderation can be reviewed.
+          thread. That permission ends when you delete the post. If you delete your account, posts, comments
+          and debate points you leave up stay under the name &ldquo;Former user&rdquo;. A copy of a reported
+          post or comment, or of anything reported in a debate, is kept with the report so moderation can be
+          reviewed.
         </p>
         <p>Please don&apos;t post anything that:</p>
         <ul className="list-disc space-y-1 pl-6">
@@ -55,11 +56,27 @@ export default function Terms() {
         </ul>
       </Section>
 
+      <Section title="Debates">
+        <ul className="list-disc space-y-1 pl-6">
+          <li>Once your team sends a point, it can&apos;t be edited or deleted.</li>
+          <li>You can argue for a side you don&apos;t hold yourself. Argue with the case, not the person.</li>
+          <li>A team can vote to remove one of its members.</li>
+          <li>
+            Site admins can restart a debate, take it back to an earlier point, close it, or take down all or
+            part of it.
+          </li>
+          <li>
+            Ruining debates on purpose can mean 30 days&apos; probation or a ban. Either way you leave the
+            debates you&apos;re in and can only read.
+          </li>
+        </ul>
+      </Section>
+
       <Section title="Moderation">
         <p>
-          You can report a post or comment, and block people you don&apos;t want to hear from. Group owners
-          and moderators, and we, may remove content or limit, suspend or close accounts that break these
-          terms. We try to be fair, but we can&apos;t promise to catch everything.
+          You can report a post, a comment or anything in a debate, and block people you don&apos;t want to
+          hear from. Group owners and moderators, and we, may remove content or limit, suspend or close
+          accounts that break these terms. We try to be fair, but we can&apos;t promise to catch everything.
         </p>
       </Section>
 
@@ -88,8 +105,8 @@ export default function Terms() {
       <Section title="Leaving">
         <p>
           You can stop using OneJoy at any time and delete your account in Settings. That removes your profile
-          and check-ins. Your posts and comments stay up as &ldquo;Former user&rdquo;, as the privacy note
-          explains.
+          and check-ins. Your posts, comments and debate points stay up as &ldquo;Former user&rdquo;, as the
+          privacy note explains.
         </p>
       </Section>
 
