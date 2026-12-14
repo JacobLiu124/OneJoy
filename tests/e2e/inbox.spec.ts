@@ -103,6 +103,8 @@ test("your turn shows until the point is sent", async () => {
   await nell.goto("/today");
   await icon("Inbox, 1 new").click();
   await expect(inbox().getByText(/^11h (29|30)m left$/)).toBeVisible();
+  // Underlined without hovering, so it's clear it can be clicked.
+  await expect(inbox().getByRole("link", { name: /Turn/ })).toHaveCSS("text-decoration-line", "underline");
   await inbox().getByRole("link", { name: "Write your answer" }).click();
   await expect(nell).toHaveURL(new RegExp(`/debates/${id}$`));
   await nell.getByRole("textbox", { name: "Your team's answer" }).fill("First.");
@@ -125,6 +127,15 @@ test("news is an update, not a banner, and reading the updates marks them read",
   await icon("Inbox, 1 new").click();
   await expect(inbox().getByText("Your church was approved.")).toBeVisible();
   await expect(inbox().getByText("New", { exact: true })).toHaveCount(1);
+  // The yellow dot has room: its outline isn't cut off by the edge of the list.
+  const room = await inbox()
+    .getByText("New", { exact: true })
+    .evaluate(
+      (el) =>
+        el.parentElement!.getBoundingClientRect().left -
+        el.closest("[role=tabpanel]")!.getBoundingClientRect().left,
+    );
+  expect(room).toBeGreaterThanOrEqual(2);
   await expect(tab("Updates")).toHaveAttribute("aria-selected", "true");
   await nell.keyboard.press("Escape");
   await expect(icon("Inbox, nothing new")).toBeVisible();

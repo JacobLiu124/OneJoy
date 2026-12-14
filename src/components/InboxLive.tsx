@@ -174,7 +174,7 @@ export function InboxPopup({
               id={`${id}-${s.key}`}
               aria-labelledby={`${id}-${s.key}-tab`}
               hidden={section !== s.key}
-              className="@container mt-3 h-[min(26rem,calc(100dvh-13rem))] overflow-y-auto overscroll-contain"
+              className="@container -mx-1 mt-3 h-[min(26rem,calc(100dvh-13rem))] overflow-y-auto overscroll-contain px-1"
             >
               {s.list || <p className="text-muted grid h-full place-items-center text-center">{s.none}</p>}
             </div>

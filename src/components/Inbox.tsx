@@ -11,6 +11,9 @@ import { ago, formatWhen } from "@/lib/format";
 
 // The statement sits inside a longer sentence, so its own full stop goes.
 const inSentence = (statement: string) => statement.replace(/\.$/, "");
+// A soft line under everything that opens a debate, brighter when pointed at.
+const LINK =
+  "underline decoration-current/35 decoration-1 underline-offset-4 hover:decoration-sun-500 hover:decoration-2";
 // These can be about a debate this person can no longer open.
 const NO_LINK = new Set(["debate_cancelled", "call_out_withdrawn"]);
 
@@ -72,7 +75,7 @@ function TaskItem({
 }) {
   const href = `/debates/${t.debate_id}`;
   const debate = (
-    <Link href={href} className="decoration-sun-500 underline-offset-4 hover:underline">
+    <Link href={href} className={LINK}>
       “{inSentence(t.statement)}”
     </Link>
   );
@@ -147,10 +150,7 @@ function UpdateItem({ update: u, timeZone, now }: { update: Update; timeZone: st
             <>
               {before}
               {u.debate_id && !NO_LINK.has(u.kind) ? (
-                <Link
-                  href={`/debates/${u.debate_id}`}
-                  className="decoration-sun-500 font-semibold underline-offset-4 hover:underline"
-                >
+                <Link href={`/debates/${u.debate_id}`} className={`${LINK} font-semibold`}>
                   {statement}
                 </Link>
               ) : (
