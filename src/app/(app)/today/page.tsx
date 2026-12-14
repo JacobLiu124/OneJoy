@@ -1,8 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Inbox, markingFor } from "@/components/Inbox";
-import { InboxIcon } from "@/components/InboxLive";
+import { Inbox } from "@/components/Inbox";
 import { PostCard, PostList } from "@/components/PostCard";
 import { HeadingMark } from "@/components/HeadingMark";
 import { ReadToday } from "@/components/ReadToday";
@@ -103,9 +102,7 @@ async function Today() {
       <section className="min-w-0">
         <div className="flex items-center justify-between gap-4">
           <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
-          {debates && (
-            <InboxIcon inbox={{ unread: inbox.unread, at: inbox.readAt }} marking={markingFor(inbox)} />
-          )}
+          {debates && <Inbox inbox={inbox} timeZone={tz} readOnly={readOnly} />}
         </div>
         <h1 className="font-display mt-3 mb-4 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
           {todaysCheckIn ? <HeadingMark key={heading} text={heading} day={today} /> : heading}
@@ -130,8 +127,6 @@ async function Today() {
           sharedGlobalToday={Boolean(sharedGlobal.data)}
         />
       </section>
-
-      {debates && <Inbox inbox={inbox} timeZone={tz} readOnly={readOnly} />}
 
       <section
         aria-label="Your week"

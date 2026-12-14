@@ -13,7 +13,7 @@ test("with debates off, nothing about the app has changed", async ({ browser }) 
   await expect(page.locator("aside").getByRole("navigation").getByRole("link")).toHaveCount(5);
   await expect(page.getByRole("link", { name: "Debates" })).toHaveCount(0);
   await expect(page.getByText("Inbox")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^Inbox/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Inbox/ })).toHaveCount(0);
 
   await page.setViewportSize({ width: 375, height: 812 });
   const bar = page.getByRole("navigation", { name: "Main" }).locator("visible=true").last();

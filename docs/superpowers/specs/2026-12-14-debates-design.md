@@ -215,14 +215,15 @@ are everywhere else. Someone you blocked can't ask to join a side you captain.
 
 ### The Inbox
 
-- It lives on the Today page, with a count of unread items there and on the Today tab.
+- It's a popup opened from an icon on the Today page, so it doesn't crowd the page (Jacob, after trying it
+  built in). The count of unread items shows on the icon and the Today tab. Two sections swap at the top:
+  Needs you and Updates.
 - **An inbox icon sits at the top right of Today** (Jacob, after seeing the mockups). When something is
   waiting it lights up yellow with the count, a letter drops into the tray, and it glows three times, then
-  stays lit **(call)**. With nothing waiting it's a quiet outline. Tapping it goes to the Inbox on the page
-  **(call)**. It doesn't move for people whose device asks for less motion.
-- **Needs you** comes first: your side's turn, a draft to approve, a call-out or invite, a request to join,
+  stays lit **(call)**. With nothing waiting it's a quiet outline. It doesn't move for people whose device asks for less motion.
+- **Needs you** opens first, unless there's only news **(call)**: your side's turn, a draft to approve, a call-out or invite, a request to join,
   a removal vote. An item leaves once it's done or no longer applies, including when a teammate did it.
-- **Updates** come below: a debate started, a new point, a result, a rollback, a decision on your request.
+- **Updates**, marked read once looked at: a debate started, a new point, a result, a rollback, a decision on your request.
 - Today's information notices (such as a denomination review result) move into Updates. Moderator warnings
   stay as the red banner people must acknowledge **(call)**.
 - Read updates are deleted after 30 days **(call)**.
