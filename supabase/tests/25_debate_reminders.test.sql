@@ -1,5 +1,5 @@
 begin;
-select plan(58);
+select plan(65);
 
 select tests.create_user(n || '@test.local', n, case when n = 'own' then 'Pacific/Auckland' else 'UTC' end)
 from unnest(array['own','ted','cap','bob','rea','adm']) n;
@@ -162,18 +162,42 @@ select public.claim_debate_reminders();
 select public.finish_debate_reminder((select id from took where display_name = 'ted'), 'refused');
 select is(tests.due('F1.'), 'own sent,ted failed', 'the third fault is the last');
 
+-- ---------- the timer ----------
+create function tests.calls() returns int language sql security definer as $$ select count(*)::int from net.http_request_queue $$;
+delete from vault.secrets where name = 'project_url';
+select tests.fresh('T1.');
+delete from net.http_request_queue;
+select public.debate_reminders_tick();
+select is((select count(*)::int from public.debate_reminders) + tests.calls(), 0, 'nothing at all until it is set up');
+select vault.create_secret('http://example.invalid/', 'project_url');
+select public.debate_reminders_tick();
+select is((select url from net.http_request_queue), 'http://example.invalid/functions/v1/debate-reminders', 'then the sender is called');
+delete from net.http_request_queue;
+select public.claim_debate_reminders();
+select public.debate_reminders_tick();
+select is(tests.calls(), 0, 'not while they are on their way');
+select public.finish_debate_reminder(id) from public.debate_reminders;
+update public.debate_reminders set claimed_at = now() - interval '1 hour';
+select public.debate_reminders_tick();
+select is(tests.calls(), 0, 'or once they have gone');
+select is((select count(*)::int from cron.job where jobname = 'debate-reminders' and schedule = '* * * * *'), 1, 'every minute');
+
 -- ---------- keeping and deleting ----------
-update public.debate_reminders set created_at = now() - interval '31 days' where status = 'failed';
+update public.debate_reminders set created_at = now() - interval '31 days';
 select public.debates_cleanup();
-select is((select string_agg(status, ',') from public.debate_reminders), 'sent', 'gone after 30 days');
+select is((select count(*)::int from public.debate_reminders), 0, 'gone after 30 days');
+select tests.fresh('F3.');
+select tests.due('F3.');
 insert into public.debate_email_opt_outs (user_id) values (tests.uid('own'));
 delete from auth.users where id = tests.uid('own');
-select is((select count(*)::int from public.debate_reminders) + (select count(*)::int from public.debate_email_opt_outs), 0, 'or with the account');
+select is((select count(*)::int from public.debate_reminders where user_id is distinct from tests.uid('ted'))
+          + (select count(*)::int from public.debate_email_opt_outs), 0, 'or with the account');
 
 -- ---------- who can do what ----------
 select ok(not has_function_privilege(r, f, 'execute'), r || ' cannot run ' || f)
 from unnest(array['anon', 'authenticated']) r,
-     unnest(array['public.queue_debate_reminders()', 'public.claim_debate_reminders()', 'public.finish_debate_reminder(uuid,text)']) f;
+     unnest(array['public.queue_debate_reminders()', 'public.claim_debate_reminders()', 'public.finish_debate_reminder(uuid,text)',
+                  'public.debate_reminders_tick()']) f;
 select ok(not has_table_privilege(r, t, 'select,insert,update,delete'), r || ' cannot touch ' || t)
 from unnest(array['anon', 'authenticated']) r,
      unnest(array['public.debate_reminders', 'public.debate_email_opt_outs', 'public.debate_reminders_due']) t;

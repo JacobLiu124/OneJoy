@@ -69,19 +69,21 @@ begin
                     where x.debate_id = r.debate_id and x.user_id = r.user_id and x.deadline = r.deadline);
 end $$;
 
+-- Gmail allows 500 emails a day. The rest are for sign-ups and password resets.
+create function public.debate_reminder_room() returns int
+language sql stable security definer set search_path = public as $$
+  select greatest(0, 300 - count(*))::int from public.debate_reminders
+  where status = 'sent' and sent_at > now() - interval '24 hours'
+$$;
+
 -- ---------- for the sender ----------
 create function public.claim_debate_reminders() returns table (
   id uuid, email text, display_name text, timezone text, debate_id uuid, statement text, is_hidden boolean,
   side text, is_closing boolean, deadline timestamptz)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare room int;
 begin
   perform public.queue_debate_reminders();
-  -- Gmail allows 500 emails a day. The rest are for sign-ups and password resets.
-  select 300 - count(*) into room from public.debate_reminders
-  where status = 'sent' and sent_at > now() - interval '24 hours';
-
   return query
   with took as (
     update public.debate_reminders r set claimed_at = now(), attempts = r.attempts + 1
@@ -92,7 +94,7 @@ begin
       where w.status = 'waiting' and w.attempts < 3
         and (w.claimed_at is null or w.claimed_at < now() - interval '5 minutes')
       order by w.deadline, w.created_at, w.id
-      limit greatest(0, least(10, room))
+      limit least(10, public.debate_reminder_room())
       for update of w skip locked)
     returning r.*)
   select t.id, u.email::text, p.display_name, p.timezone, t.debate_id, d.statement, d.is_hidden, t.side,
@@ -112,6 +114,27 @@ language sql security definer set search_path = public as $$
       error = left(regexp_replace(finish_debate_reminder.error, '[^\s<>]+@[^\s<>]+', '[address]', 'g'), 200)
   where r.id = finish_debate_reminder.id and r.status <> 'sent'
 $$;
+
+-- ---------- the timer ----------
+create extension if not exists pg_net with schema extensions;
+
+-- Its own job, so a fault in sending email can never stop a debate moving on. Does nothing until the project's
+-- address is in Vault, which is the last step in docs/launch/debates-switch.md.
+create function public.debate_reminders_tick() returns void
+language plpgsql security definer set search_path = public as $$
+declare project text := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url');
+begin
+  if project is null then return; end if;
+  perform public.queue_debate_reminders();
+  if public.debate_reminder_room() > 0 and exists (
+    select 1 from public.debate_reminders
+    where status = 'waiting' and attempts < 3 and (claimed_at is null or claimed_at < now() - interval '5 minutes')
+  ) then
+    perform net.http_post(url := rtrim(project, '/') || '/functions/v1/debate-reminders', timeout_milliseconds := 150000);
+  end if;
+end $$;
+
+select cron.schedule('debate-reminders', '* * * * *', 'select public.debate_reminders_tick()');
 
 -- ---------- the setting ----------
 create function public.my_debate_emails() returns boolean
@@ -144,8 +167,11 @@ begin
 end $$;
 
 revoke execute on function
-  public.queue_debate_reminders(), public.claim_debate_reminders(), public.finish_debate_reminder(uuid, text),
+  public.queue_debate_reminders(), public.debate_reminder_room(), public.claim_debate_reminders(),
+  public.finish_debate_reminder(uuid, text), public.debate_reminders_tick(),
   public.my_debate_emails(), public.set_debate_emails(boolean)
 from public, anon, authenticated;
-grant execute on function public.claim_debate_reminders(), public.finish_debate_reminder(uuid, text) to service_role;
+grant execute on function
+  public.claim_debate_reminders(), public.finish_debate_reminder(uuid, text), public.debate_reminders_tick()
+to service_role;
 grant execute on function public.my_debate_emails(), public.set_debate_emails(boolean) to authenticated;
