@@ -46,6 +46,35 @@ test("reading comfort: collapse the sidebar and enlarge text, and both stay afte
   await expect(html).not.toHaveAttribute("data-text", /./);
 });
 
+test("the week on Today is just the seven boxes and the current streak, on one line", async ({ browser }) => {
+  const page = await signUp(browser, "Wk");
+  const week = page.getByRole("region", { name: "Your week" });
+  await expect(week.getByRole("listitem")).toHaveCount(7);
+  await expect(week.getByText("Current streak: 0 weeks")).toBeAttached();
+  await expect(week).not.toContainText(/best streak|goal|missed\./i);
+
+  for (const size of ["100", "150"]) {
+    await page.evaluate((s) => localStorage.setItem("text-size", s), size);
+    for (const width of [320, 375, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.reload();
+      const at = `${width}px at ${size}%`;
+      const boxes = week.getByRole("listitem").locator("span:first-child");
+      await expect(boxes, at).toHaveCount(7);
+      const first = (await boxes.first().boundingBox())!;
+      const last = (await boxes.last().boundingBox())!;
+      const streak = (await week.getByTestId("streak").boundingBox())!;
+      const card = (await week.boundingBox())!;
+      const middle = (b: { y: number; height: number }) => b.y + b.height / 2;
+      expect(Math.abs(middle(first) - middle(last)), at).toBeLessThan(1);
+      expect(Math.abs(middle(streak) - middle(last)), at).toBeLessThan(2);
+      expect(streak.x, at).toBeGreaterThan(last.x + last.width);
+      expect(streak.x + streak.width, at).toBeLessThan(card.x + card.width);
+      expect(first.width, at).toBeGreaterThanOrEqual(14);
+    }
+  }
+});
+
 // Content that spills out of its own box: a stat card, a toggle, a bottom-bar label.
 async function spills(page: Page, skipSidebar: boolean): Promise<string[]> {
   return page.evaluate((skipSidebar) => {

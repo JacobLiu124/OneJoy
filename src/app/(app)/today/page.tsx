@@ -5,7 +5,7 @@ import { Inbox } from "@/components/Inbox";
 import { PostCard, PostList } from "@/components/PostCard";
 import { HeadingMark } from "@/components/HeadingMark";
 import { ReadToday } from "@/components/ReadToday";
-import { StreakStats, WeekTicks } from "@/components/TodayMargin";
+import { Week } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { addDays, localToday, weekStart } from "@/lib/dates";
 import { debatesEnabled, getInbox } from "@/lib/debate-queries";
@@ -128,13 +128,7 @@ async function Today() {
         />
       </section>
 
-      <section
-        aria-label="Your week"
-        className="border-line bg-surface-2 grid gap-5 rounded-2xl border p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:items-center"
-      >
-        <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
-        <StreakStats streak={streak} />
-      </section>
+      <Week read={week} todayIndex={todayIndex} streak={streak.current} />
 
       <section className="min-w-0">
         <SectionTitle
