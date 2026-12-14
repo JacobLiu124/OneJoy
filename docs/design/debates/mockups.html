@@ -1370,11 +1370,7 @@
         },
       };
       const words = (t) =>
-        t
-          .replace(/<[^>]+>/g, "")
-          .replace(/&\w+;/g, "'")
-          .trim()
-          .split(/\s+/).length;
+        new DOMParser().parseFromString(t, "text/html").body.textContent.trim().split(/\s+/).length;
       for (const p of Object.values(P)) p.words = words([...p.text, ...p.more].join(" "));
       const para = (a) => a.map((t) => `<p>${t}</p>`).join("");
       function point(s, k) {
