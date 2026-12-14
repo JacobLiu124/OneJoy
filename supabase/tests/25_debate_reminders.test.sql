@@ -1,5 +1,5 @@
 begin;
-select plan(69);
+select plan(71);
 
 select tests.create_user(n || '@test.local', n, case when n = 'own' then 'Pacific/Auckland' else 'UTC' end)
 from unnest(array['own','ted','cap','bob','rea','adm']) n;
@@ -7,6 +7,8 @@ update public.profiles set is_site_admin = (id = tests.uid('adm'));
 update public.app_switches set is_on = true where name = 'debates';
 delete from public.debates;
 delete from public.debate_testers;
+select vault.create_secret('http://example.invalid', 'project_url')
+where not exists (select 1 from vault.secrets where name = 'project_url');
 create function tests.left(s text, wait interval) returns void language sql security definer set search_path = public as $$
   update public.debates set deadline = now() + wait where statement = s $$;
 -- Queues, then says who has a reminder for this debate and how each one stands.
@@ -111,8 +113,10 @@ select is((select count(*)::int from public.claim_debate_reminders()), 0, 'nobod
 update public.debate_reminders set claimed_at = now() - interval '6 minutes';
 select is((select count(*)::int from public.claim_debate_reminders()), 2, 'until 5 minutes go by without an answer');
 update public.debate_reminders set claimed_at = now() - interval '6 minutes';
-select is((select count(*)::int from public.claim_debate_reminders()), 2, 'a third time');
-update public.debate_reminders set claimed_at = now() - interval '6 minutes';
+select is((select count(*)::int from public.claim_debate_reminders()), 0, 'the last try waits longer, so there is time to fix what broke');
+update public.debate_reminders set claimed_at = now() - interval '61 minutes';
+select is((select count(*)::int from public.claim_debate_reminders()), 2, 'a third time, after an hour');
+update public.debate_reminders set claimed_at = now() - interval '61 minutes';
 select is((select count(*)::int from public.claim_debate_reminders()), 0, 'and no more');
 
 select tests.fresh('C2.');
@@ -157,7 +161,7 @@ select is((select error from public.debate_reminders where status = 'waiting'), 
 select ok((select sent_at from public.debate_reminders where status = 'sent') is not null, 'when it went is kept');
 update public.debate_reminders set claimed_at = now() - interval '6 minutes';
 select public.claim_debate_reminders();
-update public.debate_reminders set claimed_at = now() - interval '6 minutes' where status = 'waiting';
+update public.debate_reminders set claimed_at = now() - interval '61 minutes' where status = 'waiting';
 select public.claim_debate_reminders();
 select public.finish_debate_reminder((select id from took where display_name = 'ted'), 'refused');
 select is(tests.due('F1.'), 'own sent,ted failed', 'the third fault is the last');
@@ -169,6 +173,7 @@ select tests.fresh('T1.');
 delete from net.http_request_queue;
 select public.debate_reminders_tick();
 select is((select count(*)::int from public.debate_reminders) + tests.calls(), 0, 'nothing at all until it is set up');
+select is((select count(*)::int from public.claim_debate_reminders()), 0, 'even if someone calls the sender themselves');
 select vault.create_secret('http://example.invalid/', 'project_url');
 select public.debate_reminders_tick();
 select is((select url from net.http_request_queue), 'http://example.invalid/functions/v1/debate-reminders', 'then the sender is called');

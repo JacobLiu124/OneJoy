@@ -1741,6 +1741,9 @@ isOneToOne: false
 "can_read_post":
 { Args: { "pid": string,"uid": string }; Returns: boolean
                            },
+"can_try_reminder":
+{ Args: { "attempts": number,"claimed_at": string }; Returns: boolean
+                           },
 "cancel_debate":
 { Args: { "id": string }; Returns: undefined
                            },

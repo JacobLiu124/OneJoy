@@ -80,7 +80,8 @@ select status, attempts, error, created_at from public.debate_reminders order by
 ```
 
 - **No rows:** that account isn't on the test list, has emails turned off, or it's the other side's turn.
-- **An error about a username or password:** check the two secrets in step 3.
+- **An error about a username or password:** check the two secrets above. Each email is tried three times,
+  the last an hour later. To try again sooner, run the SQL that moves the deadline again: that makes a new reminder.
 - **`waiting` with no error:** look at **Edge Functions** → `debate-reminders` → **Logs**.
 
 Once debates are on, the Moderation page tells site admins if emails stop going out.

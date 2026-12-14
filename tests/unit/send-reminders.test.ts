@@ -34,6 +34,18 @@ describe("sending a batch", () => {
     expect(result).toEqual({ sent: 0, failed: 3 });
   });
 
+  test("a report is tried again, so nobody gets the email twice", async () => {
+    let tries = 0;
+    await sendAll(
+      due.slice(0, 1),
+      async () => {},
+      async () => {
+        if (++tries < 3) throw new Error("database away");
+      },
+    );
+    expect(tries).toBe(3);
+  });
+
   test("a report that doesn't get through doesn't stop the others either", async () => {
     const sent: string[] = [];
     const result = await sendAll(

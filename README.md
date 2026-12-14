@@ -57,6 +57,7 @@ Needs Node 22+ and Docker Desktop (running).
 
 ```bash
 npm install
+cp supabase/functions/.env.example supabase/functions/.env   # reminder emails go to the local test inbox
 npx supabase start             # local Postgres + Auth in Docker; prints URL and keys
 cp .env.example .env.local     # fill in the values printed above (+ DEMO_EMAIL / DEMO_PASSWORD)
 npm run db:reset               # applies migrations

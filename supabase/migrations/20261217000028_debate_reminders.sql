@@ -76,6 +76,13 @@ language sql stable security definer set search_path = public as $$
   where status = 'sent' and sent_at > now() - interval '24 hours'
 $$;
 
+-- Three tries. The last waits an hour, so there's time to fix a broken Gmail password.
+create function public.can_try_reminder(attempts int, claimed_at timestamptz) returns boolean
+language sql stable set search_path = public as $$
+  select attempts < 3 and (claimed_at is null
+    or claimed_at < now() - case when attempts < 2 then interval '5 minutes' else interval '1 hour' end)
+$$;
+
 -- ---------- for the sender ----------
 create function public.claim_debate_reminders() returns table (
   id uuid, email text, display_name text, timezone text, debate_id uuid, statement text, is_hidden boolean,
@@ -83,6 +90,8 @@ create function public.claim_debate_reminders() returns table (
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 begin
+  -- Anyone can call the sender's address, so the off switch has to work here too.
+  if not exists (select 1 from vault.secrets s where s.name = 'project_url') then return; end if;
   perform public.queue_debate_reminders();
   return query
   with took as (
@@ -91,8 +100,7 @@ begin
       select w.id from public.debate_reminders w
       join public.debate_reminders_due x
         on x.debate_id = w.debate_id and x.user_id = w.user_id and x.deadline = w.deadline
-      where w.status = 'waiting' and w.attempts < 3
-        and (w.claimed_at is null or w.claimed_at < now() - interval '5 minutes')
+      where w.status = 'waiting' and public.can_try_reminder(w.attempts, w.claimed_at)
       order by w.deadline, w.created_at, w.id
       limit least(10, public.debate_reminder_room())
       for update of w skip locked)
@@ -128,7 +136,7 @@ begin
   perform public.queue_debate_reminders();
   if public.debate_reminder_room() > 0 and exists (
     select 1 from public.debate_reminders
-    where status = 'waiting' and attempts < 3 and (claimed_at is null or claimed_at < now() - interval '5 minutes')
+    where status = 'waiting' and public.can_try_reminder(attempts, claimed_at)
   ) then
     perform net.http_post(url := rtrim(project, '/') || '/functions/v1/debate-reminders', timeout_milliseconds := 150000);
   end if;
@@ -180,7 +188,7 @@ begin
 end $$;
 
 revoke execute on function
-  public.queue_debate_reminders(), public.debate_reminder_room(), public.claim_debate_reminders(),
+  public.queue_debate_reminders(), public.debate_reminder_room(), public.can_try_reminder(int, timestamptz), public.claim_debate_reminders(),
   public.finish_debate_reminder(uuid, text), public.debate_reminders_tick(),
   public.my_debate_emails(), public.set_debate_emails(boolean), public.reminder_health()
 from public, anon, authenticated;

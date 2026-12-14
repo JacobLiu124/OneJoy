@@ -18,10 +18,15 @@ export async function sendAll<R extends { id: string }>(
       error = words(fault);
       count.failed++;
     }
-    try {
-      await finish(reminder.id, error);
-    } catch (fault) {
-      console.error(`couldn't record reminder ${reminder.id}: ${words(fault)}`);
+    // A sent one that isn't recorded goes out again, so this is worth more than one try.
+    for (let tries = 1; tries <= 3; tries++) {
+      try {
+        await finish(reminder.id, error);
+        break;
+      } catch (fault) {
+        if (tries === 3) console.error(`couldn't record reminder ${reminder.id}: ${words(fault)}`);
+        else await new Promise((done) => setTimeout(done, 500));
+      }
     }
   }
   return count;

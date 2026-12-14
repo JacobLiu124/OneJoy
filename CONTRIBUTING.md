@@ -25,6 +25,7 @@ Needs Node 22+ (see `.nvmrc`) and Docker Desktop.
 
 ```bash
 npm install
+cp supabase/functions/.env.example supabase/functions/.env   # reminder emails go to the local test inbox
 npx supabase start             # local Postgres + Auth in Docker
 cp .env.example .env.local     # fill in the values printed by the command above
 npm run db:reset               # apply migrations
