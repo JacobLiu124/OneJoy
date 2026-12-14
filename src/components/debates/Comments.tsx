@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle } from "lucide-react";
+import { ChevronDown, MessageCircle } from "lucide-react";
 import { type FormEvent, useActionState, useEffect, useId, useState, useTransition } from "react";
 import { addDebateCommentAction, deleteDebateCommentAction } from "@/app/(app)/debates/actions";
 import { ActionButton } from "@/components/ActionButton";
@@ -8,7 +8,7 @@ import { AuthorName } from "@/components/Author";
 import { Avatar } from "@/components/Avatar";
 import { Button, FormError, Textarea } from "@/components/ui";
 import type { ActionResult } from "@/lib/actions";
-import type { DebateComment } from "@/lib/debate-queries";
+import type { DebateComment, Point } from "@/lib/debate-queries";
 import { LIMITS } from "@/lib/debates";
 import { keepUnsent, readUnsent } from "@/lib/unsent";
 import { countWords } from "@/lib/words";
@@ -22,24 +22,19 @@ async function post(before: ActionResult, data: FormData): Promise<ActionResult>
   }
 }
 
-function CommentBox({ debateId, round, viewerId }: { debateId: string; round: number; viewerId: string }) {
+function CommentBox({ point, viewerId }: { point: Point; viewerId: string }) {
   const id = useId();
   const [body, setBody] = useState("");
   const [state, action, pending] = useActionState(post, undefined);
   const [, start] = useTransition();
-  const [moved, setMoved] = useState(false);
   const words = countWords(body);
-  const kept = `comment:${viewerId}:${debateId}`;
-  // Each round has its own box, so words typed as a round ended move on to the next one.
+  const kept = `comment:${viewerId}:${point.id}`;
   useEffect(() => {
     const unsent = readUnsent(kept);
     if (!unsent) return;
-    const frame = requestAnimationFrame(() => {
-      setBody((now) => now || unsent.text);
-      setMoved(unsent.at !== round);
-    });
+    const frame = requestAnimationFrame(() => setBody((now) => now || unsent.text));
     return () => cancelAnimationFrame(frame);
-  }, [kept, round]);
+  }, [kept]);
   useEffect(() => {
     if (state?.ok) keepUnsent(kept, null);
   }, [state, kept]);
@@ -50,10 +45,9 @@ function CommentBox({ debateId, round, viewerId }: { debateId: string; round: nu
   }
   return (
     <form onSubmit={submit} className="grid gap-2.5 py-2">
-      <input type="hidden" name="debateId" value={debateId} />
-      <input type="hidden" name="round" value={round} />
-      <label htmlFor={id} className="font-semibold">
-        Your comment on round {round}
+      <input type="hidden" name="pointId" value={point.id} />
+      <label htmlFor={id} className="text-[0.9375rem] font-semibold">
+        Your comment on the {point.side}&apos;s point
       </label>
       <Textarea
         id={id}
@@ -61,16 +55,11 @@ function CommentBox({ debateId, round, viewerId }: { debateId: string; round: nu
         value={body}
         onChange={(e) => {
           setBody(e.target.value);
-          keepUnsent(kept, e.target.value.trim() ? { text: e.target.value, at: round } : null);
+          keepUnsent(kept, e.target.value.trim() ? { text: e.target.value, at: 0 } : null);
         }}
-        placeholder="What stood out to you?"
+        placeholder="What was strong, or what did it miss?"
         aria-describedby={`${id}-hint`}
       />
-      {moved && !state?.error && (
-        <p role="status" className="text-sm">
-          The next round has started. Your comment is still here, so change it if you need to, then post it.
-        </p>
-      )}
       <FormError message={state?.error} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span
@@ -78,7 +67,7 @@ function CommentBox({ debateId, round, viewerId }: { debateId: string; round: nu
           className={`text-sm ${words > LIMITS.comment ? "text-danger font-semibold" : "text-muted"}`}
         >
           {words === 0
-            ? `One comment each round, up to ${LIMITS.comment} words.`
+            ? `One comment on each point, up to ${LIMITS.comment} words.`
             : `${words} of ${LIMITS.comment} words`}
         </span>
         <Button variant="secondary" disabled={pending}>
@@ -89,41 +78,38 @@ function CommentBox({ debateId, round, viewerId }: { debateId: string; round: nu
   );
 }
 
-/** What readers said about a round, and a box for the one comment each reader gets while it's open. */
+/**
+ * What readers said about a point, folded away until someone opens it, and a box for the one comment each
+ * reader gets on it.
+ */
 export function Comments({
-  debateId,
-  round,
+  point,
   comments,
   viewerId,
-  isOpen,
+  canComment,
   canDelete,
 }: {
-  debateId: string;
-  round: number;
+  point: Point;
   comments: DebateComment[];
   viewerId: string;
-  /** Comments are open on this round, and this person is a reader. */
-  isOpen: boolean;
+  /** This person is a reader, and the debate is still going. */
+  canComment: boolean;
   canDelete: boolean;
 }) {
   const mine = comments.find((c) => c.author_id === viewerId);
   const shown = comments.filter((c) => !c.deleted);
-  if (shown.length === 0 && !isOpen) return null;
+  if (shown.length === 0 && (!canComment || mine)) return null;
   return (
-    <details open={isOpen} className="border-line group mt-7 max-w-[68ch] border-t pt-2">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-[0.9375rem] font-semibold hover:underline [&::-webkit-details-marker]:hidden">
-        <MessageCircle size={17} aria-hidden />
+    <details className="group/comments mt-3 max-w-[68ch]">
+      <summary className="text-muted hover:text-ink inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <MessageCircle size={16} aria-hidden />
         {shown.length === 0
-          ? "No comments from readers yet"
-          : `${shown.length} ${shown.length === 1 ? "comment" : "comments"} from readers`}
+          ? "Add a comment"
+          : `${shown.length} ${shown.length === 1 ? "comment" : "comments"}`}
+        <ChevronDown size={16} aria-hidden className="group-open/comments:rotate-180" />
       </summary>
-      {isOpen && !mine && <CommentBox debateId={debateId} round={round} viewerId={viewerId} />}
-      {isOpen && mine && (
-        <p className="text-muted py-2 text-sm">
-          You&apos;ve had your comment for this round.{" "}
-          {round < 3 && "You can comment again once the next round opens."}
-        </p>
-      )}
+      {canComment && !mine && <CommentBox point={point} viewerId={viewerId} />}
+      {canComment && mine && <p className="text-muted py-2 text-sm">You&apos;ve commented on this point.</p>}
       <ul>
         {shown.map((c) => (
           <li key={c.id} className="flex gap-3 py-3 text-[0.9375rem]">

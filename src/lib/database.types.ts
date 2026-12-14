@@ -844,7 +844,7 @@ isOneToOne: false
           Views: {
             "debate_comments_view": {
                   Row: {
-                    "author_id": string | null,"author_name": string | null,"author_username": string | null,"body": string | null,"created_at": string,"debate_id": string,"deleted": boolean | null,"id": string,"round": number | null
+                    "author_id": string | null,"author_name": string | null,"author_username": string | null,"body": string | null,"created_at": string,"debate_id": string,"deleted": boolean | null,"id": string,"point_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -865,6 +865,18 @@ isOneToOne: false
       columns: ["debate_id"]
 isOneToOne: false
       referencedRelation: "debates"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_point_id_fkey"
+      columns: ["point_id"]
+isOneToOne: false
+      referencedRelation: "debate_points"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "debate_comments_point_id_fkey"
+      columns: ["point_id"]
+isOneToOne: false
+      referencedRelation: "debate_points_view"
       referencedColumns: ["id"]
     }
                   ]
@@ -1105,7 +1117,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "add_debate_comment":
-{ Args: { "body": string,"debate_id": string,"round": number }; Returns: undefined
+{ Args: { "body": string,"point_id": string }; Returns: undefined
                            },
 "advance_debate":
 { Args: { "did": string }; Returns: undefined

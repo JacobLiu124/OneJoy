@@ -124,7 +124,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 /** Refusals that mean the page is out of date, so it's redrawn along with the message. */
 const isStale = (error: { message: string }) =>
-  ["draft_locked", "draft_changed", "turn_over", "not_your_turn", "round_over"].includes(error.message);
+  ["draft_locked", "draft_changed", "turn_over", "not_your_turn"].includes(error.message);
 
 async function save(
   sb: Supabase,
@@ -225,8 +225,7 @@ export async function addDebateCommentAction(_: ActionResult, form: FormData): P
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   const sb = await createClient();
   const { error } = await sb.rpc("add_debate_comment", {
-    debate_id: String(form.get("debateId")),
-    round: Number(form.get("round")),
+    point_id: String(form.get("pointId")),
     body: parsed.data,
   });
   return { ok: !error, error: passOn(error) };

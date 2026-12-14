@@ -148,9 +148,6 @@ async function DebateView({ params, searchParams }: Props) {
     return <Waiting title="Next">The {s} team answers after this.</Waiting>;
   };
 
-  // Comments stay open on the last round an affirmative point has opened.
-  const opened = points.filter((p) => p.side === "affirmative" && p.turn_no < CLOSING_TURN);
-  const commentRound = running && opened.length ? roundOf(opened.at(-1)!.turn_no) : null;
   const isReader = canAct && !side && !d.i_left && !d.is_hidden;
   const lastRound = Math.min(3, roundOf(Math.min(turn, 6)));
   const rounds = Array.from({ length: points.length || running ? lastRound : 0 }, (_, i) => i + 1);
@@ -159,13 +156,12 @@ async function DebateView({ params, searchParams }: Props) {
   const roundView = (round: number, folded?: boolean) => (
     <Round
       key={round}
-      debateId={d.id}
       round={round}
       points={points}
       waiting={emptyHalf}
       comments={comments}
       viewerId={viewer.id}
-      commentsOpen={isReader && round === commentRound}
+      canComment={isReader && running}
       canDelete={canAct}
       folded={folded}
     />

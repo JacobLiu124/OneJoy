@@ -154,9 +154,9 @@ describe("debateSchema", () => {
     expect(hidden("public")).toBe(false);
   });
 
-  test("a reader's comment is up to 150 words", () => {
-    expect(debateCommentSchema.safeParse(words(150)).success).toBe(true);
-    expect(debateCommentSchema.safeParse(words(151)).success).toBe(false);
+  test("a reader's comment is up to 100 words", () => {
+    expect(debateCommentSchema.safeParse(words(100)).success).toBe(true);
+    expect(debateCommentSchema.safeParse(words(101)).success).toBe(false);
     expect(debateCommentSchema.safeParse(" ").success).toBe(false);
   });
 });

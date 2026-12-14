@@ -388,33 +388,7 @@ test("a team is never stuck waiting for someone who isn't there", async () => {
   await expect(ivy.getByRole("button", { name: "Send", exact: true })).toBeVisible();
 });
 
-test("a comment half-written when the round ends is kept", async () => {
-  const id = await putDebate(`Moved ${run}`, ["Ivy"], ["Wren"], {
-    phase: "running",
-    turn_no: 1,
-    deadline: hoursFromNow(11),
-    team_size: 1,
-  });
-  await send(ivy, id, "The first point.");
-  await jon.goto(`/debates/${id}`);
-  await jon.getByRole("textbox", { name: "Your comment on round 1" }).fill("A thought about round one.");
-  const point = async (turn_no: number, side: string, who: string) =>
-    db()
-      .from("debate_points")
-      .insert({ debate_id: id, turn_no, side, body: `Point ${turn_no}.`, author_id: await idOf(who) });
-  await point(2, "negative", "Wren");
-  await point(3, "affirmative", "Ivy");
-  await db().from("debates").update({ turn_no: 4 }).eq("id", id);
-  await jon.getByRole("button", { name: "Post comment" }).click();
-  await expect(jon.getByText(/The next round has started/)).toBeVisible();
-  await expect(jon.getByRole("textbox", { name: "Your comment on round 2" })).toHaveValue(
-    "A thought about round one.",
-  );
-  await jon.getByRole("button", { name: "Post comment" }).click();
-  await expect(jon.getByText("You've had your comment for this round.")).toBeVisible();
-});
-
-test("a reader comments once a round", async () => {
+test("readers comment under each side's point, folded away until opened", async () => {
   const id = await putDebate(`Reader ${run}`, ["Ivy"], ["Wren"], {
     phase: "running",
     turn_no: 1,
@@ -422,22 +396,59 @@ test("a reader comments once a round", async () => {
     team_size: 1,
   });
   await jon.goto(`/debates/${id}`);
-  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+  await expect(jon.getByText(/comment/i)).toHaveCount(0);
   await send(ivy, id, "A point worth talking about.");
+  await db()
+    .from("debate_points")
+    .insert({
+      debate_id: id,
+      turn_no: 2,
+      side: "negative",
+      body: "An answer.",
+      author_id: await idOf("Wren"),
+    });
+  await db().from("debates").update({ turn_no: 3 }).eq("id", id);
+
   await jon.goto(`/debates/${id}`);
-  await jon.getByRole("textbox", { name: "Your comment on round 1" }).fill("That helped me.");
-  await jon.getByRole("button", { name: "Post comment" }).click();
-  await expect(jon.getByText("That helped me.")).toBeVisible();
-  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
-  await expect(jon.getByText(/You've had your comment for this round/)).toBeVisible();
-  // Debaters read comments but don't write them.
+  const half = (page: Page, point: string) => page.getByRole("article").filter({ hasText: point });
+  const first = half(jon, "A point worth talking about.");
+  const answer = half(jon, "An answer.");
+  const box = (side: string) => jon.getByRole("textbox", { name: `Your comment on the ${side}'s point` });
+  await expect(box("affirmative")).toBeHidden();
+  await first.getByText("Add a comment").click();
+  await expect(box("affirmative")).toBeVisible();
+  await expect(box("negative")).toBeHidden();
+
+  // What's typed survives losing the connection and the page.
+  await box("affirmative").fill("That helped me.");
+  await jon.context().setOffline(true);
+  await first.getByRole("button", { name: "Post comment" }).click();
+  await expect(first.getByText(/We couldn't reach OneJoy/)).toBeVisible();
+  await jon.context().setOffline(false);
+  await jon.reload();
+  await first.getByText("Add a comment").click();
+  await expect(box("affirmative")).toHaveValue("That helped me.");
+  await first.getByRole("button", { name: "Post comment" }).click();
+  await expect(first.getByText("That helped me.")).toBeVisible();
+  await expect(first.getByText("You've commented on this point.")).toBeVisible();
+
+  // The other side's point takes its own.
+  await answer.getByText("Add a comment").click();
+  await box("negative").fill("This misses verse 3.");
+  await answer.getByRole("button", { name: "Post comment" }).click();
+  await expect(answer.getByText("This misses verse 3.")).toBeVisible();
+
+  // Debaters read comments but don't write them, and they're folded for everyone.
   await ivy.goto(`/debates/${id}`);
-  await expect(ivy.getByText("1 comment from readers")).toBeVisible();
+  const seen = half(ivy, "A point worth talking about.");
+  await expect(seen.getByText("That helped me.")).toBeHidden();
+  await seen.getByText("1 comment", { exact: true }).click();
+  await expect(seen.getByText("That helped me.")).toBeVisible();
   await expect(ivy.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
 
-  await jon.getByRole("button", { name: "Delete" }).click();
+  await first.getByRole("button", { name: "Delete" }).click();
   await expect(jon.getByText("That helped me.")).toHaveCount(0);
-  await expect(jon.getByRole("textbox", { name: /Your comment/ })).toHaveCount(0);
+  await expect(box("affirmative")).toHaveCount(0);
 });
 
 test("asking to join, being accepted, and giving away a called-out person's seat", async () => {

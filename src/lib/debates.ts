@@ -12,7 +12,7 @@ export const LIMITS = {
   statement: 150, // characters
   background: 150, // words, as are the rest
   point: 500,
-  comment: 150,
+  comment: 100,
   reason: 300, // characters
 };
 

@@ -148,11 +148,12 @@ Closed
 
 ### Readers
 
-- Anyone who can read a public or visible debate and isn't in it can leave **one comment per round**, up to
-  150 words, with no replies.
-- Round N's comments open when Affirmative sends its Nth point. They close when Affirmative sends its next
-  point, or for round 3 when the debate closes **(call)**.
-- A comment can be deleted but not edited, and deleting doesn't give the round's comment back **(call)**.
+- Anyone who can read a public or visible debate and isn't in it can leave **one comment on each point**, up to
+  100 words, with no replies. Comments sit under the point they're about, for either side, and are always
+  folded away until someone opens them (Jacob, after trying it built in).
+- Comments stay open on every point until the debate closes, so the answer gets as fair a hearing as the
+  point before it **(call)**. Closing statements don't take comments **(call)**.
+- A comment can be deleted but not edited, and deleting doesn't give that point's comment back **(call)**.
 - People on a team can't comment on their own debate **(call)**.
 - Hidden debates have no readers and no comments.
 
@@ -175,8 +176,7 @@ formal debate, so only behaviour counts.
 - **Rollback:** while a debate is running, an admin can pick a point. That point and everything after it is
   taken down, and that side gets a fresh, full turn. Both teams are told. Removed points stay in the
   moderation log. Closed debates can't be rolled back. Readers' comments follow the points **(call)**: comments
-  on a round whose opening point was taken down go too, and those readers can comment again when the round is
-  replayed. The round before it opens for comments again.
+  on a point that was taken down go too, and those readers can comment on the one that replaces it.
 - **Other admin tools (call):** take down a single point, closing statement or comment without changing the
   turn, or take down a whole debate whose statement breaks the rules.
 - **Reporting:** anyone who can read a debate can report its statement, a point, a closing statement or a
@@ -255,8 +255,9 @@ AFFIRMATIVE  Ruth (captain), Sam     NEGATIVE  Grace (captain)
 
 Round 1
   Affirmative   Whole households were baptised in Acts 16...
+                2 comments
   Negative      Acts doesn't say there were infants...
-  Comments (3)
+                1 comment
 ```
 
 - On a phone the bottom bar already has five tabs. Debates takes Settings' place there, and Settings moves

@@ -75,7 +75,7 @@ export type Draft = {
 export type DraftVersion = { id: string; body: string; saved_name: string; saved_at: string };
 export type DebateComment = {
   id: string;
-  round: number;
+  point_id: string;
   body: string | null;
   deleted: boolean;
   author_id: string | null;

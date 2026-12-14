@@ -3,11 +3,11 @@
 create table public.debate_comments (
   id uuid primary key default gen_random_uuid(),
   debate_id uuid not null references public.debates (id) on delete cascade,
-  -- The affirmative point that opened the round. If that point is ever taken down, its comments go with it.
+  -- If the point is ever taken down, its comments go with it.
   point_id uuid not null references public.debate_points (id) on delete cascade,
   author_id uuid references public.profiles (id) on delete set null,
   former_author_id uuid, -- as on posts: lets a block outlive the account
-  body text check (char_length(body) between 1 and 1500),
+  body text check (char_length(body) between 1 and 1000),
   created_at timestamptz not null default now(),
   deleted_at timestamptz,
   unique (point_id, author_id)
@@ -17,37 +17,33 @@ create index debate_comments_author on public.debate_comments (author_id);
 alter table public.debate_comments enable row level security;
 revoke all on public.debate_comments from anon, authenticated;
 
--- `round` is the one the reader was looking at.
-create function public.add_debate_comment(debate_id uuid, round int, body text) returns void
+create function public.add_debate_comment(point_id uuid, body text) returns void
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_variable
 declare
   uid uuid := public.assert_can_debate();
-  d public.debates := public.lock_debate(debate_id, uid);
-  opened_by uuid;
-  opened_turn int;
+  d public.debates := public.lock_debate((select p.debate_id from public.debate_points p where p.id = point_id), uid);
 begin
   -- Anyone who is or was on a team has had their say.
   if d.is_hidden or exists (select 1 from public.debate_members m where m.debate_id = d.id and m.user_id = uid) then
     raise exception 'forbidden';
   end if;
-  if d.phase in ('running', 'closing') then
-    select p.id, p.turn_no into opened_by, opened_turn from public.debate_points p
-    where p.debate_id = d.id and p.side = 'affirmative' and p.turn_no < 7 and p.removed_at is null
-    order by p.turn_no desc limit 1;
+  if d.phase not in ('running', 'closing') then raise exception 'comments_closed'; end if;
+  -- Not on closing statements: they only appear once the debate is over.
+  if not exists (select 1 from public.debate_points p
+                 where p.id = point_id and p.turn_no < 7 and p.removed_at is null) then
+    raise exception 'debate_not_found';
   end if;
-  if opened_by is null then raise exception 'comments_closed'; end if;
-  if round is distinct from public.turn_round(opened_turn) then raise exception 'round_over'; end if;
   body := trim(coalesce(body, ''));
   if public.word_count(body) = 0 then raise exception 'comment_required'; end if;
-  perform public.assert_words(body, 150, 1500);
-  if exists (select 1 from public.debate_comments c where c.point_id = opened_by and c.author_id = uid) then
+  perform public.assert_words(body, 100, 1000);
+  if exists (select 1 from public.debate_comments c where c.point_id = point_id and c.author_id = uid) then
     raise exception 'one_comment';
   end if;
-  insert into public.debate_comments (debate_id, point_id, author_id, body) values (d.id, opened_by, uid, body);
+  insert into public.debate_comments (debate_id, point_id, author_id, body) values (d.id, point_id, uid, body);
 end $$;
 
--- The text goes; the row stays, so the round's one comment stays used.
+-- The text goes; the row stays, so the one comment on that point stays used.
 create function public.delete_debate_comment(id uuid) returns void
 language plpgsql security definer set search_path = public as $$
 declare uid uuid := public.assert_can_write();
@@ -58,7 +54,7 @@ begin
 end $$;
 
 create view public.debate_comments_view as
-select c.id, c.debate_id, public.turn_round(p.turn_no) as round, c.body, (c.deleted_at is not null) as deleted,
+select c.id, c.debate_id, c.point_id, c.body, (c.deleted_at is not null) as deleted,
        c.author_id, coalesce(a.display_name, 'Former user') as author_name, a.username as author_username, c.created_at
 from public.debate_comments c
 join public.debate_points p on p.id = c.point_id
@@ -158,8 +154,8 @@ end $$;
 revoke all on public.debate_comments_view, public.my_tasks, public.my_updates from anon, authenticated;
 grant select on public.debate_comments_view, public.my_tasks, public.my_updates to authenticated;
 revoke execute on function
-  public.add_debate_comment(uuid, int, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
+  public.add_debate_comment(uuid, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
 from public, anon, authenticated;
 grant execute on function
-  public.add_debate_comment(uuid, int, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
+  public.add_debate_comment(uuid, text), public.delete_debate_comment(uuid), public.mark_updates_read(timestamptz)
 to authenticated;

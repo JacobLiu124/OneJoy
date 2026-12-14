@@ -37,7 +37,7 @@ export function Half({
   );
 }
 
-export function PointHalf({ point }: { point: Point }) {
+export function PointHalf({ point, children }: { point: Point; children?: ReactNode }) {
   const approved = point.approved_name ? `, approved by ${point.approved_name}` : "";
   return (
     <Half
@@ -46,6 +46,7 @@ export function PointHalf({ point }: { point: Point }) {
       id={point.turn_no === CLOSING_TURN ? undefined : `turn-${point.turn_no}`}
     >
       <PointText text={point.body} />
+      {children}
     </Half>
   );
 }
@@ -65,25 +66,23 @@ export function names(people: Person[]): string {
   return all.length < 2 ? (all[0] ?? "") : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
 }
 
-/** One round: both points, then what readers said. `waiting` stands in for a point that isn't there. */
+/** One round: both points, each with what readers said about it. `waiting` stands in for a point that isn't there. */
 export function Round({
-  debateId,
   round,
   points,
   waiting,
   comments,
   viewerId,
-  commentsOpen,
+  canComment,
   canDelete,
   folded,
 }: {
-  debateId: string;
   round: number;
   points: Point[];
   waiting: (side: Side) => ReactNode;
   comments: DebateComment[];
   viewerId: string;
-  commentsOpen: boolean;
+  canComment: boolean;
   canDelete: boolean;
   /** On a closed debate each round folds away, the first one open. */
   folded?: boolean;
@@ -92,23 +91,24 @@ export function Round({
     const point = points.find(
       (p) => p.side === side && p.turn_no !== CLOSING_TURN && Math.ceil(p.turn_no / 2) === round,
     );
-    return point ? <PointHalf key={side} point={point} /> : <Half side={side}>{waiting(side)}</Half>;
+    if (!point) return <Half side={side}>{waiting(side)}</Half>;
+    return (
+      <PointHalf key={side} point={point}>
+        <Comments
+          point={point}
+          comments={comments.filter((c) => c.point_id === point.id)}
+          viewerId={viewerId}
+          canComment={canComment}
+          canDelete={canDelete}
+        />
+      </PointHalf>
+    );
   };
   const body = (
-    <>
-      <Spread>
-        {half("affirmative")}
-        {half("negative")}
-      </Spread>
-      <Comments
-        debateId={debateId}
-        round={round}
-        comments={comments.filter((c) => c.round === round)}
-        viewerId={viewerId}
-        isOpen={commentsOpen}
-        canDelete={canDelete}
-      />
-    </>
+    <Spread>
+      {half("affirmative")}
+      {half("negative")}
+    </Spread>
   );
   if (folded === undefined) {
     return (
