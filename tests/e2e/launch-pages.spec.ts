@@ -60,6 +60,11 @@ test("both pages cover debates", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.locator("main")).toContainText("only while a report about it is open");
   await expect(page.locator("main")).toContainText("Drafts and votes to remove a teammate");
+  await expect(page.locator("main")).toContainText(
+    "reminders when your team is running out of time in a debate",
+  );
+  await expect(page.locator("main")).toContainText("turn those off in Settings");
+  await expect(page.locator("main")).toContainText("which debate reminders we emailed you, for 30 days");
   await page.goto("/terms");
   await expect(page.getByRole("heading", { name: "Debates" })).toBeVisible();
   await expect(page.locator("main")).toContainText("30 days' probation");

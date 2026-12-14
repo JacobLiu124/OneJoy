@@ -403,4 +403,6 @@ test("the demo account has no menus", async () => {
   await mia.goto(`/debates/${id}`);
   await expect(mia.getByText("A point.")).toBeVisible();
   await expect(mia.getByLabel(/^More about/)).toHaveCount(0);
+  await mia.goto("/settings");
+  await expect(mia.getByRole("checkbox", { name: /running out of time in a debate/ })).toBeDisabled();
 });

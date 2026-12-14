@@ -36,6 +36,10 @@ export default function Privacy() {
             debate moves on.
           </li>
           <li>
+            A list of which debate reminders we emailed you, for 30 days, and whether you&apos;ve turned them
+            off.
+          </li>
+          <li>
             Reports you make or that are made about your posts or debates, and moderation records, including
             any probation or ban.
           </li>
@@ -82,8 +86,9 @@ export default function Privacy() {
             <strong className="text-ink">Vercel</strong> hosts the website.
           </li>
           <li>
-            <strong className="text-ink">Google</strong> (Gmail) sends our account emails, such as sign-up
-            confirmation and password reset.
+            <strong className="text-ink">Google</strong> (Gmail) sends our emails: sign-up confirmation,
+            password reset, and reminders when your team is running out of time in a debate. You can turn
+            those off in Settings.
           </li>
           <li>
             <strong className="text-ink">YouVersion</strong> provides the Bible text. When we check a verse,
