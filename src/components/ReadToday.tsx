@@ -57,10 +57,12 @@ export function ReadToday({
 
   useEffect(() => {
     if (!open || !focusOnOpen.current) return;
-    const target = focusOnOpen.current === "reading" ? readingRef.current : bodyRef.current;
-    focusOnOpen.current = null;
-    // Wait for the box to start opening so the browser doesn't jump.
+    // Wait for the box to start opening so the browser doesn't jump. Only forget the request once
+    // it has happened: if this effect is cleaned up and run again first (a dev rebuild, Strict
+    // Mode), the next run still focuses.
     const t = setTimeout(() => {
+      const target = focusOnOpen.current === "reading" ? readingRef.current : bodyRef.current;
+      focusOnOpen.current = null;
       target?.focus({ preventScroll: true });
       if (target instanceof HTMLInputElement) target.select();
     }, 200);
