@@ -85,7 +85,7 @@ function TopLinks({ path, debates, inbox }: LinksProps) {
           key={href}
           href={href}
           aria-current={isCompactActive(path, href, debates) ? "page" : undefined}
-          className="text-muted hover:text-ink hover:bg-wash aria-[current=page]:bg-soft aria-[current=page]:text-ink inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap md:px-3"
+          className="text-muted hover:text-ink hover:bg-wash aria-[current=page]:bg-soft aria-[current=page]:text-ink inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium whitespace-nowrap"
         >
           {label}
           {href === "/today" && <Waiting n={waiting} />}
