@@ -20,12 +20,14 @@ test("daily loop: Log Read, name what you read, it fills the heading and Your Bi
   browser,
 }) => {
   const page = await signUp(browser, "Ada");
+  // The boxes for this week that are filled in, e.g. "Tuesday: read".
+  const readDays = page.getByRole("region", { name: "Your week" }).getByText(/day: read$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Today");
-  await expect(page.getByText(/^0 read/)).toBeVisible();
+  await expect(readDays).toHaveCount(0);
 
   await page.getByRole("button", { name: "Log Read" }).click();
   await expect(page.getByRole("status").getByText("Read today")).toBeVisible();
-  await expect(page.getByText(/^1 read/)).toBeVisible();
+  await expect(readDays).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Undo Today.s Read/ })).toBeVisible();
 
   // Logging opens the box straight away, with "What you read" ready.
@@ -45,7 +47,7 @@ test("daily loop: Log Read, name what you read, it fills the heading and Your Bi
   await page.getByRole("button", { name: /Undo Today.s Read/ }).click();
   await expect(page.getByRole("button", { name: "Log Read" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("John 4");
-  await expect(page.getByText(/^0 read/)).toBeVisible();
+  await expect(readDays).toHaveCount(0);
 });
 
 test("reflection: opens any time, shares to the Global thread once a day, and logs you in", async ({
@@ -163,7 +165,7 @@ test("weekly goal: settings keeps showing the goal you saved", async ({ browser 
   // Next keeps visited pages mounted but hidden, so wait for each navigation and check the visible field.
   await page.getByRole("link", { name: "Today" }).first().click();
   await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByText(/by Sunday|Goal met|fresh week|today meets|today keeps/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your week" })).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).first().click();
   await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByLabel("Weekly goal").locator("visible=true")).toHaveValue("5");

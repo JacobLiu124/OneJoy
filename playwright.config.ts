@@ -9,11 +9,18 @@ process.env.E2E_THROW ??= "1";
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 60_000,
+  // One dev server serves every test, so a many-core computer's default would swamp it.
+  workers: process.env.CI ? undefined : 4,
   use: {
     baseURL: "http://localhost:3000",
     channel: process.env.CI ? undefined : "chrome",
     trace: "retain-on-failure",
   },
+  // Turning debates off would break every other test, so that one waits for the rest to finish.
+  projects: [
+    { name: "main", testIgnore: /debates-off/ },
+    { name: "debates-off", testMatch: /debates-off/, dependencies: ["main"] },
+  ],
   webServer: {
     command: "npm run dev",
     url: "http://localhost:3000",

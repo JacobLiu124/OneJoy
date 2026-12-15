@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy note" updated="8 December 2026">
+    <LegalPage title="Privacy note" updated="14 December 2026">
       <p>
         OneJoy is a small, free project. This note says what we keep about you, why, who helps us run it, and
         what you can ask us to do. It goes with our{" "}
@@ -31,7 +31,18 @@ export default function Privacy() {
           <li>Your email, name, username and timezone, and your denomination if you choose to add it.</li>
           <li>Your weekly goal, the days you log your reading and what you say you read.</li>
           <li>What you post and comment, your reactions, groups you join and people you block.</li>
-          <li>Reports you make or that are made about your posts, and moderation records.</li>
+          <li>
+            Debates you start or join: your points, comments and votes, and your team&apos;s drafts until the
+            debate moves on.
+          </li>
+          <li>
+            A list of which debate reminders we emailed you, for 30 days, and whether you&apos;ve turned them
+            off.
+          </li>
+          <li>
+            Reports you make or that are made about your posts or debates, and moderation records, including
+            any probation or ban.
+          </li>
           <li>
             Technical logs our hosting and database providers keep for security and to fix problems, such as
             your IP address, browser and the time of a request.
@@ -57,6 +68,12 @@ export default function Privacy() {
           global thread are visible to anyone signed in. Nothing is visible to people who aren&apos;t signed
           in.
         </p>
+        <p>
+          Debates are visible to anyone signed in, unless the person who started one made it hidden. A hidden
+          debate is visible only to the people in it or invited to it. Site admins who aren&apos;t in it can
+          open it only while a report about it is open. Drafts and votes to remove a teammate are visible only
+          to your team. If a team removes someone, site admins see who and why, unless the debate is hidden.
+        </p>
       </Section>
 
       <Section title="Who helps us run OneJoy">
@@ -69,8 +86,9 @@ export default function Privacy() {
             <strong className="text-ink">Vercel</strong> hosts the website.
           </li>
           <li>
-            <strong className="text-ink">Google</strong> (Gmail) sends our account emails, such as sign-up
-            confirmation and password reset.
+            <strong className="text-ink">Google</strong> (Gmail) sends our emails: sign-up confirmation,
+            password reset, and reminders when your team is running out of time in a debate. You can turn
+            those off in Settings.
           </li>
           <li>
             <strong className="text-ink">YouVersion</strong> provides the Bible text. When we check a verse,
@@ -105,10 +123,15 @@ export default function Privacy() {
 
       <Section title="How long we keep it">
         <p>
-          Until you delete your account. Deleting your account (in Settings) removes your profile, check-ins,
-          posts and comments. Reports and moderation records are kept so moderation decisions can be reviewed:
-          they keep the usernames involved and a copy of the reported text, even after the post or account is
-          deleted. Providers&apos; technical logs are kept for a limited time under their own policies.
+          Until you delete your account. Deleting your account (in Settings) removes your profile and
+          check-ins. Your posts, comments and debate points stay up, with your name changed to &ldquo;Former
+          user&rdquo;. Delete any posts and comments you don&apos;t want to leave behind first. Debate points
+          can&apos;t be deleted once they&apos;re sent, but you can email us about one. If you can&apos;t find
+          one, or it&apos;s in a group you&apos;ve left, email us before you delete your account. If
+          you&apos;ve already left, email <ContactLink /> with which ones are yours and we&apos;ll remove
+          them. Reports and moderation records are kept so moderation decisions can be reviewed: they keep the
+          usernames involved and a copy of the reported text, even after the post or account is deleted.
+          Providers&apos; technical logs are kept for a limited time under their own policies.
         </p>
       </Section>
 

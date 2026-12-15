@@ -1,11 +1,12 @@
 import { BookOpen, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { AuthorName } from "@/components/Author";
 import { Avatar } from "@/components/Avatar";
 import { ContentMenu } from "@/components/ContentMenu";
 import { QuotedText } from "@/components/QuotedText";
 import { ReactionButton } from "@/components/ReactionButton";
 import { formatTime } from "@/lib/format";
-import type { FeedPost } from "@/lib/types";
+import { FORMER_USER, type FeedPost } from "@/lib/types";
 
 /** One post in a feed: avatar on the left, words on the right, no box around it. */
 export function PostCard({
@@ -26,15 +27,15 @@ export function PostCard({
   linkToPost?: boolean;
 }) {
   const removed = Boolean(post.removed);
+  const author = post.author_display_name ?? FORMER_USER;
   const comments = Number(post.comment_count ?? 0);
   return (
     <article className="flex gap-3 py-4">
-      <Avatar name={post.author_display_name} seed={post.author_username} />
+      <Avatar name={author} seed={post.author_username} />
       <div className="min-w-0 flex-1">
         <header className="flex items-start justify-between gap-2">
           <p className="min-w-0 text-sm leading-tight">
-            <span className="font-bold">{post.author_display_name}</span>{" "}
-            <span className="text-muted wrap-anywhere">@{post.author_username}</span>
+            <AuthorName name={author} username={post.author_username} />
             <span className="text-muted block text-xs">
               {formatTime(post.created_at, timeZone)}
               {post.edited_at && ", edited"}
@@ -57,7 +58,7 @@ export function PostCard({
               type: "post",
               id: post.id,
               authorId: post.author_id,
-              authorName: post.author_display_name,
+              authorName: author,
               groupId: post.group_id,
               kind: post.kind,
               title: post.title,

@@ -17,6 +17,11 @@ const PassageCard = dynamic(() => import("@/components/PassageCard"), {
   loading: () => <span className="text-muted block p-4 text-sm">Opening…</span>,
 });
 
+// A quote is a button, and a line may break on either side of one. These keep the brackets and commas
+// touching it on the same line.
+const OPENS = /[(["\u2018\u201c]+$/;
+const CLOSES = /^[)\]"\u2019\u201d.,;:!?]+/;
+
 type Open = { index: number; id: string; label: string; left: number; top: number };
 
 /** A post's text with its @ quotes as buttons that open the passage in a pop-up (#2). */
@@ -58,24 +63,38 @@ export function QuotedText({ text, className }: { text: string; className?: stri
   return (
     <div ref={boxRef} className="relative">
       <p className={className}>
-        {parts.map((part, i) =>
-          "id" in part ? (
-            <button
-              key={i}
-              type="button"
-              data-quote
-              aria-haspopup="dialog"
-              aria-expanded={open?.index === i}
-              aria-controls={open?.index === i ? popupId : undefined}
-              onClick={(e) => toggle(i, part.id, part.label, e.currentTarget)}
-              className="decoration-sun-500 hover:bg-sun-100 focus-visible:outline-accent dark:hover:bg-sun-800/40 rounded-sm font-semibold underline decoration-[0.1875rem] underline-offset-[0.1875rem]"
-            >
-              {part.label}
-            </button>
-          ) : (
-            <span key={i}>{part.text}</span>
-          ),
-        )}
+        {parts.map((part, i) => {
+          if (!("id" in part)) {
+            const afterQuote = i > 0 && "id" in parts[i - 1];
+            const beforeQuote = i < parts.length - 1;
+            const rest = afterQuote ? part.text.replace(CLOSES, "") : part.text;
+            return <span key={i}>{beforeQuote ? rest.replace(OPENS, "") : rest}</span>;
+          }
+          const [before, after] = [parts[i - 1], parts[i + 1]];
+          const closes = (after && "text" in after && after.text.match(CLOSES)?.[0]) || "";
+          const opens =
+            (before &&
+              "text" in before &&
+              (i > 1 ? before.text.replace(CLOSES, "") : before.text).match(OPENS)?.[0]) ||
+            "";
+          return (
+            <span key={i} className="whitespace-nowrap">
+              {opens}
+              <button
+                type="button"
+                data-quote
+                aria-haspopup="dialog"
+                aria-expanded={open?.index === i}
+                aria-controls={open?.index === i ? popupId : undefined}
+                onClick={(e) => toggle(i, part.id, part.label, e.currentTarget)}
+                className="decoration-sun-500 hover:bg-sun-100 focus-visible:outline-accent dark:hover:bg-sun-800/40 rounded-sm font-semibold whitespace-normal underline decoration-[0.1875rem] underline-offset-[0.1875rem]"
+              >
+                {part.label}
+              </button>
+              {closes}
+            </span>
+          );
+        })}
       </p>
       {open && (
         <div

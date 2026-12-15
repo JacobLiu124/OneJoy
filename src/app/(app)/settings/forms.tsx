@@ -1,8 +1,8 @@
 "use client";
 
-import { startTransition, useActionState, useMemo, useSyncExternalStore } from "react";
+import { startTransition, useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { Button, Field, FormError, Input, Select } from "@/components/ui";
-import { deleteAccountAction, updateReadingSettingsAction } from "./actions";
+import { deleteAccountAction, setDebateEmailsAction, updateReadingSettingsAction } from "./actions";
 
 const noopSubscribe = () => () => {};
 let zoneCache: string[] | undefined;
@@ -55,6 +55,47 @@ export function ReadingSettingsForm({ initial, readOnly }: { initial: ReadingIni
       {state?.ok && <p className="text-ok text-sm">Saved</p>}
       <Button disabled={pending || readOnly}>{pending ? "Saving…" : "Save"}</Button>
     </form>
+  );
+}
+
+/** Saves as soon as it's clicked. */
+export function DebateEmailsSetting({ initial, readOnly }: { initial: boolean; readOnly: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [state, save, pending] = useActionState(async (_: unknown, wanted: boolean) => {
+    const result = await setDebateEmailsAction(wanted).catch(() => ({
+      error: "That didn't save. Check your connection and try again.",
+      ok: false,
+    }));
+    if (result?.error) setOn(!wanted);
+    return result;
+  }, undefined);
+  return (
+    <div className="space-y-2">
+      <label className="flex min-h-11 items-start gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={pending || readOnly}
+          aria-describedby="debate-emails-hint"
+          onChange={(e) => {
+            const wanted = e.target.checked;
+            setOn(wanted);
+            startTransition(() => save(wanted));
+          }}
+          className="accent-sun-500 mt-1 size-4 shrink-0"
+        />
+        <span>Email me when my team is running out of time in a debate</span>
+      </label>
+      <p id="debate-emails-hint" className="text-muted pl-7 text-sm">
+        One email each turn, when 3 hours are left and your team hasn&apos;t sent its point.
+      </p>
+      <FormError message={state?.error} />
+      {state?.ok && !pending && (
+        <p role="status" className="text-ok text-sm">
+          Saved
+        </p>
+      )}
+    </div>
   );
 }
 

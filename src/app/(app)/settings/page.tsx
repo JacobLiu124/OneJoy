@@ -3,13 +3,15 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/ActionButton";
 import { TextSizeSetting } from "@/components/DisplayPrefs";
+import { ContactLink } from "@/components/LegalPage";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, Card, Skeleton } from "@/components/ui";
+import { debatesEnabled } from "@/lib/debate-queries";
 import { requireViewer } from "@/lib/queries";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../../(auth)/actions";
 import { unblockUserAction } from "../actions";
-import { DeleteAccountForm, ReadingSettingsForm } from "./forms";
+import { DebateEmailsSetting, DeleteAccountForm, ReadingSettingsForm } from "./forms";
 
 export const metadata = { title: "Settings" };
 
@@ -62,6 +64,8 @@ async function AccountSettings() {
     .from("blocks")
     .select("blocked_id, profiles!blocks_blocked_id_fkey(username, display_name)")
     .eq("blocker_id", viewer.id);
+  // null when debates are off for this person, so the card isn't there.
+  const debateEmails = (await debatesEnabled()) ? (await supabase.rpc("my_debate_emails")).data : null;
   const readOnly = profile.is_demo;
 
   return (
@@ -78,6 +82,13 @@ async function AccountSettings() {
           initial={{ timezone: profile.timezone, weeklyGoal: profile.weekly_goal }}
         />
       </Card>
+
+      {debateEmails !== null && (
+        <Card>
+          <h2 className="mb-3 text-lg font-bold">Emails</h2>
+          <DebateEmailsSetting readOnly={readOnly} initial={debateEmails} />
+        </Card>
+      )}
 
       <details className="group bg-surface-2 rounded-2xl">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl p-5 [&::-webkit-details-marker]:hidden">
@@ -117,8 +128,13 @@ async function AccountSettings() {
       <Card className="border-danger/40">
         <h2 className="text-danger mb-1 text-lg font-bold">Delete account</h2>
         <p className="text-muted mb-4 text-sm">
-          Permanently deletes your profile, check-ins, posts and comments. Groups you own are handed to
-          another member (or deleted if you&apos;re the only one). This can&apos;t be undone.
+          Permanently deletes your profile and check-ins. Your posts and comments stay up as &ldquo;Former
+          user&rdquo;, so delete any you don&apos;t want to leave behind first. Groups you own are handed to
+          another member (or deleted with their posts if you&apos;re the only one). This can&apos;t be undone.
+        </p>
+        <p className="text-muted mb-4 text-sm">
+          Can&apos;t find a post, or it&apos;s in a group you&apos;ve left? Email <ContactLink /> before you
+          delete your account and we&apos;ll remove it for you.
         </p>
         <DeleteAccountForm username={profile.username} readOnly={readOnly} />
       </Card>

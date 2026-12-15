@@ -5,6 +5,8 @@ type Tables = Database["public"]["Tables"];
 
 export type FeedPost = Views["feed_posts"]["Row"];
 export type FeedComment = Views["feed_comments"]["Row"];
+/** The name on posts whose author deleted their account. The database uses the same words. */
+export const FORMER_USER = "Former user";
 export type Group = Tables["groups"]["Row"];
 export type GroupMember = Tables["group_members"]["Row"];
 export type Notice = Tables["notices"]["Row"];

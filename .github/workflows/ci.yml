@@ -46,7 +46,9 @@ jobs:
       - run: npm ci
 
       - name: Start local Supabase
-        run: npx supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+        run: |
+          cp supabase/functions/.env.example supabase/functions/.env
+          npx supabase start -x studio,imgproxy,logflare,vector,supavisor
 
       - name: Database tests
         run: npm run test:db

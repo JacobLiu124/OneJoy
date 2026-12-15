@@ -405,8 +405,14 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 2
 
+# Not used: values here could be sent to the live project. Local ones go in supabase/functions/.env.
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
+
+# Emails people whose debate turn has 3 hours left. Merging to main deploys it.
+[functions.debate-reminders]
+# The database's timer calls it without signing in. It ignores what it's sent and only sends what's due.
+verify_jwt = false
 
 [analytics]
 enabled = true

@@ -52,6 +52,8 @@ html[data-text="150"] [data-fixed-size] {
   --ink: #14213d;
   --muted: #5f6782;
   --line: #e1e5f0;
+  --field: #ffffff; /* a field that should stand out, like a search box */
+  --field-line: #a3acc4;
   --accent: #2f5bea;
   --accent-ink: #ffffff;
   --accent-soft: #e8eefe;
@@ -88,6 +90,8 @@ html[data-text="150"] [data-fixed-size] {
   --ink: #eef0f8;
   --muted: #9aa3be;
   --line: #252e4a;
+  --field: #2c3658;
+  --field-line: #56638f;
   --accent: #8ea8ff;
   --accent-ink: #0f1528;
   --accent-soft: #1e2a4f;
@@ -117,6 +121,8 @@ html[data-text="150"] [data-fixed-size] {
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-field: var(--field);
+  --color-field-line: var(--field-line);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
@@ -193,6 +199,22 @@ body {
   color: inherit;
 }
 
+/* The two sides of a debate. Always with the word on it: affirmative is highlighted, negative is inked. */
+.side-affirmative {
+  background-image: linear-gradient(
+    100deg,
+    var(--y-100) 0%,
+    var(--y-500) 18%,
+    var(--y-500) 92%,
+    var(--y-300) 100%
+  );
+  color: var(--mark-ink);
+}
+.side-negative {
+  background: var(--ink);
+  color: var(--bg);
+}
+
 /* On a phone Log Read is docked above the bottom bar: leave room so it never covers the last post. */
 @media (max-width: 639px) {
   main:has(.log-read-dock) {
@@ -216,6 +238,77 @@ body {
   to {
     transform: scale(18);
     opacity: 0;
+  }
+}
+
+/* The inbox icon on Today: a quiet outline, or lit with a letter dropping in and three slow glows. */
+.tray {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  transition:
+    transform 0.15s,
+    border-color 0.2s;
+}
+.tray:hover {
+  border-color: var(--y-600);
+  color: var(--ink);
+}
+.tray:active {
+  transform: scale(0.94);
+}
+.tray-lit,
+.tray-lit:hover {
+  border-color: transparent;
+  color: #14213d;
+  background: linear-gradient(var(--y-300), var(--y-500));
+  box-shadow:
+    0 0 0 0.3125rem rgb(251 225 6 / 0.28),
+    0 0.25rem 1.125rem rgb(251 225 6 / 0.5);
+  animation: tray-glow 1.8s ease-in-out 0.7s 3 both;
+}
+.tray-letter {
+  animation: tray-drop 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.tray-count {
+  position: absolute;
+  top: -0.1875rem;
+  right: -0.1875rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.625rem;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--bg);
+  animation: tray-pop 0.3s ease-out 0.6s both;
+}
+@keyframes tray-drop {
+  from {
+    transform: translateY(-14px);
+    opacity: 0;
+  }
+}
+@keyframes tray-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes tray-glow {
+  50% {
+    box-shadow:
+      0 0 0 0.6875rem rgb(251 225 6 / 0.1),
+      0 0.25rem 1.875rem rgb(251 225 6 / 0.8);
   }
 }
 

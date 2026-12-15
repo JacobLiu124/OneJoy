@@ -12,9 +12,14 @@ type Search = Promise<{ q?: string; denomination?: string }>;
 export default function GroupsPage({ searchParams }: { searchParams: Search }) {
   return (
     <div>
-      <div className="flex items-start justify-between gap-4">
-        <PageTitle sub="Read and talk with your church or friends.">Groups</PageTitle>
-        <LinkButton href="/groups/new">New group</LinkButton>
+      {/* The button drops below the title only when there's no room beside it (a phone with large text). */}
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <div className="min-w-0 flex-[1_1_8rem]">
+          <PageTitle sub="Read and talk with your church or friends.">Groups</PageTitle>
+        </div>
+        <LinkButton href="/groups/new" className="mb-6 shrink-0 whitespace-nowrap">
+          New group
+        </LinkButton>
       </div>
       <Suspense fallback={<Skeleton className="h-64" />}>
         <GroupLists searchParams={searchParams} />
@@ -64,7 +69,7 @@ async function GroupLists({ searchParams }: { searchParams: Search }) {
       <section>
         <h2 className="mb-3 text-lg font-bold">Discover public groups</h2>
         <form className="mb-4 flex flex-col gap-2 sm:flex-row">
-          <Input name="q" defaultValue={q} placeholder="Search by name" className="sm:flex-1" />
+          <Input bright name="q" defaultValue={q} placeholder="Search by name" className="sm:flex-1" />
           <Select name="denomination" defaultValue={denomination} className="sm:w-60">
             <option value="">All denominations</option>
             {DENOMINATIONS.map((d) => (
@@ -73,7 +78,7 @@ async function GroupLists({ searchParams }: { searchParams: Search }) {
               </option>
             ))}
           </Select>
-          <Button variant="secondary">Search</Button>
+          <Button>Search</Button>
         </form>
         {(found.data ?? []).length === 0 ? (
           <p className="text-muted">No public groups match.</p>

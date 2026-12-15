@@ -1,12 +1,14 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Inbox } from "@/components/Inbox";
 import { PostCard, PostList } from "@/components/PostCard";
 import { HeadingMark } from "@/components/HeadingMark";
 import { ReadToday } from "@/components/ReadToday";
-import { StreakStats, WeekTicks } from "@/components/TodayMargin";
+import { Week } from "@/components/TodayMargin";
 import { SectionTitle, Skeleton } from "@/components/ui";
 import { addDays, localToday, weekStart } from "@/lib/dates";
+import { debatesEnabled, getInbox } from "@/lib/debate-queries";
 import { formatDay } from "@/lib/format";
 import { getMyGroups, getShelf, requireViewer } from "@/lib/queries";
 import { nextReading } from "@/lib/reading";
@@ -45,7 +47,7 @@ async function Today() {
   const today = localToday(tz);
   const readOnly = viewer.profile.is_demo;
 
-  const [checkIns, goals, groups, global, myPosts, sharedGlobal, shelf] = await Promise.all([
+  const [checkIns, goals, groups, global, myPosts, sharedGlobal, shelf, debates, inbox] = await Promise.all([
     supabase
       .from("check_ins")
       .select("local_date, created_at, reading")
@@ -68,6 +70,8 @@ async function Today() {
       .limit(200),
     supabase.from("global_shares").select("reading_date").eq("reading_date", today).maybeSingle(),
     getShelf(),
+    debatesEnabled(),
+    getInbox(),
   ]);
 
   const rows = checkIns.data ?? [];
@@ -92,23 +96,24 @@ async function Today() {
     groups.map((g) => g.id),
   );
   const heading = todaysCheckIn ? (reading ?? "You read today") : (suggestion ?? "Today");
+  // Says why the heading is a passage or a change. "Today" needs no explaining.
+  const underHeading = todaysCheckIn
+    ? reading
+      ? "Logged for today. Share what stood out, or come back tomorrow."
+      : "Logged for today. Add what you read to see it here."
+    : suggestion && "Up next on Your Bible.";
 
   return (
     <div data-wide className="mx-auto grid max-w-4xl gap-10">
       <section className="min-w-0">
-        <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
-        <h1 className="font-display mt-3 mb-4 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-muted font-mono text-xs tracking-wide uppercase">{formatDay(today)}</p>
+          {debates && <Inbox inbox={inbox} timeZone={tz} readOnly={readOnly} />}
+        </div>
+        <h1 className="font-display mt-3 mb-7 text-[clamp(3.5rem,8vw,7rem)] leading-[0.95] [overflow-wrap:anywhere]">
           {todaysCheckIn ? <HeadingMark key={heading} text={heading} day={today} /> : heading}
         </h1>
-        <p className="text-muted mb-7 max-w-[54ch] text-lg">
-          {todaysCheckIn
-            ? reading
-              ? "Logged for today. Share what stood out, or come back tomorrow."
-              : "Logged for today. Add what you read to see it here."
-            : suggestion
-              ? `Up next on Your Bible. Read it, or anything else, then log it.`
-              : "Read anything in your own Bible, then log it."}
-        </p>
+        {underHeading && <p className="text-muted -mt-3 mb-7 max-w-[54ch] text-lg">{underHeading}</p>}
 
         <ReadToday
           checkedIn={Boolean(todaysCheckIn)}
@@ -121,13 +126,7 @@ async function Today() {
         />
       </section>
 
-      <section
-        aria-label="Your week"
-        className="border-line bg-surface-2 grid gap-5 rounded-2xl border p-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:items-center"
-      >
-        <WeekTicks read={week} todayIndex={todayIndex} streak={streak} />
-        <StreakStats streak={streak} />
-      </section>
+      <Week read={week} todayIndex={todayIndex} streak={streak.current} />
 
       <section className="min-w-0">
         <SectionTitle

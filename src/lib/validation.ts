@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { DENOMINATION_VALUES } from "./denominations";
+import { LIMITS } from "./debates";
 import { MIN_PASSWORD_LENGTH, SYMBOL, SYMBOL_MESSAGE } from "./password";
+import { countWords } from "./words";
 
 const optionalText = (max: number) =>
   z
@@ -107,6 +109,60 @@ export const editProfileSchema = z.object({
     .max(80, "Keep the denomination's name under 80 characters.")
     .default(""),
 });
+
+const wordsUpTo = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => countWords(v) <= max, message);
+const usernames = (v: string) => [
+  ...new Set(
+    v
+      .toLowerCase()
+      .split(/[\s,]+/)
+      .map((u) => u.replace(/^@/, ""))
+      .filter(Boolean),
+  ),
+];
+
+/** Starting a debate. The database checks the same limits, and that the start is 1 to 7 days away. */
+export const debateSchema = z
+  .object({
+    statement: z
+      .string()
+      .trim()
+      .min(1, "Add a statement people can be for or against.")
+      .max(LIMITS.statement, `Keep the statement to ${LIMITS.statement} characters.`),
+    background: wordsUpTo(LIMITS.background, `Keep the background to ${LIMITS.background} words.`).default(
+      "",
+    ),
+    side: z.enum(["affirmative", "negative"], { message: "Choose your side." }),
+    teamSize: z.coerce.number().int().min(1).max(4, "Teams are 1 to 4 people a side."),
+    turnHours: z.coerce
+      .number()
+      .refine((v): v is 12 | 24 => v === 12 || v === 24, "Turns last 12 or 24 hours."),
+    startsAt: z.string().min(1, "Pick when it starts."),
+    access: z.enum(["public", "invited"]),
+    readers: z.enum(["everyone", "invited"]).default("everyone"),
+    callOut: z
+      .string()
+      .default("")
+      .transform((v) => usernames(v)[0] ?? ""),
+    teammates: z.string().default("").transform(usernames),
+  })
+  .refine((d) => d.teammates.length < d.teamSize, {
+    message: "That's more teammates than your side has seats for.",
+  })
+  .transform(({ access, readers, ...d }) => ({
+    ...d,
+    isPrivate: access === "invited",
+    isHidden: access === "invited" && readers === "invited",
+  }));
+
+export const debateCommentSchema = wordsUpTo(
+  LIMITS.comment,
+  `Keep your comment to ${LIMITS.comment} words.`,
+).pipe(z.string().min(1, "Write a comment first."));
 
 /** First error message from a failed parse, for showing next to a form. */
 export function firstIssue(error: z.ZodError): string {

@@ -32,6 +32,7 @@ export function NoticeBanner({ notices }: { notices: Notice[] }) {
             </p>
             <Button
               variant="secondary"
+              className="shrink-0"
               disabled={pending}
               onClick={() =>
                 start(async () => {

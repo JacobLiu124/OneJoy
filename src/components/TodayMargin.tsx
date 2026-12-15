@@ -2,10 +2,7 @@ import { Flame } from "lucide-react";
 import Link from "next/link";
 import { bookTab } from "@/lib/books";
 import type { ShelfBook } from "@/lib/shelf";
-import type { Streak } from "@/lib/streak";
-import { type DayState, weekDays, weekSummary } from "@/lib/week";
-
-const label = "text-muted mb-3 font-mono text-[0.6875rem] font-semibold tracking-widest uppercase";
+import { type DayState, weekDays } from "@/lib/week";
 
 const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -23,87 +20,53 @@ const SAY: Record<DayState, string> = {
   upcoming: "still to come",
 };
 
-/** Mon–Sun as highlighter ticks, then a line on what's left this week. */
-export function WeekTicks({
-  read,
-  todayIndex,
-  streak,
-}: {
-  read: boolean[];
-  todayIndex: number;
-  streak: Streak;
-}) {
-  const days = weekDays(read, todayIndex);
-  return (
-    <section className="min-w-0">
-      <h2 className={label}>This week</h2>
-      <ol className="grid grid-cols-7 gap-1.5" aria-label="This week">
-        {days.map((d, i) => (
-          <li key={i} className="text-muted grid justify-items-center gap-1.5 font-mono text-[0.625rem]">
-            <span aria-hidden className={`block h-7 w-full rounded-[3px_9px_4px_7px] ${TICK[d]}`} />
-            <span aria-hidden>{DAY_LETTERS[i]}</span>
-            <span className="sr-only">
-              {DAY_NAMES[i]}: {SAY[d]}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-3 text-sm">{weekSummary(read, todayIndex, streak.thisWeekGoal, streak.current)}</p>
-    </section>
-  );
-}
-
 const plural = (n: number, one: string) => `${one}${n === 1 ? "" : "s"}`;
 
 /**
- * Each number in its own labelled box. The current streak has a still flame: grey with no streak,
- * orange and red once you have one.
+ * Mon–Sun as highlighter ticks, then the current streak, always on one line. The still flame is grey with
+ * no streak, orange and red once there is one.
  */
-export function StreakStats({ streak }: { streak: Streak }) {
-  // The number and its unit wrap onto two lines when a box gets narrow (a phone, or large text).
-  const box =
-    "border-line bg-surface grid min-w-0 content-start gap-1.5 rounded-xl border px-3 py-3 sm:px-3.5";
-  const num = "font-display text-ink text-[2.125rem] leading-none font-normal";
-  const unit = "text-muted font-mono text-xs";
-  const name =
-    "text-muted font-mono text-[0.625rem] font-semibold tracking-wider uppercase [overflow-wrap:anywhere]";
-  const lit = streak.current > 0;
+export function Week({ read, todayIndex, streak }: { read: boolean[]; todayIndex: number; streak: number }) {
+  const lit = streak > 0;
   return (
-    // Three across when there's room; one under another when there isn't (a phone with large text),
-    // so the labels never break mid-word.
-    <div className="@container">
-      <div className="grid grid-cols-1 gap-2.5 @[18rem]:grid-cols-3">
-        <div className={`${box} ${lit ? "border-orange-300 dark:border-orange-400/40" : ""}`}>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-            <Flame
-              aria-hidden
-              size={24}
-              strokeWidth={2}
-              className={`shrink-0 self-center ${
-                lit ? "fill-orange-400 text-red-600 dark:fill-orange-400 dark:text-red-400" : "text-muted"
-              }`}
-            />
-            <b className={num}>{streak.current}</b>
-            <span className={unit}>{plural(streak.current, "week")}</span>
-          </div>
-          <span className={name}>Current streak</span>
-        </div>
-        <div className={box}>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-            <b className={num}>{streak.best}</b>
-            <span className={unit}>{plural(streak.best, "week")}</span>
-          </div>
-          <span className={name}>Best streak</span>
-        </div>
-        <div className={box}>
-          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
-            <b className={num}>{streak.thisWeekGoal}</b>
-            <span className={unit}>{plural(streak.thisWeekGoal, "day")}</span>
-          </div>
-          <span className={name}>Weekly goal</span>
-        </div>
+    <section
+      aria-label="Your week"
+      className="border-line bg-surface-2 @container rounded-2xl border p-4 sm:p-5"
+    >
+      <div className="flex items-start gap-3 @[24rem]:gap-5">
+        <ol className="grid min-w-0 flex-1 grid-cols-7 gap-1 @[24rem]:gap-1.5" aria-label="This week">
+          {weekDays(read, todayIndex).map((d, i) => (
+            <li key={i} className="text-muted grid justify-items-center gap-1.5 font-mono text-[0.625rem]">
+              <span aria-hidden className={`block h-8 w-full rounded-[3px_9px_4px_7px] ${TICK[d]}`} />
+              <span aria-hidden>{DAY_LETTERS[i]}</span>
+              <span className="sr-only">
+                {DAY_NAMES[i]}: {SAY[d]}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p data-testid="streak" className="flex h-8 shrink-0 items-center gap-1.5">
+          <span className="sr-only">
+            Current streak: {streak} {plural(streak, "week")}
+          </span>
+          <Flame
+            aria-hidden
+            size={22}
+            strokeWidth={2}
+            className={`shrink-0 ${
+              lit ? "fill-orange-400 text-red-600 dark:fill-orange-400 dark:text-red-400" : "text-muted"
+            }`}
+          />
+          <b aria-hidden className="font-display text-ink text-[1.75rem] leading-none font-normal">
+            {streak}
+          </b>
+          {/* On a phone with large text, the boxes need this room more. */}
+          <span aria-hidden className="text-muted hidden font-mono text-xs @[15rem]:inline">
+            {plural(streak, "week")}
+          </span>
+        </p>
       </div>
-    </div>
+    </section>
   );
 }
 

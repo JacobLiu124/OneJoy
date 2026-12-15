@@ -10,6 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { RailShelf } from "@/components/TodayMargin";
 import { closestToFinishing } from "@/lib/shelf";
 import { createClient } from "@/lib/supabase/server";
+import { debatesEnabled, getInbox } from "@/lib/debate-queries";
 import { getShelf, moderatesSomething } from "@/lib/queries";
 import { getViewer } from "@/lib/viewer";
 
@@ -26,18 +27,38 @@ async function ExtraLinks({ inRail = false }: { inRail?: boolean }) {
     <>
       {viewer.profile.is_demo && (
         <span
-          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold ${inRail ? "rail-collapsed:hidden mr-5 self-start" : ""}`}
+          className={`bg-tab text-ink rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${inRail ? "rail-collapsed:hidden mr-5 self-start" : ""}`}
         >
-          Demo, read-only
+          Demo<span className={inRail ? undefined : "sm:sr-only"}>, read-only</span>
         </span>
       )}
       {mod && (
-        <Link href="/moderation" className={inRail ? railTool : toolLink}>
+        <Link href="/moderation" title="Moderation" className={inRail ? railTool : toolLink}>
           <Shield size={16} aria-hidden />
-          <span className={inRail ? "rail-collapsed:sr-only" : "hidden md:inline"}>Moderation</span>
+          <span className={inRail ? "rail-collapsed:sr-only" : "sr-only"}>Moderation</span>
         </Link>
       )}
     </>
+  );
+}
+
+const NAVS = { side: SideNav, top: TopNav, bottom: BottomNav };
+const PLAIN = { debates: false, inbox: { unread: 0, at: "" } };
+
+async function LoadedTabs({ kind }: { kind: keyof typeof NAVS }) {
+  const Nav = NAVS[kind];
+  if (!(await getViewer())) return <Nav {...PLAIN} />;
+  const [debates, { unread, readAt }] = await Promise.all([debatesEnabled(), getInbox()]);
+  return <Nav debates={debates} inbox={{ unread, at: readAt }} />;
+}
+
+/** The tabs. Whether there's a Debates tab, and the count on Today, stream in. */
+function Tabs({ kind }: { kind: keyof typeof NAVS }) {
+  const Nav = NAVS[kind];
+  return (
+    <Suspense fallback={<Nav {...PLAIN} />}>
+      <LoadedTabs kind={kind} />
+    </Suspense>
   );
 }
 
@@ -68,12 +89,13 @@ async function Notices() {
   const viewer = await getViewer();
   if (!viewer) return null;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("notices")
-    .select("id, message, kind")
-    .is("acknowledged_at", null)
-    .order("created_at");
-  return <NoticeBanner notices={data ?? []} />;
+  const [inInbox, { data }] = await Promise.all([
+    debatesEnabled(),
+    supabase.from("notices").select("id, message, kind").is("acknowledged_at", null).order("created_at"),
+  ]);
+  // With an Inbox, news goes there and only warnings stay up here.
+  const notices = (data ?? []).filter((n) => !inInbox || n.kind !== "info");
+  return <NoticeBanner notices={notices} />;
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -99,7 +121,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           starClassName="fill-[#0f1528] dark:fill-sun-500"
           wordClassName="rail-collapsed:sr-only"
         />
-        <SideNav />
+        <Tabs kind="side" />
         <div className="grid gap-1">
           <Suspense>
             <ExtraLinks inRail />
@@ -133,9 +155,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phones and tablets: a slim top bar (and bottom tabs on phones) */}
         <header className="border-line bg-bg sticky top-0 z-20 border-b lg:hidden">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-            <Logo href="/today" className="mr-2 text-xl" />
-            <TopNav />
+          <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3 md:gap-3">
+            <Logo href="/today" className="mr-1 text-xl md:mr-2" />
+            <Tabs kind="top" />
             <div className="ml-auto flex items-center gap-1">
               <Suspense>
                 <ExtraLinks />
@@ -155,7 +177,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
       </div>
 
-      <BottomNav />
+      <Tabs kind="bottom" />
     </div>
   );
 }
