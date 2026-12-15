@@ -102,6 +102,18 @@ test("the top menu stays on one line on tablets, for site admins and the demo", 
       );
       expect(new Set(tops).size, `${width}px, ${JSON.stringify(who)}`).toBe(1);
       expect((await extra.boundingBox())!.height, `${width}px`).toBeLessThan(32);
+      // Room for the widest Today badge ("99+") and then some, whether or not one shows now: a site
+      // admin's badge counts open reports, and fonts draw a little wider on Linux, where CI runs.
+      const last = (await links.last().boundingBox())!;
+      // The badge is the span holding the hidden ", N waiting"; 6 is the gap before it.
+      const badgeWidth = await links.first().evaluate((a) => {
+        const words = [...a.querySelectorAll("span")].filter((s) => s.textContent?.includes("waiting")).pop();
+        return words?.parentElement ? words.parentElement.getBoundingClientRect().width + 6 : 0;
+      });
+      const room = (await extra.boundingBox())!.x - (last.x + last.width) + badgeWidth;
+      expect(room, `${width}px, ${JSON.stringify(who)}: room left without a badge`).toBeGreaterThanOrEqual(
+        56,
+      );
     }
   }
 });

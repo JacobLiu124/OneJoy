@@ -155,8 +155,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Phones and tablets: a slim top bar (and bottom tabs on phones) */}
         <header className="border-line bg-bg sticky top-0 z-20 border-b lg:hidden">
-          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
-            <Logo href="/today" className="mr-2 text-xl" />
+          <div className="mx-auto flex max-w-2xl items-center gap-2 px-4 py-3 md:gap-3">
+            <Logo href="/today" className="mr-1 text-xl md:mr-2" />
             <Tabs kind="top" />
             <div className="ml-auto flex items-center gap-1">
               <Suspense>
